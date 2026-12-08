@@ -6,11 +6,13 @@ import { notifWhen, TONE } from '../data';
 import { useStore, type Notif } from '../store';
 import { followGo, goBack } from '../nav';
 import { Icon } from '../ui/Icon';
-import { H, Row, Txt } from '../ui/primitives';
+import { fitSize, H, Row, Txt } from '../ui/primitives';
+import { useAppWidth } from '../ui/layout';
 import { CircleButton, StatusCover, TextButton, usePullRefresh } from '../ui/common';
 
 export default function Notifications() {
   const insets = useSafeAreaInsets();
+  const width = useAppWidth();
   const notifs = useStore((s) => s.notifs).map((n) => ({ ...n, ...notifWhen(n.created_at) }));
   const hasUnread = notifs.some((n) => !n.read);
   const refresh = usePullRefresh();
@@ -28,7 +30,7 @@ export default function Notifications() {
           <CircleButton icon="chevron-left" label="Back" size={40} iconSize={24} border={0} bg="transparent" onPress={() => goBack()} />
           {hasUnread ? <TextButton label="Mark all read" onPress={() => useStore.getState().markAllRead()} style={{ padding: 8 }} /> : null}
         </Row>
-        <H size={30} ls={-0.035} style={{ marginTop: 6, marginHorizontal: 20, marginBottom: 8 }}>Notifications</H>
+        <H size={fitSize('Notifications', width - 40, 30)} ls={-0.035} style={{ marginTop: 6, marginHorizontal: 20, marginBottom: 8 }}>Notifications</H>
         {(['Today', 'Yesterday', 'Earlier'] as const).map((g) => {
           const items = notifs.filter((n) => n.g === g);
           if (!items.length) return null;

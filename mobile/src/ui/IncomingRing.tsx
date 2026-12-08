@@ -11,13 +11,16 @@ import { startRinging, stopRinging } from '../lib/freeNow';
 import { followGo } from '../nav';
 import { nativeCalls } from '../../modules/zeitmit-calls';
 import { Icon } from './Icon';
-import { H, PressBox, Row, Txt } from './primitives';
+import { fitSize, H, PressBox, Row, Txt } from './primitives';
+import { useAppWidth } from './layout';
+import { t } from '../i18n';
 
 const NIGHT = '#101012';
 
 export function IncomingRing() {
   const ring = useRing((s) => s.ring);
   const insets = useSafeAreaInsets();
+  const width = useAppWidth();
   const id = ring?.bookingId;
   useEffect(() => {
     if (!ring) return;
@@ -59,8 +62,9 @@ export function IncomingRing() {
             <Txt raw size={64} weight={700}>{ring.who.slice(0, 1).toUpperCase()}</Txt>
           </View>
         </View>
-        <View style={{ alignItems: 'center', gap: 6, paddingHorizontal: 8 }}>
-          <H size={32} color={colors.white} numberOfLines={1}>{ring.who}</H>
+        <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: 6, paddingHorizontal: 8 }}>
+          {/* A long name takes two lines, its longest word sized to fit */}
+          <H size={fitSize(ring.who, width - 56, 32, 18)} color={colors.white} numberOfLines={2} align="center">{ring.who}</H>
           <Txt size={16} lh={1.4} color={colors.gray300} align="center">
             {ring.why === 'ping' ? 'is pinging you from your video date' : 'is waiting in your video date'}
           </Txt>
@@ -68,12 +72,12 @@ export function IncomingRing() {
       </View>
 
       <Row style={{ gap: 12 }}>
-        <PressBox fx="push" onPress={notNow} accessibilityRole="button" accessibilityLabel="Not now"
+        <PressBox fx="push" onPress={notNow} accessibilityRole="button" accessibilityLabel={t('Not now')}
           style={{ flex: 1, height: 62, borderRadius: 16, borderWidth: 2, borderColor: 'rgba(255,255,255,.85)', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
           <Icon name="x" size={20} color={colors.white} />
           <Txt size={17} weight={700} color={colors.white} numberOfLines={1}>Not now</Txt>
         </PressBox>
-        <PressBox fx="push" onPress={join} accessibilityRole="button" accessibilityLabel="Join now"
+        <PressBox fx="push" onPress={join} accessibilityRole="button" accessibilityLabel={t('Join now')}
           style={{ flex: 1, height: 62, borderRadius: 16, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
           <Icon name="video" size={20} />
           <Txt size={17} weight={700} numberOfLines={1}>Join now</Txt>

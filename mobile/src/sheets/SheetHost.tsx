@@ -44,7 +44,7 @@ export function SheetHost() {
   return (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 80 }}>
       <Enter style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} duration={200}>
-        <Pressable accessibilityLabel="Close sheet" onPress={close} style={{ flex: 1, backgroundColor: colors.scrim }} />
+        <Pressable accessibilityLabel={t('Close sheet')} onPress={close} style={{ flex: 1, backgroundColor: colors.scrim }} />
       </Enter>
       <KeyboardAvoidingView behavior="padding" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: 0, justifyContent: 'flex-end' }} pointerEvents="box-none">
         <Animated.View
@@ -91,12 +91,12 @@ function SheetBody({ kind }: { kind: SheetKind }) {
   }
 }
 
-function Pad({ children, scroll }: { children: ReactNode; scroll?: boolean }) {
+/** A sheet's content. It always scrolls when taller than the sheet: small phones, long German texts, the keyboard up. */
+function Pad({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardShown();
   const style = { paddingTop: 8, paddingHorizontal: 20, paddingBottom: keyboard ? 16 : Math.max(30, insets.bottom + 8) };
-  if (scroll) return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={style}>{children}</ScrollView>;
-  return <View style={style}>{children}</View>;
+  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={style}>{children}</ScrollView>;
 }
 
 const SheetTitle = ({ children, style }: { children: ReactNode; style?: object }) => <Txt size={17} weight={700} style={[{ marginTop: 6, marginBottom: 10 }, style]}>{children}</Txt>;
@@ -190,7 +190,7 @@ function InstantSheet() {
   };
   const lengthOf = (m: number) => (m === 30 ? '30 min' : m === 45 ? '45 min' : m === 60 ? '1 hour' : '1½ hours');
   return (
-    <Pad scroll>
+    <Pad>
       <BigTitle>{`Video date with ${c.name}, now`}</BigTitle>
       <Txt size={14} lh={1.45} color={colors.gray600}>{`${c.name} has 2 minutes to accept. If ${c.name} doesn’t, you get everything back.`}</Txt>
       <Txt size={15} weight={700} style={{ marginTop: 16, marginBottom: 10 }}>How long?</Txt>
@@ -268,7 +268,7 @@ function FilterSheet() {
         </Section>
         <Section title="Hourly rate" right={<Txt size={13} weight={600}>{f.max >= 60 ? 'Any price' : 'Up to ' + eur(f.max) + ' / hour'}</Txt>}>
           <Slider
-            accessibilityLabel="Maximum hourly rate"
+            accessibilityLabel={t('Maximum hourly rate')}
             minimumValue={15}
             maximumValue={60}
             step={1}
@@ -452,7 +452,7 @@ function FeedbackSheet() {
 
   const ready = !!f.safe && f.stars > 0;
   return (
-    <Pad scroll>
+    <Pad>
       <SheetTitle style={{ marginBottom: 4 }}>How did it go with {f.name}?</SheetTitle>
       <Row style={{ gap: 6, marginBottom: 16 }}>
         <Icon name="lock" size={13} color={colors.gray600} />
@@ -487,7 +487,7 @@ function FeedbackSheet() {
         {FEEDBACK_CONCERNS.map((x) => <FeedbackTag key={x} label={x} on={f.tags.includes(x)} onPress={() => set({ tags: toggleIn(f.tags, x) })} />)}
       </View>
       <TextInput
-        value={f.note} onChangeText={(v) => set({ note: v.slice(0, 600) })} accessibilityLabel="Note for the safety team"
+        value={f.note} onChangeText={(v) => set({ note: v.slice(0, 600) })} accessibilityLabel={t('Note for the safety team')}
         placeholder={t('Anything the team should know? (optional)')} placeholderTextColor={colors.gray400} multiline textAlignVertical="top"
         style={[font('body'), { marginTop: 14, height: 96, padding: 14, borderRadius: 14, borderWidth: 2, borderColor: colors.ink, fontSize: 15, color: colors.ink, outlineStyle: 'none' } as object]}
       />
@@ -557,7 +557,7 @@ function HoursSheet() {
   };
 
   return (
-    <Pad scroll>
+    <Pad>
       <SheetTitle style={{ marginBottom: 2 }}>{weekly ? WEEKDAYS[h.day!] : 'Hours for a date'}</SheetTitle>
       <Txt size={13} lh={1.45} color={colors.gray600} style={{ marginBottom: 12 }}>
         {weekly ? 'Every week on this day, in 15-minute steps. An end before the start runs past midnight. Bookings you already have stay.' : 'They replace your weekly hours on that day. Bookings you already have stay.'}
@@ -642,7 +642,7 @@ function BlockSheet() {
     if (ok) closeSheet();
   };
   return (
-    <Pad scroll>
+    <Pad>
       <SheetTitle style={{ marginBottom: 2 }}>{e.id ? 'Blocked time' : 'Block time'}</SheetTitle>
       <Txt size={13} lh={1.45} color={colors.gray600} style={{ marginBottom: 12 }}>A break, a night off or days away: customers can’t book it, whatever your hours say, until you remove it. Bookings already in it stay.</Txt>
       <Txt size={14} weight={700} style={{ marginBottom: 8 }}>From</Txt>
@@ -792,7 +792,7 @@ function ReviewSheet() {
           </Pressable>
         ))}
       </Row>
-      <TextInput value={review.text} onChangeText={(t) => set({ text: t.slice(0, 300) })} accessibilityLabel="Review" placeholder={t("What made it a good time?")} placeholderTextColor={colors.gray400} multiline textAlignVertical="top" style={[font('body'), input, { height: 110, padding: 14, fontSize: 15, lineHeight: 22 }]} />
+      <TextInput value={review.text} onChangeText={(t) => set({ text: t.slice(0, 300) })} accessibilityLabel={t('Review')} placeholder={t("What made it a good time?")} placeholderTextColor={colors.gray400} multiline textAlignVertical="top" style={[font('body'), input, { height: 110, padding: 14, fontSize: 15, lineHeight: 22 }]} />
       <PrimaryButton label="Post review" style={{ marginTop: 14 }} onPress={() => void useStore.getState().submitReview()} />
     </Pad>
   );
@@ -807,17 +807,17 @@ function EditSheet() {
   const save = () => void useStore.getState().saveEdit();
   const label = (text: string, top = 14) => <Txt size={13} weight={600} style={{ marginTop: top, marginBottom: 6 }}>{text}</Txt>;
   return (
-    <Pad scroll>
+    <Pad>
       <SheetTitle style={{ marginBottom: 4 }}>Personal details</SheetTitle>
       <Txt size={13} lh={1.45} color={colors.gray600} style={{ marginBottom: 6 }}>Companions you book see your profile, so they know who they’re meeting.</Txt>
       {label('Name')}
-      <TextInput value={edit.name} onChangeText={(t) => set({ name: t })} accessibilityLabel="Name" style={[font('body'), input, { height: 50 }]} />
+      <TextInput value={edit.name} onChangeText={(t) => set({ name: t })} accessibilityLabel={t('Name')} style={[font('body'), input, { height: 50 }]} />
       {label('About')}
-      <TextInput value={edit.bio} onChangeText={(t) => set({ bio: t })} accessibilityLabel="About" placeholder={t('A few words about you and what you enjoy')} placeholderTextColor={colors.gray400} multiline textAlignVertical="top" style={[font('body'), input, { height: 96, padding: 14, fontSize: 15, lineHeight: 22 }]} />
+      <TextInput value={edit.bio} onChangeText={(t) => set({ bio: t })} accessibilityLabel={t('About')} placeholder={t('A few words about you and what you enjoy')} placeholderTextColor={colors.gray400} multiline textAlignVertical="top" style={[font('body'), input, { height: 96, padding: 14, fontSize: 15, lineHeight: 22 }]} />
       <Row style={{ gap: 12, marginTop: 14, alignItems: 'flex-start' }}>
         <View style={{ width: 92 }}>
           <Txt size={13} weight={600} style={{ marginBottom: 6 }}>Age</Txt>
-          <TextInput value={edit.age} onChangeText={(t) => set({ age: t.replace(/\D/g, '').slice(0, 2) })} accessibilityLabel="Age" keyboardType="number-pad" placeholder={t('Optional')} placeholderTextColor={colors.gray400} style={[font('body'), input, { height: 50 }]} />
+          <TextInput value={edit.age} onChangeText={(t) => set({ age: t.replace(/\D/g, '').slice(0, 2) })} accessibilityLabel={t('Age')} keyboardType="number-pad" placeholder="25" placeholderTextColor={colors.gray400} style={[font('body'), input, { height: 50 }]} />
         </View>
         <View style={{ flex: 1 }}>
           <Txt size={13} weight={600} style={{ marginBottom: 6 }}>Gender</Txt>
@@ -844,7 +844,7 @@ function SavedSheet() {
   const saved = useStore((s) => s.saved);
   const byId = useStore((s) => s.byId);
   return (
-    <Pad scroll>
+    <Pad>
       <SheetTitle>Saved companions</SheetTitle>
       {saved.map((k) => {
         const c = byId[k];
@@ -901,7 +901,7 @@ function RedeemSheet() {
       <Txt size={14} lh={1.5} color={colors.gray600} style={{ marginBottom: 16 }}>
         Enter the code from your gift. The credit is used automatically on your next booking.{credit ? ` You have ${eur(credit / 100)} now.` : ''}
       </Txt>
-      <TextInput value={code} onChangeText={(t) => setCode(t.toUpperCase())} autoCapitalize="characters" autoCorrect={false} accessibilityLabel="Gift code" placeholder={t("ZM-1234-5678")} placeholderTextColor={colors.gray400} style={[font('mono', 600), input, { height: 54, fontSize: 18, letterSpacing: 1.5 }]} />
+      <TextInput value={code} onChangeText={(t) => setCode(t.toUpperCase())} autoCapitalize="characters" autoCorrect={false} accessibilityLabel={t('Gift code')} placeholder={t("ZM-1234-5678")} placeholderTextColor={colors.gray400} style={[font('mono', 600), input, { height: 54, fontSize: 18, letterSpacing: 1.5 }]} />
       <PrimaryButton label={busy ? 'Checking…' : 'Redeem'} weight={700} dim={!code.trim() || busy} style={{ marginTop: 14 }} onPress={() => void redeem()} />
     </Pad>
   );
@@ -935,7 +935,7 @@ function GiftSheet() {
     );
   }
   return (
-    <Pad scroll>
+    <Pad>
       <BigTitle>Gift a date</BigTitle>
       <Txt size={14} lh={1.5} color={colors.gray600} style={{ marginBottom: 16 }}>Send credit a friend can spend on any booking. Valid for 12 months.</Txt>
       <Box shadow={4} style={{ height: 150, borderRadius: 24, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: colors.pink, padding: 18, justifyContent: 'space-between', transform: [{ rotate: '-1.5deg' }] }}>
@@ -951,8 +951,8 @@ function GiftSheet() {
       <Row style={{ gap: 8, marginTop: 20 }}>
         {[50, 100, 150].map((a) => <Chip key={a} label={eur(a)} on={gift.amt === a} height={46} radius={14} size={15} weight={700} style={{ flex: 1, borderWidth: 2 }} onPress={() => set({ amt: a })} />)}
       </Row>
-      <TextInput value={gift.to} onChangeText={(t) => set({ to: t })} accessibilityLabel="Recipient" placeholder={t("Friend’s name or email")} placeholderTextColor={colors.gray400} style={[font('body'), input, { height: 50, marginTop: 12 }]} />
-      <TextInput value={gift.msg} onChangeText={(t) => set({ msg: t.slice(0, 140) })} accessibilityLabel="Message" placeholder={t("Add a message (optional)")} placeholderTextColor={colors.gray400} multiline textAlignVertical="top" style={[font('body'), input, { height: 76, marginTop: 10, paddingTop: 12, fontSize: 15 }]} />
+      <TextInput value={gift.to} onChangeText={(t) => set({ to: t })} accessibilityLabel={t('Recipient')} placeholder={t("Friend’s name or email")} placeholderTextColor={colors.gray400} style={[font('body'), input, { height: 50, marginTop: 12 }]} />
+      <TextInput value={gift.msg} onChangeText={(t) => set({ msg: t.slice(0, 140) })} accessibilityLabel={t('Message')} placeholder={t("Add a message (optional)")} placeholderTextColor={colors.gray400} multiline textAlignVertical="top" style={[font('body'), input, { height: 76, marginTop: 10, paddingTop: 12, fontSize: 15 }]} />
       <PrimaryButton label={'Send gift · ' + amt} weight={700} dim={!gift.to.trim()} style={{ marginTop: 14 }} onPress={() => void useStore.getState().sendGift()} />
     </Pad>
   );
@@ -962,10 +962,10 @@ function GiftSheet() {
 
 function SafetySheet() {
   const safety = useStore((s) => s.safety);
-  const name = useStore((s) => s.safety.name ?? s.bookings.find((x) => x.id === s.safety.bid)?.companionName ?? 'them');
+  const name = useStore((s) => s.safety.name ?? s.bookings.find((x) => x.id === s.safety.bid)?.companionName ?? t('them'));
   const set = (o: Partial<typeof safety>) => useStore.setState({ safety: { ...safety, ...o } });
   return (
-    <Pad scroll>
+    <Pad>
       <Row style={{ gap: 10, marginTop: 6, marginBottom: 4 }}>
         <View style={{ width: 40, height: 40, borderRadius: 12, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="shield-check" size={20} />
@@ -983,13 +983,13 @@ function SafetySheet() {
             <Txt size={12} color={colors.gray600}>A friend who can check on you. Use their WhatsApp number.</Txt>
           </View>
         </Row>
-        <TextInput value={safety.contactName} onChangeText={(t) => set({ contactName: t })} accessibilityLabel="Contact name" placeholder={t("Name, e.g. Anna (sister)")} placeholderTextColor={colors.gray400} style={[font('body'), input, { height: 46 }]} />
-        <TextInput value={safety.contactPhone} onChangeText={(t) => set({ contactPhone: t })} accessibilityLabel="Contact phone" placeholder={t("Phone, e.g. +49 151 2345678")} placeholderTextColor={colors.gray400} keyboardType="phone-pad" style={[font('body'), input, { height: 46 }]} />
+        <TextInput value={safety.contactName} onChangeText={(t) => set({ contactName: t })} accessibilityLabel={t('Contact name')} placeholder={t("Name, e.g. Anna (sister)")} placeholderTextColor={colors.gray400} style={[font('body'), input, { height: 46 }]} />
+        <TextInput value={safety.contactPhone} onChangeText={(t) => set({ contactPhone: t })} accessibilityLabel={t('Contact phone')} placeholder={t("e.g. +49 151 2345678")} placeholderTextColor={colors.gray400} keyboardType="phone-pad" style={[font('body'), input, { height: 46 }]} />
       </View>
       <Row style={{ gap: 12, marginTop: 10, padding: 14, borderRadius: 16, borderWidth: 2, borderColor: colors.ink }}>
         <View style={{ flex: 1 }}>
           <Txt size={15} weight={700}>Share live location</Txt>
-          <Txt size={12} color={colors.gray600}>Only on {safety.contactName.trim() || 'your contact'}’s private link, only while the app is open during the booking.</Txt>
+          <Txt size={12} color={colors.gray600}>Only on {safety.contactName.trim() || t('your contact')}’s private link, only while the app is open during the booking.</Txt>
         </View>
         <Toggle bordered on={safety.share} label="Share live location" onPress={() => set({ share: !safety.share })} />
       </Row>
@@ -1094,7 +1094,7 @@ function CheckinShareSheet() {
         <View style={{ padding: 14, borderRadius: 16, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.butter }}>
           <Txt size={13} lh={1.45} color={colors.gray800} selectable>{text}</Txt>
         </View>
-        <PressBox shadow={4} fx="push" accessibilityLabel="Send on WhatsApp" onPress={() => void send('wa')} style={{ height: 54, borderRadius: 16, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: '#25D366', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <PressBox shadow={4} fx="push" accessibilityLabel={t('Send on WhatsApp')} onPress={() => void send('wa')} style={{ height: 54, borderRadius: 16, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: '#25D366', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <Icon name="message-circle" size={19} color={colors.ink} />
           <Txt size={16} weight={800}>Send on WhatsApp</Txt>
         </PressBox>
@@ -1125,7 +1125,7 @@ function SosSheet() {
     <Pad>
       <View style={{ gap: 10 }}>
         <BigTitle>Need help?</BigTitle>
-        <PressBox shadow={4} fx="push" accessibilityLabel="Call 112" onPress={() => Linking.openURL('tel:112')} style={{ height: 56, borderRadius: 16, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: colors.rose, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <PressBox shadow={4} fx="push" accessibilityLabel={t('Call 112')} onPress={() => Linking.openURL('tel:112')} style={{ height: 56, borderRadius: 16, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: colors.rose, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <Icon name="phone" size={18} color={colors.white} />
           <Txt size={16} weight={800} color={colors.white}>Call 112</Txt>
         </PressBox>
@@ -1162,7 +1162,7 @@ function OtpSheet() {
     ['wallet', 'Money released to ' + c.name, rel],
   ];
   return (
-    <Pad scroll>
+    <Pad>
       <BigTitle>Your meet code</BigTitle>
       <Txt size={14} lh={1.5} color={colors.gray600} style={{ marginBottom: 16 }}>Only share it with {c.name} in person, once you’ve met. Entering it releases the {amt} from ZeitMit to {c.name}.</Txt>
       <Row style={{ gap: 10 }} >
@@ -1221,7 +1221,7 @@ function OtpInSheet() {
     <Pad>
       <BigTitle>Enter {u.who}’s code</BigTitle>
       <Txt size={14} lh={1.5} color={colors.gray600} style={{ marginBottom: 18 }}>Ask {u.who} for their 4-digit meet code when you meet. {amt} is released to you as soon as it matches.</Txt>
-      <Pressable accessibilityLabel="Meet code" onPress={() => ref.current?.focus()}>
+      <Pressable accessibilityLabel={t('Meet code')} onPress={() => ref.current?.focus()}>
         <Row style={{ gap: 10 }}>
           {[0, 1, 2, 3].map((i) => (
             <Box key={i} shadow={4} style={{ flex: 1, height: 72, borderRadius: 18, borderWidth: 2.5, borderColor: otpIn.err ? colors.rose : i === v.length ? colors.violet : colors.ink, backgroundColor: v[i] ? colors.butter : colors.white, alignItems: 'center', justifyContent: 'center' }}>
@@ -1238,7 +1238,7 @@ function OtpInSheet() {
           textContentType="oneTimeCode"
           autoFocus
           caretHidden
-          accessibilityLabel="Meet code"
+          accessibilityLabel={t('Meet code')}
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0, fontSize: 16 }}
         />
       </Pressable>

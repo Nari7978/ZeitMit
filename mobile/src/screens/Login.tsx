@@ -78,7 +78,7 @@ export default function Login() {
               <Txt size={15} lh={1.5} color={colors.gray600} style={{ marginTop: 8, marginBottom: 22 }}>
                 Enter the 6-digit code we sent to <Txt size={15} weight={700}>{email.trim()}</Txt>.
               </Txt>
-              <Pressable accessibilityLabel="Login code" onPress={() => codeRef.current?.focus()}>
+              <Pressable accessibilityLabel={t('Login code')} onPress={() => codeRef.current?.focus()}>
                 <Row style={{ gap: 8 }}>
                   {[0, 1, 2, 3, 4, 5].map((i) => (
                     <Box key={i} shadow={3} style={{ flex: 1, height: 60, borderRadius: 14, borderWidth: 2, borderColor: i === code.length ? colors.violet : colors.ink, backgroundColor: code[i] ? colors.butter : colors.white, alignItems: 'center', justifyContent: 'center' }}>
@@ -98,7 +98,7 @@ export default function Login() {
                   autoComplete="one-time-code"
                   textContentType="oneTimeCode"
                   caretHidden
-                  accessibilityLabel="Login code"
+                  accessibilityLabel={t('Login code')}
                   style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0, fontSize: 16 }}
                 />
               </Pressable>

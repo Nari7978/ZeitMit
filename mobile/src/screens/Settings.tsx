@@ -10,8 +10,10 @@ import { useStore, type Lang } from '../store';
 import { goBack, openVerify } from '../nav';
 import { usePushAccess } from '../lib/push';
 import { Icon } from '../ui/Icon';
-import { Box, Chip, H, Row, Toggle, Txt } from '../ui/primitives';
+import { Box, Chip, fitSize, H, Row, Toggle, Txt } from '../ui/primitives';
+import { useAppWidth } from '../ui/layout';
 import { CircleButton, NotLoaded, PrimaryButton, SecondaryButton, StatusCover } from '../ui/common';
+import { t } from '../i18n';
 
 export type SettingsPage =
   | 'payments' | 'notifications' | 'discovery' | 'language' | 'privacy' | 'blocked' | 'security' | 'verification'
@@ -30,6 +32,7 @@ const TITLES: Record<SettingsPage, string> = {
 export default function Settings() {
   const { page } = useLocalSearchParams<{ page: SettingsPage }>();
   const insets = useSafeAreaInsets();
+  const width = useAppWidth();
   const Body = BODIES[page] ?? Help;
   // Help, guidelines and terms work without the profile; the rest needs it loaded.
   const ready = useStore((s) => !!s.user) || page === 'help' || page === 'guidelines' || page === 'terms' || !BODIES[page];
@@ -40,7 +43,7 @@ export default function Settings() {
         <Row style={{ paddingTop: 4, paddingHorizontal: 12 }}>
           <CircleButton icon="chevron-left" label="Back" size={40} iconSize={24} border={0} bg="transparent" onPress={() => goBack()} />
         </Row>
-        <H size={30} ls={-0.035} style={{ marginTop: 6, marginHorizontal: 20, marginBottom: 16 }}>{TITLES[page] ?? 'Settings'}</H>
+        <H size={fitSize(TITLES[page] ?? 'Settings', width - 40, 30)} ls={-0.035} style={{ marginTop: 6, marginHorizontal: 20, marginBottom: 16 }}>{TITLES[page] ?? 'Settings'}</H>
         <View style={{ paddingHorizontal: 20, gap: 14 }}>
           {ready ? <Body /> : <NotLoaded />}
         </View>
@@ -183,7 +186,7 @@ function Discovery() {
             <Txt size={15} weight={700}>Hourly rate</Txt>
             <Txt size={13} weight={600}>{max >= 60 ? 'Any price' : 'Up to ' + eur(max) + ' / hour'}</Txt>
           </Row>
-          <Slider minimumValue={15} maximumValue={60} step={1} value={max} onValueChange={(v) => setMax(Math.round(v))} onSlidingComplete={(v) => apply({ discoveryMaxRate: Math.round(v) })} minimumTrackTintColor={colors.ink} maximumTrackTintColor={colors.gray300} thumbTintColor={colors.ink} accessibilityLabel="Maximum hourly rate" />
+          <Slider minimumValue={15} maximumValue={60} step={1} value={max} onValueChange={(v) => setMax(Math.round(v))} onSlidingComplete={(v) => apply({ discoveryMaxRate: Math.round(v) })} minimumTrackTintColor={colors.ink} maximumTrackTintColor={colors.gray300} thumbTintColor={colors.ink} accessibilityLabel={t('Maximum hourly rate')} />
         </View>
       </Card>
     </>

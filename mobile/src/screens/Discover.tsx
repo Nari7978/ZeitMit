@@ -6,7 +6,7 @@ import { AM, ageStr, freeOf, ratingStr, ROM, eur, isDateCompanion, type ActId, t
 import { useStore } from '../store';
 import { openProfile, searchWith } from '../nav';
 import { Icon } from '../ui/Icon';
-import { Box, Enter, H, PressBox, Row, Shimmer, Stripes, Txt, Photo } from '../ui/primitives';
+import { Box, Enter, fitSize, H, PressBox, Row, Shimmer, Stripes, Txt, Photo } from '../ui/primitives';
 import { t } from '../i18n';
 import { PrimaryButton, SaveButton, SectionHead, StatusCover, TextButton, usePullRefresh, useTopPad } from '../ui/common';
 import { FaceMarquee, Sticker, WordSwap, type SwapWord } from '../ui/playful';
@@ -107,7 +107,7 @@ export default function Discover() {
             <Row style={{ gap: 8 }}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`City: ${city}`}
+                accessibilityLabel={t(`City: ${city}`)}
                 onPress={() => openSheet('city')}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingLeft: 10, paddingRight: 12, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white }}
               >
@@ -117,7 +117,7 @@ export default function Discover() {
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Notifications"
+                accessibilityLabel={t('Notifications')}
                 onPress={() => router.push('/notifications')}
                 style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}
               >
@@ -128,7 +128,7 @@ export default function Discover() {
           </Row>
 
           {ask ? (
-            <PressBox shadow={4} fx="push" onPress={() => openFeedback(ask.id)} accessibilityLabel={`How did it go with ${ask.companionName}?`}
+            <PressBox shadow={4} fx="push" onPress={() => openFeedback(ask.id)} accessibilityLabel={t(`How did it go with ${ask.companionName}?`)}
               style={{ marginTop: 16, marginHorizontal: 20, padding: 14, borderRadius: 20, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.lilac, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="shield-check" size={20} />
@@ -142,7 +142,7 @@ export default function Discover() {
           ) : null}
 
           {/* Hero: "Rent" + a word that keeps changing */}
-          <View accessible accessibilityLabel="Rent a date or a mate" style={{ paddingTop: 24, paddingHorizontal: 20 }}>
+          <View accessible accessibilityLabel={t('Rent a date or a mate')} style={{ paddingTop: 24, paddingHorizontal: 20 }}>
             <Txt size={15} color={colors.gray600} style={{ marginBottom: 2 }}>{`${greeting()}, ${first}`}</Txt>
             <H size={56} lh={56} ls={-0.055}>Rent</H>
             <HeroWord />
@@ -155,7 +155,7 @@ export default function Discover() {
           <View style={{ paddingTop: 20, paddingHorizontal: 20 }}>
             <Pressable
               accessibilityRole="search"
-              accessibilityLabel="Find a date or a mate"
+              accessibilityLabel={t('Find a date or a mate')}
               onPress={() => router.navigate({ pathname: '/search', params: { focus: '1' } })}
               style={{
                 flexDirection: 'row', alignItems: 'center', gap: 12, height: 56, paddingLeft: 18, paddingRight: 8, borderRadius: 18, borderWidth: 2, borderColor: colors.ink,
@@ -183,12 +183,12 @@ export default function Discover() {
                       fx="push"
                       shadow={4}
                       onPress={() => searchWith({ acts: [st.id] })}
-                      accessibilityLabel={AM[st.id].label}
+                      accessibilityLabel={t(AM[st.id].label)}
                       style={{ flex: 1, aspectRatio: 1 / 0.98, borderRadius: 20, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: st.bg, padding: 12, justifyContent: 'space-between', transform: [{ rotate: st.tilt }] }}
                     >
                       <Icon name={AM[st.id].icon} size={26} color={st.fg} />
                       <View>
-                        <Txt kind="display" weight={800} size={16} lh={17} ls={-0.02} color={st.fg} numberOfLines={2}>{st.label}</Txt>
+                        <Txt kind="display" weight={800} size={fitSize(st.label, (width - 64) / 3 - 29, 16, 11)} lh={1.06} ls={-0.02} color={st.fg} numberOfLines={2}>{st.label}</Txt>
                         {n ? <Txt size={11} weight={600} color={st.fg} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ opacity: 0.8, marginTop: 2 }}>{n === 1 ? '1 person' : `${n} people`}</Txt> : null}
                       </View>
                     </PressBox>
@@ -246,18 +246,18 @@ export default function Discover() {
 
           {/* Swipe mode + Gift */}
           <Row style={{ gap: 12, paddingHorizontal: 20, paddingBottom: 26, alignItems: 'stretch' }}>
-            <PressBox fx="push" shadow={4} onPress={() => router.push('/swipe')} accessibilityLabel="Swipe mode" style={[tile, { flex: 1.25, backgroundColor: colors.ink, transform: [{ rotate: '-1.5deg' }] }]}>
+            <PressBox fx="push" shadow={4} onPress={() => router.push('/swipe')} accessibilityLabel={t('Swipe mode')} style={[tile, { flex: 1.25, backgroundColor: colors.ink, transform: [{ rotate: '-1.5deg' }] }]}>
               <Row style={{ width: '100%', justifyContent: 'space-between' }}>
                 <Icon name="layers" size={24} color={colors.sun} />
                 <View style={{ height: 22, paddingHorizontal: 8, borderRadius: 999, backgroundColor: colors.pink, justifyContent: 'center' }}>
                   <Txt size={11} weight={700} color={colors.white}>NEW</Txt>
                 </View>
               </Row>
-              <H size={22} lh={22} ls={-0.02} color={colors.sun}>Swipe mode</H>
+              <H size={fitSize('Swipe mode', ((width - 52) * 1.25) / 2.25 - 33, 22)} lh={1.05} ls={-0.02} color={colors.sun}>Swipe mode</H>
             </PressBox>
-            <PressBox fx="push" shadow={4} onPress={() => openSheet('gift', { gift: { amt: 100, to: '', msg: '', done: false } })} accessibilityLabel="Gift a date" style={[tile, { flex: 1, backgroundColor: colors.violet, transform: [{ rotate: '2deg' }] }]}>
+            <PressBox fx="push" shadow={4} onPress={() => openSheet('gift', { gift: { amt: 100, to: '', msg: '', done: false } })} accessibilityLabel={t('Gift a date')} style={[tile, { flex: 1, backgroundColor: colors.violet, transform: [{ rotate: '2deg' }] }]}>
               <Icon name="gift" size={24} color={colors.white} />
-              <H size={22} lh={22} ls={-0.02} color={colors.white}>Gift a date</H>
+              <H size={fitSize('Gift a date', (width - 52) / 2.25 - 33, 22)} lh={1.05} ls={-0.02} color={colors.white}>Gift a date</H>
             </PressBox>
           </Row>
 
@@ -278,11 +278,11 @@ export default function Discover() {
                   fx="push"
                   shadow={4}
                   onPress={() => searchWith({ acts: [id] })}
-                  accessibilityLabel={AM[id].label}
+                  accessibilityLabel={t(AM[id].label)}
                   style={{ width: '47.5%', flexGrow: 1, height: 118, borderRadius: 22, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: DATE_TILES[i].bg, padding: 14, justifyContent: 'space-between', alignItems: 'flex-start', transform: [{ rotate: TILTS[i] }] }}
                 >
                   <Icon name={AM[id].icon} size={24} color={DATE_TILES[i].fg} />
-                  <H size={21} lh={21} ls={-0.02} color={DATE_TILES[i].fg}>{AM[id].label}</H>
+                  <H size={fitSize(AM[id].label, (width - 90) / 2 - 33, 21)} lh={1.05} ls={-0.02} color={DATE_TILES[i].fg}>{AM[id].label}</H>
                 </PressBox>
               ))}
             </View>
@@ -423,7 +423,7 @@ export default function Discover() {
 
           {/* Become a companion */}
           {compStatus === 'none' && C.length > 0 ? (
-            <PressBox fx="push" shadow={5} shadowColor={colors.pink} onPress={() => router.push('/become')} accessibilityLabel="Become a companion" style={{ marginTop: 32, marginHorizontal: 20, padding: 20, borderRadius: 24, backgroundColor: colors.ink, gap: 8, transform: [{ rotate: '-1deg' }] }}>
+            <PressBox fx="push" shadow={5} shadowColor={colors.pink} onPress={() => router.push('/become')} accessibilityLabel={t('Become a companion')} style={{ marginTop: 32, marginHorizontal: 20, padding: 20, borderRadius: 24, backgroundColor: colors.ink, gap: 8, transform: [{ rotate: '-1deg' }] }}>
               <Txt kind="mono" size={11} weight={600} ls={0.08} color={colors.sun}>GOT FREE TIME?</Txt>
               <H size={26} lh={28} ls={-0.03} color={colors.white}>Get paid to hang out.</H>
               <Txt size={13} lh={1.5} color="rgba(255,255,255,.75)">Become a companion: you pick the activities, your rate and your hours.</Txt>

@@ -20,7 +20,7 @@ export function ConvoRow({ x }: { x: Convo }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${x.name}${unread ? `, ${unread} unread` : ''}`}
+      accessibilityLabel={t(`${x.name}${unread ? `, ${unread} unread` : ''}`)}
       onPress={() => openChat(x.id)}
       style={({ pressed }) => ({ flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 20, backgroundColor: pressed ? colors.butter : 'transparent' })}
     >

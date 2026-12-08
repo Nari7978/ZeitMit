@@ -163,7 +163,7 @@ export default function Become() {
           <>
             <StepTitle title="Introduce yourself" />
             <Row style={{ gap: 14 }}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Add profile photo" onPress={() => void upload('companion', 'library')} style={{ width: 96, height: 120, borderRadius: 20, borderWidth: 2, borderColor: b.aboutErr && !b.photoUrl ? colors.red : colors.ink, borderStyle: b.photoUrl ? 'solid' : 'dashed', backgroundColor: colors.white, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Add profile photo')} onPress={() => void upload('companion', 'library')} style={{ width: 96, height: 120, borderRadius: 20, borderWidth: 2, borderColor: b.aboutErr && !b.photoUrl ? colors.red : colors.ink, borderStyle: b.photoUrl ? 'solid' : 'dashed', backgroundColor: colors.white, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
                 {b.photoUrl ? <Photo hue={0} url={b.photoUrl} /> : <Icon name={uploading === 'photo' ? 'hourglass' : 'image-plus'} size={26} />}
               </Pressable>
               <View style={{ flex: 1, gap: 4 }}>
@@ -186,19 +186,19 @@ export default function Become() {
             <View style={{ height: 22 }} />
             <Label>Display name</Label>
             <Box shadow={3} style={{ borderRadius: 14 }}>
-              <TextInput value={b.name} onChangeText={(t) => upd({ name: t })} accessibilityLabel="Display name" style={[font('body'), input, { height: 52, borderWidth: 2 }]} />
+              <TextInput value={b.name} onChangeText={(t) => upd({ name: t })} accessibilityLabel={t('Display name')} style={[font('body'), input, { height: 52, borderWidth: 2 }]} />
             </Box>
             <Row style={{ gap: 12, marginTop: 16 }}>
               <View style={{ width: 96 }}>
                 <Label>Age</Label>
                 <Box shadow={3} style={{ borderRadius: 14 }}>
-                  <TextInput value={b.age} onChangeText={(v) => upd({ age: v.replace(/\D/g, '').slice(0, 2) })} keyboardType="number-pad" accessibilityLabel="Age" placeholder="25" placeholderTextColor={colors.gray400} style={[font('body'), input, { height: 52, borderWidth: 2, borderColor: b.aboutErr && !ageOk(b.age) ? colors.red : colors.ink }]} />
+                  <TextInput value={b.age} onChangeText={(v) => upd({ age: v.replace(/\D/g, '').slice(0, 2) })} keyboardType="number-pad" accessibilityLabel={t('Age')} placeholder="25" placeholderTextColor={colors.gray400} style={[font('body'), input, { height: 52, borderWidth: 2, borderColor: b.aboutErr && !ageOk(b.age) ? colors.red : colors.ink }]} />
                 </Box>
               </View>
               <View style={{ flex: 1 }}>
                 <Label>Pronouns (optional)</Label>
                 <Box shadow={3} style={{ borderRadius: 14 }}>
-                  <TextInput value={b.pronouns} onChangeText={(v) => upd({ pronouns: v.slice(0, 20) })} accessibilityLabel="Pronouns" placeholder={t('e.g. she/her')} placeholderTextColor={colors.gray400} autoCapitalize="none" style={[font('body'), input, { height: 52, borderWidth: 2 }]} />
+                  <TextInput value={b.pronouns} onChangeText={(v) => upd({ pronouns: v.slice(0, 20) })} accessibilityLabel={t('Pronouns')} placeholder={t('e.g. she/her')} placeholderTextColor={colors.gray400} autoCapitalize="none" style={[font('body'), input, { height: 52, borderWidth: 2 }]} />
                 </Box>
               </View>
             </Row>
@@ -222,7 +222,7 @@ export default function Become() {
             <TextInput
               value={b.about}
               onChangeText={(t) => upd({ about: t.slice(0, 400), aboutErr: false })}
-              accessibilityLabel="About you"
+              accessibilityLabel={t('About you')}
               placeholder={t("What you enjoy, what you’re like to spend time with, what you can show people…")}
               placeholderTextColor={colors.gray400}
               multiline
@@ -274,12 +274,12 @@ export default function Become() {
           <>
             <StepTitle title="Verification" sub="Required before your profile goes live." />
             <View style={{ gap: 10 }}>
-              <Box shadow={4} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
+              <Box shadow={4} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14, padding: 16, borderRadius: 18, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
                 <IconTile icon="scan-face" iconSize={19} />
-                <View style={{ flex: 1 }}>
+                {/* The button sits under the text, so a long German label can't squeeze it on small phones. */}
+                <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-start' }}>
                   <Txt size={15} weight={600}>Verify your identity</Txt>
-                  <Txt size={12} lh={1.4} color={colors.gray600} style={{ marginTop: 2 }}>A selfie holding your ID card or passport next to your face. Only our review team sees it, and it’s deleted after the check.</Txt>
-                </View>
+                  <Txt size={12} lh={1.4} color={colors.gray600} style={{ marginTop: 2, marginBottom: 10 }}>A selfie holding your ID card or passport next to your face. Only our review team sees it, and it’s deleted after the check.</Txt>
                 {b.idv ? (
                   <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.greenSoft, justifyContent: 'center' }}><Txt size={12} weight={600} color={colors.greenDeep}>Uploaded</Txt></View>
                 ) : (
@@ -287,6 +287,7 @@ export default function Become() {
                     <Txt size={13} weight={600} color={colors.white}>{uploading === 'id' ? 'Uploading…' : 'Take photo'}</Txt>
                   </Pressable>
                 )}
+                </View>
               </Box>
               {([['adult', 'I’m 18 or older', 'ZeitMit is for adults only.'], ['rules', 'I’ll keep every booking non-sexual and in public', 'As set out in the Community Guidelines.']] as const).map(([k, t, d]) => (
                 <Box key={k} shadow={4} style={{ borderRadius: 18 }}>
@@ -356,9 +357,9 @@ const Wrap = ({ children }: { children: React.ReactNode }) => <View style={{ fle
 export function RateStepper({ rate, onChange, bare }: { rate: number; onChange: (r: number) => void; bare?: boolean }) {
   return (
     <Box shadow={bare ? 0 : 4} style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, !bare && { padding: 18, borderRadius: 20, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }]}>
-      <SecondaryButton accessibilityLabel="Lower rate" icon="minus" iconSize={18} height={48} style={{ width: 48, paddingHorizontal: 0 }} onPress={() => onChange(Math.max(15, rate - 1))} />
+      <SecondaryButton accessibilityLabel={t('Lower rate')} icon="minus" iconSize={18} height={48} style={{ width: 48, paddingHorizontal: 0 }} onPress={() => onChange(Math.max(15, rate - 1))} />
       <Txt size={15} color={colors.gray600}><H size={34} weight={700} ls={-0.03}>{eur(rate)}</H> / hour</Txt>
-      <SecondaryButton accessibilityLabel="Raise rate" icon="plus" iconSize={18} height={48} style={{ width: 48, paddingHorizontal: 0 }} onPress={() => onChange(Math.min(80, rate + 1))} />
+      <SecondaryButton accessibilityLabel={t('Raise rate')} icon="plus" iconSize={18} height={48} style={{ width: 48, paddingHorizontal: 0 }} onPress={() => onChange(Math.min(80, rate + 1))} />
     </Box>
   );
 }

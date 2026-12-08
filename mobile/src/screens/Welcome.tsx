@@ -7,7 +7,7 @@ import { colors } from '../theme';
 import { AM, eur } from '../data';
 import { useStore } from '../store';
 import { Icon } from '../ui/Icon';
-import { H, Row, Txt } from '../ui/primitives';
+import { fitSize, H, Row, Txt } from '../ui/primitives';
 import { PrimaryButton, TextButton } from '../ui/common';
 import { Sticker, WordSwap } from '../ui/playful';
 import { useAppWidth } from '../ui/layout';
@@ -66,7 +66,7 @@ export default function Welcome() {
                 {row.map((st) => (
                   <View key={st.id} style={{ flex: 1, aspectRatio: 1 / 0.8, borderRadius: 18, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: st.bg, padding: 10, justifyContent: 'space-between', transform: [{ rotate: st.tilt }] }}>
                     <Icon name={AM[st.id].icon} size={22} color={st.fg} />
-                    <Txt kind="display" weight={800} size={14} lh={15} ls={-0.02} color={st.fg} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>{st.label}</Txt>
+                    <Txt kind="display" weight={800} size={fitSize(st.label, (width - 60) / 3 - 25, 14, 11)} lh={1.07} ls={-0.02} color={st.fg} numberOfLines={2}>{st.label}</Txt>
                   </View>
                 ))}
               </Row>

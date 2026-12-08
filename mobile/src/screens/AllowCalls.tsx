@@ -10,6 +10,7 @@ import { Icon } from '../ui/Icon';
 import { H, Row, Txt } from '../ui/primitives';
 import { PrimaryButton, TextButton } from '../ui/common';
 import { useReach, type ReachKey } from '../lib/callAccess';
+import { useAppWidth } from '../ui/layout';
 
 const STEPS: { key: ReachKey; icon: string; title: string; body: string; button: string }[] = [
   { key: 'notifications', icon: 'bell', title: 'Notifications', body: 'Requests, messages and video date calls.', button: 'Allow notifications' },
@@ -21,7 +22,17 @@ const STEPS: { key: ReachKey; icon: string; title: string; body: string; button:
 export default function AllowCalls() {
   const insets = useSafeAreaInsets();
   const { allowed, allow, brand } = useReach();
+  // Small phones: Allow / Allowed goes under the text, so long German titles (Benachrichtigungen) keep their room.
+  const narrow = useAppWidth() < 360;
   const next = STEPS.find((s) => !allowed[s.key]);
+  const status = (key: ReachKey, pad: { paddingLeft: number }) => (allowed[key] ? (
+    <Row style={{ gap: 5, paddingVertical: narrow ? 4 : 0 }}>
+      <Icon name="circle-check" size={17} color={colors.greenDeep} />
+      <Txt size={13} weight={700} color={colors.greenDeep}>Allowed</Txt>
+    </Row>
+  ) : (
+    <TextButton label="Allow" size={14} weight={700} onPress={() => void allow(key)} style={{ paddingVertical: 8, ...pad }} />
+  ));
   return (
     <View testID="allow-calls" style={{ flex: 1, backgroundColor: colors.sun, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 22, paddingVertical: 12, gap: 16 }}>
@@ -36,18 +47,12 @@ export default function AllowCalls() {
               <View style={{ width: 44, height: 44, borderRadius: 14, borderWidth: 2, borderColor: colors.ink, backgroundColor: allowed[s.key] ? colors.mintSoft : colors.white, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name={s.icon} size={20} />
               </View>
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, minWidth: 0, gap: 2, alignItems: 'flex-start' }}>
                 <Txt size={15} weight={700}>{s.title}</Txt>
                 <Txt size={13.5} lh={1.45} color={colors.gray800}>{s.body}</Txt>
+                {narrow ? status(s.key, { paddingLeft: 0 }) : null}
               </View>
-              {allowed[s.key] ? (
-                <Row style={{ gap: 5 }}>
-                  <Icon name="circle-check" size={17} color={colors.greenDeep} />
-                  <Txt size={13} weight={700} color={colors.greenDeep}>Allowed</Txt>
-                </Row>
-              ) : (
-                <TextButton label="Allow" size={14} weight={700} onPress={() => void allow(s.key)} style={{ paddingVertical: 8, paddingLeft: 8 }} />
-              )}
+              {narrow ? null : status(s.key, { paddingLeft: 8 })}
             </View>
           ))}
         </View>

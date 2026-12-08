@@ -115,12 +115,12 @@ function VerifyIdBody({ user }: { user: User }) {
           {slots.map(([slot, icon, title, sub]) => {
             const done = !!photos[slot];
             return (
-              <Box key={slot} shadow={4} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
+              <Box key={slot} shadow={4} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14, padding: 16, borderRadius: 18, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
                 <IconTile icon={icon} iconSize={19} />
-                <View style={{ flex: 1 }}>
+                {/* The button sits under the text: beside it, a long German label left the text a sliver on small phones. */}
+                <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-start' }}>
                   <Txt size={15} weight={600}>{title}</Txt>
-                  <Txt size={12} lh={1.4} color={colors.gray600} style={{ marginTop: 2 }}>{sub}</Txt>
-                </View>
+                  <Txt size={12} lh={1.4} color={colors.gray600} style={{ marginTop: 2, marginBottom: 10 }}>{sub}</Txt>
                 {done ? (
                   <Pressable accessibilityRole="button" accessibilityLabel={t('Replace photo')} onPress={() => choose(slot)} style={{ height: 26, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.greenSoft, justifyContent: 'center' }}>
                     <Txt size={12} weight={600} color={colors.greenDeep}>Uploaded</Txt>
@@ -130,6 +130,7 @@ function VerifyIdBody({ user }: { user: User }) {
                     <Txt size={13} weight={600} color={colors.white}>{uploading === slot ? 'Uploading…' : 'Add photo'}</Txt>
                   </Pressable>
                 )}
+                </View>
               </Box>
             );
           })}

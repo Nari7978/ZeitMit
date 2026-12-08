@@ -178,7 +178,7 @@ export default function Calendar() {
           </Row>
           {isVideo(u.act) ? (
             Date.now() / 1000 >= u.startsAt - CALL_OPENS_EARLY_S ? (
-              <PressBox shadow={3} shadowColor={colors.mint} fx="scale" onPress={() => joinVideoDate(u.id, u.startsAt)} accessibilityLabel="Join video date"
+              <PressBox shadow={3} shadowColor={colors.mint} fx="scale" onPress={() => joinVideoDate(u.id, u.startsAt)} accessibilityLabel={t('Join video date')}
                 style={{ height: 44, borderRadius: 12, backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
                 <Icon name="video" size={15} color={colors.white} />
                 <Txt size={14} weight={700} color={colors.white}>Join video date</Txt>
@@ -196,7 +196,7 @@ export default function Calendar() {
               shadowColor={colors.mint}
               fx="scale"
               onPress={() => openSheet('otpin', { otpIn: { uid: u.id, val: '', err: false, done: false, busy: false } })}
-              accessibilityLabel={`Enter ${u.who}’s code`}
+              accessibilityLabel={t(`Enter ${u.who}’s code`)}
               style={{ height: 44, borderRadius: 12, backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 }}
             >
               <Icon name="key-round" size={15} color={colors.white} />

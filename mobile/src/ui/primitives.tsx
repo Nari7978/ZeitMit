@@ -63,6 +63,15 @@ export function Txt({ size = 15, weight = 400, color = colors.ink, kind = 'body'
 /** Display headline in Bricolage Grotesque. */
 export const H = (p: TxtProps) => <Txt kind="display" weight={800} {...p} />;
 
+/**
+ * A heading's font size so its longest word fits on one line in `room` px: long German words (Benachrichtigungen,
+ * Familienbesuch) can't wrap and would break mid-word. Display letters are at most ~0.58 of the size wide.
+ */
+export function fitSize(text: string, room: number, max: number, min = 12) {
+  const longest = Math.max(...t(text).split(/\s+/).map((w) => w.length));
+  return Math.max(min, Math.min(max, Math.floor(room / (longest * 0.58))));
+}
+
 /** Inline bold span for nested text. */
 export const B = ({ children, size, color }: { children: ReactNode; size?: number; color?: string }) => (
   <Text style={[font('body', 700), size ? { fontSize: size } : null, color ? { color } : null]}>{children}</Text>

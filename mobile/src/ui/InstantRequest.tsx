@@ -2,7 +2,7 @@
 // what you earn, a 2-minute countdown, Decline / Accept. It rings with a ringtone and vibration until it's answered or
 // the time is up. (With the app closed, the push notification rings instead.)
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, ScrollView, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import Svg, { Circle } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +13,9 @@ import { startRinging, stopRinging } from '../lib/freeNow';
 import { nativeCalls } from '../../modules/zeitmit-calls';
 import { Initial } from '../screens/companion/Shell';
 import { Icon } from './Icon';
-import { H, PressBox, Row, Txt } from './primitives';
+import { fitSize, H, PressBox, Row, Txt } from './primitives';
+import { useAppWidth } from './layout';
+import { t as tr } from '../i18n';
 
 const NIGHT = '#101012';
 const REPLY_S = 120;
@@ -30,6 +32,9 @@ export function InstantRequest() {
   const [t, setT] = useState(() => Date.now() / 1000);
   const [busy, setBusy] = useState<'accept' | 'decline' | null>(null);
   const insets = useSafeAreaInsets();
+  // Short phones: a smaller ring and clock, and the middle scrolls rather than running into the buttons.
+  const short = useWindowDimensions().height < 720;
+  const width = useAppWidth();
   const req = pick(requests, t);
   const id = req?.id;
 
@@ -78,7 +83,7 @@ export function InstantRequest() {
     nativeCalls.lockScreen(false);
     setBusy(null);
   };
-  const R = 74, C = 2 * Math.PI * R;
+  const R = short ? 54 : 74, C = 2 * Math.PI * R;
   return (
     <View testID="instant-request" accessibilityViewIsModal accessibilityRole="alert" accessibilityLiveRegion="assertive"
       style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 120, backgroundColor: NIGHT, paddingTop: insets.top + 18, paddingBottom: insets.bottom + 18, paddingHorizontal: 20 }}>
@@ -90,17 +95,18 @@ export function InstantRequest() {
         <Txt size={13} color={colors.gray300}>Answer within 2 minutes</Txt>
       </View>
 
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: short ? 10 : 14, paddingVertical: 10 }}>
         <View style={{ width: 2 * R + 16, height: 2 * R + 16, alignItems: 'center', justifyContent: 'center' }}>
           <Svg width={2 * R + 16} height={2 * R + 16} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
             <Circle cx={R + 8} cy={R + 8} r={R} stroke="rgba(255,255,255,.14)" strokeWidth={6} fill="none" />
             <Circle cx={R + 8} cy={R + 8} r={R} stroke={colors.mint} strokeWidth={6} fill="none" strokeLinecap="round" strokeDasharray={`${C}`} strokeDashoffset={C * (1 - share)} />
           </Svg>
-          <Initial who={req.who} hue={hueOf(req.customerId)} url={req.avatarUrl} size={2 * R - 16} radius={R} fontSize={52} />
+          <Initial who={req.who} hue={hueOf(req.customerId)} url={req.avatarUrl} size={2 * R - 16} radius={R} fontSize={short ? 40 : 52} />
         </View>
-        <H size={40} color={colors.white} accessibilityLabel={`${left} seconds left`}>{clock}</H>
-        <View style={{ alignItems: 'center', gap: 6 }}>
-          <H size={30} color={colors.white} numberOfLines={1}>{req.who}</H>
+        <H size={short ? 34 : 40} color={colors.white} accessibilityLabel={tr(`${left} seconds left`)}>{clock}</H>
+        <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: 6 }}>
+          {/* A long name takes two lines, its longest word sized to fit (it ran off both edges) */}
+          <H size={fitSize(req.who, width - 40, short ? 26 : 30, 18)} color={colors.white} numberOfLines={2} align="center">{req.who}</H>
           <Row style={{ gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
             {req.customer?.verified ? (
               <Row style={{ gap: 5, backgroundColor: 'rgba(46,209,154,.14)', borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10 }}>
@@ -123,14 +129,14 @@ export function InstantRequest() {
             <Txt size={12} color={colors.gray600} align="right" style={{ flex: 1 }}>Already paid and held by ZeitMit</Txt>
           </Row>
         </View>
-      </View>
+      </ScrollView>
 
-      <Row style={{ gap: 12 }}>
-        <PressBox fx="push" onPress={() => void decline()} accessibilityLabel="Decline" disabled={!!busy}
+      <Row style={{ gap: 12, marginTop: 8 }}>
+        <PressBox fx="push" onPress={() => void decline()} accessibilityLabel={tr('Decline')} disabled={!!busy}
           style={{ flex: 1, height: 62, borderRadius: 16, borderWidth: 2, borderColor: 'rgba(255,255,255,.85)', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
           {busy === 'decline' ? <ActivityIndicator color={colors.white} /> : <><Icon name="x" size={20} color={colors.white} /><Txt size={17} weight={700} color={colors.white}>Decline</Txt></>}
         </PressBox>
-        <PressBox fx="push" onPress={() => void accept()} accessibilityLabel="Accept" disabled={!!busy}
+        <PressBox fx="push" onPress={() => void accept()} accessibilityLabel={tr('Accept')} disabled={!!busy}
           style={{ flex: 1, height: 62, borderRadius: 16, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
           {busy === 'accept' ? <ActivityIndicator color={colors.ink} /> : <><Icon name="check" size={20} /><Txt size={17} weight={700}>Accept</Txt></>}
         </PressBox>

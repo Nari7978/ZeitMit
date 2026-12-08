@@ -371,7 +371,7 @@ function Bookings({ say, refresh, openCall }: Ctx & { openCall: (id: string) => 
           {conf.conflicted.length ? (
             <details>
               <summary className="small">Latest requests that lost their time ({conf.conflicted.length})</summary>
-              <table style={{ marginTop: 8 }}>
+              <div className="scroll-x"><table style={{ marginTop: 8 }}>
                 <thead><tr><th>Request</th><th>Customer</th><th>Companion</th><th>Wanted</th><th>Taken by</th><th>When</th></tr></thead>
                 <tbody>{conf.conflicted.map((x) => (
                   <tr key={x.id}>
@@ -380,7 +380,7 @@ function Bookings({ say, refresh, openCall }: Ctx & { openCall: (id: string) => 
                     <td>{x.decided_at ? when(x.decided_at) : '—'}</td>
                   </tr>
                 ))}</tbody>
-              </table>
+              </table></div>
             </details>
           ) : null}
         </div>
@@ -389,7 +389,7 @@ function Bookings({ say, refresh, openCall }: Ctx & { openCall: (id: string) => 
         <button className={!status ? 'on' : ''} onClick={() => setStatus('')}>All {total ? `(${total})` : ''}</button>
         {STATUSES.map((s) => <button key={s} className={status === s ? 'on' : ''} onClick={() => setStatus(s)}>{STATUS_LABEL[s]} {list?.counts[s] ? `(${list.counts[s]})` : ''}</button>)}
       </div>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Booking id, customer email or companion name" style={{ width: '100%', maxWidth: 420, marginBottom: 12, padding: '8px 12px', border: '2px solid var(--ink)', borderRadius: 12 }} />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Booking id, email or companion name" style={{ width: '100%', maxWidth: 420, marginBottom: 12, padding: '8px 12px', border: '2px solid var(--ink)', borderRadius: 12 }} />
       <div className="card" style={{ overflowX: 'auto' }}>
         {!list ? <p className="muted">Loading…</p> : !list.bookings.length ? <p className="muted">No bookings here.</p> : (
           <table>

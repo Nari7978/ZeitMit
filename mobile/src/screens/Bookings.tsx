@@ -11,6 +11,7 @@ import { EmptyState, Pill, PrimaryButton, StatusCover, TextButton, usePullRefres
 import { useNavBottom } from '../ui/chrome';
 import { useAppWidth } from '../ui/layout';
 import { ReschedBox } from '../ui/ReschedBox';
+import { t } from '../i18n';
 
 const TABS: BTab[] = ['upcoming', 'pending', 'completed', 'cancelled'];
 // Short labels, so all four fit on small phones in English and German ("Abgeschlossen" didn't).
@@ -29,7 +30,9 @@ export default function Bookings() {
   const btab = useStore((s) => s.btab);
   const narrow = useAppWidth() < 360;
   const bookings = useStore((s) => s.bookings);
-  const list = bookings.filter((b) => tabOf(b.status) === btab);
+  // Coming up: the next one first. Past and cancelled: the latest first (as the server sends them).
+  const soonFirst = btab === 'upcoming' || btab === 'pending';
+  const list = bookings.filter((b) => tabOf(b.status) === btab).sort((a, b) => (soonFirst ? a.startsAt - b.startsAt : b.startsAt - a.startsAt));
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.sun }}>
@@ -79,6 +82,7 @@ export default function Bookings() {
 }
 
 function BookingCard({ b }: { b: Booking }) {
+  const narrow = useAppWidth() < 360;
   const c = { id: b.cid, name: b.companionName, hue: b.hue, photoUrl: b.photoUrl };
   const st = ST[b.status];
   const price = eur(priceOf(b));
@@ -162,27 +166,31 @@ function BookingCard({ b }: { b: Booking }) {
     <Enter>
       <Box shadow={4} style={{ backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, borderRadius: 22, padding: 16, gap: 14 }}>
         <Row style={{ gap: 12 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`View ${c.name}’s profile`} onPress={() => openProfile(c.id)} style={{ width: 52, height: 52, borderRadius: 16, overflow: 'hidden' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t(`View ${c.name}’s profile`)} onPress={() => openProfile(c.id)} style={{ width: 52, height: 52, borderRadius: 16, overflow: 'hidden' }}>
             <Photo hue={c.hue} url={c.photoUrl} />
           </Pressable>
+          {/* The status shares the name's line, so the activity below gets the whole width. When both don't fit
+              (small phones, long German labels, long names), the status moves under the name. */}
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Txt size={16} weight={700}>{c.name}</Txt>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8, rowGap: 4 }}>
+              <Txt size={16} weight={700} style={{ flexShrink: 1 }}>{c.name}</Txt>
+              <Pill label={b.reviewed ? 'Reviewed' : st.l} bg={st.bg} fg={st.fg} dot={st.dot} />
+            </View>
             <Row style={{ gap: 5, marginTop: 2 }}>
               <Icon name={AM[b.act].icon} size={14} color={colors.gray600} />
-              <Txt size={13} color={colors.gray600} numberOfLines={1}>{AM[b.act].label}</Txt>
+              <Txt size={13} color={colors.gray600} numberOfLines={1} style={{ flexShrink: 1 }}>{AM[b.act].label}</Txt>
             </Row>
           </View>
-          <Pill label={b.reviewed ? 'Reviewed' : st.l} bg={st.bg} fg={st.fg} dot={st.dot} />
         </Row>
 
         <View style={{ paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.sun, gap: 10 }}>
-          <Row style={{ gap: 7 }}>
-            <Icon name="calendar" size={15} color={colors.gray600} />
-            <Txt size={13} numberOfLines={1} style={{ flex: 1 }}>{b.day} · {b.time}–{b.end} · {hours(b.dur)}</Txt>
+          <Row style={{ gap: 7, alignItems: 'flex-start' }}>
+            <Icon name="calendar" size={15} color={colors.gray600} style={{ marginTop: 1 }} />
+            <Txt size={13} numberOfLines={2} style={{ flex: 1 }}>{b.day} · {b.time}–{b.end} · {hours(b.dur)}</Txt>
           </Row>
-          <Row style={{ gap: 7 }}>
-            <Icon name={video ? 'video' : 'map-pin'} size={15} color={colors.gray600} />
-            <Txt size={13} numberOfLines={1} style={{ flex: 1 }} color={b.place || video ? colors.ink : colors.gray600}>{placeFor(b.act, b.place)}</Txt>
+          <Row style={{ gap: 7, alignItems: 'flex-start' }}>
+            <Icon name={video ? 'video' : 'map-pin'} size={15} color={colors.gray600} style={{ marginTop: 1 }} />
+            <Txt size={13} numberOfLines={2} style={{ flex: 1 }} color={b.place || video ? colors.ink : colors.gray600}>{placeFor(b.act, b.place)}</Txt>
           </Row>
           <Row style={{ gap: 7 }}>
             <Icon name="receipt" size={15} color={colors.gray600} />
@@ -210,7 +218,8 @@ function BookingCard({ b }: { b: Booking }) {
               onPress={a.fn}
               style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: 12, borderWidth: 1, borderColor: colors.ink, backgroundColor: a.primary ? colors.ink : colors.white, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}
             >
-              <Txt size={13.5} weight={600} color={a.primary ? colors.white : colors.ink} numberOfLines={1}>{a.label}</Txt>
+              {/* Long labels (German, small phones) take two lines rather than being cut. */}
+              <Txt size={narrow ? 12.5 : 13.5} lh={narrow ? 15 : undefined} weight={600} color={a.primary ? colors.white : colors.ink} numberOfLines={2} align="center" style={{ paddingHorizontal: 4 }}>{a.label}</Txt>
             </Pressable>
           ))}
         </Row>

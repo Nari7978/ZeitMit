@@ -143,7 +143,7 @@ export default function Overview() {
           </Row>
         </PressBox>
       ) : null}
-      <PressBox shadow={4} fx="push" onPress={() => router.navigate('/companion/listing')} accessibilityLabel="Your listing" style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14 }]}>
+      <PressBox shadow={4} fx="push" onPress={() => router.navigate('/companion/listing')} accessibilityLabel={t('Your listing')} style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14 }]}>
         <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center' }}>
           <Txt size={15} weight={800}>{initials(name)}</Txt>
         </View>
@@ -153,7 +153,7 @@ export default function Overview() {
         </View>
         <Icon name="chevron-right" size={18} color={colors.gray400} />
       </PressBox>
-      <PressBox shadow={4} fx="push" onPress={() => router.push('/history')} accessibilityLabel="Booking history" style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14 }]}>
+      <PressBox shadow={4} fx="push" onPress={() => router.push('/history')} accessibilityLabel={t('Booking history')} style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14 }]}>
         <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.butter, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="history" size={22} />
         </View>
@@ -183,7 +183,7 @@ const card = { padding: 16, borderRadius: 20, backgroundColor: colors.white, bor
 
 function StatTile({ n, label, onPress }: { n: number; label: string; onPress: () => void }) {
   return (
-    <PressBox shadow={4} fx="push" onPress={onPress} accessibilityLabel={`${n} ${label}`} style={{ flex: 1, gap: 4, padding: 16, borderRadius: 20, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white }}>
+    <PressBox shadow={4} fx="push" onPress={onPress} accessibilityLabel={`${n} ${t(label)}`} style={{ flex: 1, gap: 4, padding: 16, borderRadius: 20, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white }}>
       <H size={30}>{String(n)}</H>
       <Txt size={13} color={colors.gray600}>{label}</Txt>
     </PressBox>

@@ -12,7 +12,7 @@ import { canMessage, goBack, messageCompanion, openBooking, openInstant, openQui
 import { daysOf, firstStart, timeOf, useAvailability, type Availability } from '../lib/avail';
 import { whenAt } from '../lib/dates';
 import { Icon } from '../ui/Icon';
-import { Chip, H, PressBox, Row, Stripes, Txt, Photo } from '../ui/primitives';
+import { Chip, fitSize, H, PressBox, Row, Stripes, Txt, Photo } from '../ui/primitives';
 import { CircleButton, SaveButton, SecondaryButton, Unavailable, usePullRefresh, useTopPad } from '../ui/common';
 import { getLang, locale, t } from '../i18n';
 import { useAppWidth } from '../ui/layout';
@@ -140,7 +140,8 @@ export default function Profile() {
         <View style={{ marginTop: -26, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.white, paddingTop: 26, paddingHorizontal: 20 }}>
           <Row style={{ alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
             <View style={{ flex: 1 }}>
-              <H size={31} lh={1.1} ls={-0.035}>{c.name}{ageStr(c)}</H>
+              {/* Smaller for a long name, so no word of it breaks in the middle (beside the ID badge) */}
+              <H size={fitSize(`${c.name}${ageStr(c)}`, appWidth - 170, 31, 20)} lh={1.1} ls={-0.035}>{c.name}{ageStr(c)}</H>
               {c.pron ? <Txt size={13} color={colors.gray600} style={{ marginTop: 4 }}>{c.pron}</Txt> : null}
             </View>
             {c.verified ? (
@@ -244,7 +245,7 @@ export default function Profile() {
                 </Row>
                 <H size={22} color={colors.white}>{`Video date with ${c.name}, right now`}</H>
                 <Txt size={13} lh={1.45} color={colors.gray300}>{`Starts as soon as ${c.name} accepts. You pay by the minute.`}</Txt>
-                <PressBox shadow={4} fx="push" onPress={() => openInstant(c.id, avail.freeNow!.max)} accessibilityLabel="Video date now"
+                <PressBox shadow={4} fx="push" onPress={() => openInstant(c.id, avail.freeNow!.max)} accessibilityLabel={t('Video date now')}
                   style={{ marginTop: 6, height: 54, borderRadius: 16, backgroundColor: colors.mint, borderWidth: 2, borderColor: colors.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 }}>
                   <Icon name="video" size={19} />
                   <Txt size={16} weight={700}>Video date now</Txt>
@@ -257,7 +258,7 @@ export default function Profile() {
             const f = free[k];
             if (!avail?.kinds[k]) return null; // still loading
             return f !== null ? (
-              <PressBox key={k} shadow={4} shadowColor={colors.greenDeep} fx="push" onPress={() => openQuickBook(c.id, k)} accessibilityLabel={`${freeLabel(k)}: ${whenAt(f)}. Book it`}
+              <PressBox key={k} shadow={4} shadowColor={colors.greenDeep} fx="push" onPress={() => openQuickBook(c.id, k)} accessibilityLabel={t(`${freeLabel(k)}: ${whenAt(f)}. Book it`)}
                 style={{ marginBottom: 12, padding: 14, borderRadius: 18, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.mintSoft, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 {k === 'video' ? <Icon name="video" size={16} color={colors.greenDeep} /> : <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.green }} />}
                 <View style={{ flex: 1, minWidth: 0 }}>
@@ -291,7 +292,7 @@ export default function Profile() {
                 <Pressable
                   key={day?.date ?? i}
                   accessibilityRole="button"
-                  accessibilityLabel={d ? (n ? `${d.full}, free from ${first}` : `${d.full}, not free`) : 'Loading'}
+                  accessibilityLabel={t(d ? (n ? `${d.full}, free from ${first}` : `${d.full}, not free`) : 'Loading')}
                   accessibilityState={{ disabled: !n }}
                   onPress={() => n && openBooking(c.id, day!.date, kinds.length > 1 ? stripKind : undefined)}
                   style={{ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: n ? colors.ink : colors.cream, backgroundColor: n ? colors.white : colors.cream }}
@@ -340,8 +341,8 @@ export default function Profile() {
         </View>
       </ScrollView>
 
-      {/* Status bar backdrop once scrolled past the photo */}
-      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: scrolled ? 'rgba(255,255,255,.96)' : 'transparent' }} />
+      {/* Once scrolled past the photo: a bar behind the status bar and the top buttons, so text never runs under them */}
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: scrolled ? top + 50 : insets.top, backgroundColor: scrolled ? 'rgba(255,255,255,.96)' : 'transparent', borderBottomWidth: scrolled ? 1 : 0, borderBottomColor: colors.hairline }} />
 
       {/* Floating top buttons */}
       <Row style={{ position: 'absolute', top, left: 16, right: 16, justifyContent: 'space-between' }}>
@@ -361,7 +362,7 @@ export default function Profile() {
         <SecondaryButton label={narrow ? '' : 'Message'} accessibilityLabel={t('Message')} icon={chatOpen ? 'message-circle' : 'lock'} iconSize={17} height={50} radius={15} size={15} style={{ paddingHorizontal: 14 }} onPress={() => messageCompanion(c.id, c.name)} />
         {/* First in person or video date (when they offer both), then the booking step by step: the day and start time are
             yours to pick (only the "Next free" cards book a time in one step). */}
-        <PressBox shadow={3} shadowColor={colors.pink} fx="scale" accessibilityLabel="Book now"
+        <PressBox shadow={3} shadowColor={colors.pink} fx="scale" accessibilityLabel={t('Book now')}
           onPress={() => (kinds.length > 1 ? useStore.getState().openSheet('bookKind', { bookAsk: { cid: c.id, free } }) : openBooking(c.id, undefined, kinds[0]))} style={{ height: 50, paddingHorizontal: 18, borderRadius: 15, backgroundColor: colors.ink, justifyContent: 'center' }}>
           <Txt size={15} weight={600} color={colors.white}>Book now</Txt>
         </PressBox>

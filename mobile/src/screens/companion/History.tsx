@@ -103,7 +103,7 @@ export function PastRow({ b, first }: { b: CompBooking; first: boolean }) {
           <Initial who={b.who} hue={hueOf(b.customerId)} url={b.avatarUrl} size={40} radius={13} fontSize={14} />
         </Pressable>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt size={14} weight={600} numberOfLines={1}>{b.who} · {AM[b.act].label}</Txt>
+          <Txt size={14} weight={600} numberOfLines={2}>{b.who} · {AM[b.act].label}</Txt>
           <Txt size={12} color={colors.gray600}>{b.day} · {b.time}–{b.end} · {hours(b.dur)}</Txt>
           <Txt size={12} color={colors.gray600} numberOfLines={2}>{outcome(b)}</Txt>
         </View>

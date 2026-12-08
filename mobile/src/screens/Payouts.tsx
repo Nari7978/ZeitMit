@@ -182,7 +182,7 @@ function AccountForm({ busy, onSave, onCancel }: { busy: boolean; onSave: (holde
   return (
     <View style={{ gap: 8 }}>
       <Txt size={12} weight={600} color={colors.gray600}>Account holder</Txt>
-      <TextInput value={name} onChangeText={setName} accessibilityLabel="Account holder" autoComplete="name" style={input} />
+      <TextInput value={name} onChangeText={setName} accessibilityLabel={t('Account holder')} autoComplete="name" style={input} />
       <Txt size={12} weight={600} color={colors.gray600} style={{ marginTop: 4 }}>IBAN</Txt>
       <TextInput
         value={groupIban(iban)}

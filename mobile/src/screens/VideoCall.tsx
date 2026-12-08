@@ -34,6 +34,11 @@ export default function VideoCall() {
     setInCall(id);
     return () => setInCall(null);
   }, [id]);
+  // A sheet left open on the screen before (say the "How did it go?" pop-up, then a request rang and was accepted)
+  // would cover the call: close it as the call opens.
+  useEffect(() => {
+    useStore.getState().closeSheet();
+  }, [id]);
   // Phones: the screen stays on, and screenshots and screen recording are blocked. (Browsers keep the screen on while
   // a video plays, and can't block capture.)
   useEffect(() => {

@@ -1,7 +1,7 @@
 // A video date now, after paying: "Calling Anna…" with the 2-minute countdown, then either "Anna accepted!" (join the
 // call) or the money back at once, with others who are free now. Follows the booking live (and asks again meanwhile).
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Svg, { Circle } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import { Icon } from '../ui/Icon';
 import { H, PressBox, Row, Txt, Photo } from '../ui/primitives';
 import { CircleButton, PrimaryButton } from '../ui/common';
 import { FreeNowPill } from '../ui/FreeNowPill';
+import { t as tr } from '../i18n';
 
 const REPLY_S = 120;
 
@@ -25,6 +26,8 @@ export default function InstantWait() {
   const [t, setT] = useState(() => Date.now() / 1000);
   const [cancelling, setCancelling] = useState(false);
   const insets = useSafeAreaInsets();
+  // Short phones: a smaller ring and clock; the middle scrolls rather than running into Cancel request.
+  const short = useWindowDimensions().height < 720;
   const pending = b?.status === 'pending';
 
   // While it waits: a clock for the countdown, and the bookings asked again now and then (live updates come first).
@@ -65,7 +68,7 @@ export default function InstantWait() {
   }
 
   if (pending) {
-    const R = 76, C = 2 * Math.PI * R;
+    const R = short ? 56 : 76, C = 2 * Math.PI * R;
     const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     const cancel = async () => {
       if (cancelling) return;
@@ -76,8 +79,8 @@ export default function InstantWait() {
     return (
       <View style={{ flex: 1, backgroundColor: colors.sun }}>
         {top}
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, gap: 6 }}>
-          <View style={{ width: 2 * R + 76, height: 2 * R + 76, borderRadius: R + 38, backgroundColor: 'rgba(17,17,17,.06)', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
+        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 10, gap: 6 }}>
+          <View style={{ width: 2 * R + (short ? 56 : 76), height: 2 * R + (short ? 56 : 76), borderRadius: R + (short ? 28 : 38), backgroundColor: 'rgba(17,17,17,.06)', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
             <View style={{ width: 2 * R + 40, height: 2 * R + 40, borderRadius: R + 20, backgroundColor: 'rgba(17,17,17,.06)', alignItems: 'center', justifyContent: 'center' }}>
               <Svg width={2 * R + 12} height={2 * R + 12} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
                 <Circle cx={R + 6} cy={R + 6} r={R} stroke="rgba(17,17,17,.12)" strokeWidth={6} fill="none" />
@@ -87,14 +90,14 @@ export default function InstantWait() {
             </View>
           </View>
           <H size={30} align="center">{`Calling ${name}…`}</H>
-          <H size={58} accessibilityLabel={`${left} seconds left`}>{clock}</H>
+          <H size={short ? 46 : 58} accessibilityLabel={tr(`${left} seconds left`)}>{clock}</H>
           <Txt size={15} align="center">{`${name} has 2 minutes to accept`}</Txt>
           <Row style={{ alignSelf: 'stretch', gap: 12, marginTop: 18, padding: 16, borderRadius: 18, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, alignItems: 'flex-start' }}>
             <Icon name="lock" size={20} />
             <Txt size={14} lh={1.45} style={{ flex: 1 }}>{`${eur(b.total / 100)} is held by ZeitMit. If ${name} doesn’t accept in time, it all comes back to you at once.`}</Txt>
           </Row>
-        </View>
-        <PressBox onPress={() => void cancel()} accessibilityLabel="Cancel request" disabled={cancelling} style={{ alignSelf: 'center', paddingVertical: 14, paddingHorizontal: 20, marginBottom: insets.bottom + 18 }}>
+        </ScrollView>
+        <PressBox onPress={() => void cancel()} accessibilityLabel={tr('Cancel request')} disabled={cancelling} style={{ alignSelf: 'center', paddingVertical: 14, paddingHorizontal: 20, marginBottom: insets.bottom + 18 }}>
           {cancelling ? <ActivityIndicator color={colors.roseDeep} /> : <Txt size={15} weight={700} color={colors.roseDeep}>Cancel request</Txt>}
         </PressBox>
       </View>

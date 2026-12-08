@@ -10,6 +10,7 @@ import { Icon } from '../ui/Icon';
 import { Chip, Enter, H, PressBox, Row, Stripes, Txt, Photo } from '../ui/primitives';
 import { EmptyState, SaveButton, SecondaryButton, StatusCover, TextButton, useTopPad, usePullRefresh } from '../ui/common';
 import { useNavBottom } from '../ui/chrome';
+import { useAppWidth } from '../ui/layout';
 import { t } from '../i18n';
 import { localAt, freeTag } from '../lib/dates';
 import { FreeNowPill } from '../ui/FreeNowPill';
@@ -35,6 +36,10 @@ export default function Search() {
   const { set, setF, clearAll, openSheet } = useStore.getState();
   const inputRef = useRef<TextInputInstance>(null);
   const params = useLocalSearchParams<{ focus?: string }>();
+  // Small phones: a narrower photo, so the name and age keep their room; a shorter hint in the search field.
+  const appWidth = useAppWidth();
+  const narrow = appWidth < 360;
+  const compact = appWidth < 390;
 
   useEffect(() => {
     if (params.focus) {
@@ -59,7 +64,7 @@ export default function Search() {
           <View style={{ paddingTop: 8, paddingHorizontal: 20, gap: 14 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <H size={30} ls={-0.035}>Search</H>
-              <Pressable accessibilityRole="button" accessibilityLabel={`City: ${city}`} onPress={() => openSheet('city')} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t(`City: ${city}`)} onPress={() => openSheet('city')} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white }}>
                 <Icon name="map-pin" size={15} />
                 <Txt size={13} weight={600}>{city}</Txt>
               </Pressable>
@@ -73,14 +78,14 @@ export default function Search() {
                     ref={inputRef}
                     value={query}
                     onChangeText={(t) => set({ query: t })}
-                    accessibilityLabel="Search companions"
-                    placeholder={t("Activity, interest, language…")}
+                    accessibilityLabel={t('Search companions')}
+                    placeholder={t(compact ? "Activity, interest…" : "Activity, interest, language…")}
                     placeholderTextColor={colors.gray400}
                     returnKeyType="search"
                     style={[font('body', 400), { flex: 1, minWidth: 0, fontSize: 16, color: colors.ink, paddingVertical: 0, outlineStyle: 'none' } as object]}
                   />
                   {query ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => set({ query: '' })} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: colors.butter, alignItems: 'center', justifyContent: 'center' }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t('Clear search')} onPress={() => set({ query: '' })} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: colors.butter, alignItems: 'center', justifyContent: 'center' }}>
                       <Icon name="x" size={15} color={colors.gray600} />
                     </Pressable>
                   ) : null}
@@ -88,7 +93,7 @@ export default function Search() {
               </View>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={count ? `Filters, ${count} active` : 'Filters'}
+                accessibilityLabel={t(count ? `Filters, ${count} active` : 'Filters')}
                 onPress={() => openSheet('filter')}
                 style={{ width: 52, height: 52, borderRadius: 16, borderWidth: 2, borderColor: colors.ink, backgroundColor: count ? colors.ink : colors.white, alignItems: 'center', justifyContent: 'center' }}
               >
@@ -113,7 +118,7 @@ export default function Search() {
           {chips.length ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 12, paddingHorizontal: 20, alignItems: 'center' }}>
               {chips.map(([label, p]) => (
-                <Pressable key={label} accessibilityRole="button" accessibilityLabel={`Remove ${label}`} onPress={() => setF(p)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingLeft: 12, paddingRight: 8, borderRadius: 999, backgroundColor: colors.ink }}>
+                <Pressable key={label} accessibilityRole="button" accessibilityLabel={t(`Remove ${label}`)} onPress={() => setF(p)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingLeft: 12, paddingRight: 8, borderRadius: 999, backgroundColor: colors.ink }}>
                   <Txt size={12} weight={500} color={colors.white}>{label}</Txt>
                   <Icon name="x" size={13} color="rgba(255,255,255,.7)" />
                 </Pressable>
@@ -124,7 +129,7 @@ export default function Search() {
 
           <Row style={{ justifyContent: 'space-between', paddingTop: 20, paddingHorizontal: 20, paddingBottom: 12 }}>
             <Txt size={14} color={colors.gray600}>{results.length}{results.length === 1 ? ' companion' : ' companions'} in {city}</Txt>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Sort: ${SORT[sort]}`} onPress={() => openSheet('sort')} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t(`Sort: ${SORT[sort]}`)} onPress={() => openSheet('sort')} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 }}>
               <Icon name="arrow-up-down" size={15} color={colors.gray600} />
               <Txt size={14} weight={600}>{SORT[sort]}</Txt>
             </Pressable>
@@ -134,15 +139,15 @@ export default function Search() {
             <View style={{ gap: 12, paddingHorizontal: 20 }}>
               {results.map((c) => (
                 <Enter key={c.id}>
-                  <PressBox shadow={4} fx="scale" onPress={() => openProfile(c.id)} accessibilityLabel={`${c.name}, ${eur(c.rate)} per hour`} style={{ flexDirection: 'row', gap: 14, padding: 10, borderRadius: 22, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
-                    <View style={{ width: 104, height: 132, borderRadius: 16, overflow: 'hidden' }}>
+                  <PressBox shadow={4} fx="scale" onPress={() => openProfile(c.id)} accessibilityLabel={t(`${c.name}, ${eur(c.rate)} per hour`)} style={{ flexDirection: 'row', gap: 14, padding: 10, borderRadius: 22, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
+                    <View style={{ width: narrow ? 88 : 104, height: narrow ? 116 : 132, borderRadius: 16, overflow: 'hidden' }}>
                       <Photo hue={c.hue} url={c.photoUrl} />
                       <Txt kind="mono" size={9} weight={500} lh={1.35} color="rgba(23,21,43,.5)" style={{ position: 'absolute', left: 8, right: 8, bottom: 8 }}>{c.photoUrl ? '' : c.photo}</Txt>
                     </View>
                     <View style={{ flex: 1, minWidth: 0, gap: 5, paddingTop: 4, paddingRight: 2, paddingBottom: 2 }}>
                       <Row style={{ alignItems: 'flex-start', justifyContent: 'space-between', gap: 6 }}>
                         <Row style={{ gap: 5, flexShrink: 1, minWidth: 0 }}>
-                          <Txt size={17} weight={700} ls={-0.01} numberOfLines={1}>{c.name}{ageStr(c)}</Txt>
+                          <Txt size={17} weight={700} ls={-0.01} numberOfLines={2} style={{ flexShrink: 1 }}>{c.name}{ageStr(c)}</Txt>
                           {c.verified ? <Icon name="badge-check" size={16} /> : null}
                         </Row>
                         <SaveButton id={c.id} variant="light" size={32} iconSize={15} style={{ marginTop: -4, marginRight: -2 }} />

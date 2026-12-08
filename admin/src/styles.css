@@ -31,7 +31,9 @@ a { color: inherit; }
 .side button.on { background: rgba(255, 233, 77, 0.14); color: var(--sun); }
 .side .badge { background: var(--red); color: var(--white); border-radius: 999px; font-size: 11px; padding: 1px 7px; font-weight: 700; }
 .side .foot { margin-top: auto; font-size: 12px; color: #9a9a9a; padding: 0 8px; display: grid; gap: 8px; }
-.main { padding: 28px 32px 60px; max-width: 1100px; }
+/* min-width 0: a wide table scrolls inside its card instead of stretching the page past the window */
+.main { padding: 28px 32px 60px; max-width: 1100px; min-width: 0; }
+.scroll-x { overflow-x: auto; }
 .main h1 { font-size: 34px; font-weight: 800; margin-bottom: 18px; }
 
 .card { background: var(--white); border: 2px solid var(--ink); border-radius: 20px; box-shadow: 4px 4px 0 var(--ink); padding: 18px; }
@@ -93,6 +95,9 @@ input.search { height: 42px; border: 2px solid var(--ink); border-radius: 12px; 
 .av { display: grid; place-items: center; font-weight: 800; font-family: 'Bricolage Grotesque', system-ui, sans-serif; border: 2px solid var(--ink); flex: none; color: var(--ink); object-fit: cover; }
 .who { display: flex; align-items: center; gap: 10px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.top2 { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+/* Long emails and ids break instead of running out of their card */
+.card { overflow-wrap: break-word; }
 .lane { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 10px; margin: 10px 0; font-size: 13px; font-weight: 600; }
 .bar { position: relative; height: 26px; border-radius: 8px; background: repeating-linear-gradient(45deg, #f3f0e0, #f3f0e0 6px, #ece8d4 6px, #ece8d4 12px); border: 2px solid var(--ink); overflow: hidden; }
 .bar.thin { height: 12px; border-width: 1.5px; }
@@ -125,7 +130,7 @@ ins .flag { font-weight: inherit; background: #ffc9d4; outline: 2px solid var(--
 .kv { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
 
 @media (max-width: 760px) {
-  .two { grid-template-columns: 1fr; }
+  .two, .top2 { grid-template-columns: 1fr; }
   .ring { grid-template-columns: auto 1fr; }
   .lane, .ticks { grid-template-columns: 90px 1fr; }
   .shell { grid-template-columns: 1fr; }

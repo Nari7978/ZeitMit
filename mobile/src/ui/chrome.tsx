@@ -35,7 +35,7 @@ export function NavBar({ state, navigateToTab, items }: BottomTabBarProps & { it
           <Pressable
             key={it.name}
             accessibilityRole="tab"
-            accessibilityLabel={it.label}
+            accessibilityLabel={t(it.label)}
             accessibilityState={{ selected: on }}
             onPress={() => {
               useStore.getState().closeSheet();

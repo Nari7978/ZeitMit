@@ -126,7 +126,7 @@ export function LiveNow({ say, refresh, openCall, go }: Ctx & { openCall: (id: s
         </div>
         <div>
           <h2>Starting in the next hour <span className="count">{d.soon.length}</span></h2>
-          <div className="card" style={{ padding: '6px 12px' }}>
+          <div className="card scroll-x" style={{ padding: '6px 12px' }}>
             {!d.soon.length ? <p className="muted small">Nothing starts in the next hour.</p> : (
               <table><tbody>{d.soon.map((x) => (
                 <tr key={x.id}>

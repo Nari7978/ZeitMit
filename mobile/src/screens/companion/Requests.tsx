@@ -11,10 +11,13 @@ import { ReschedBox } from '../../ui/ReschedBox';
 import { actLine, CompShell, Initial } from './Shell';
 import { openBookingChat, openCustomer, openReschedule } from '../../nav';
 import { t } from '../../i18n';
+import { useAppWidth } from '../../ui/layout';
 
 export default function Requests() {
   const requests = useStore((s) => s.comp.requests);
   const { acceptRequest, declineRequest } = useStore.getState();
+  // Small phones: no "New" tag (everything here is new), so the customer's name keeps its room.
+  const narrow = useAppWidth() < 360;
   return (
     <CompShell title="Requests">
       {requests.map((r) => (
@@ -25,7 +28,7 @@ export default function Requests() {
                 <Initial who={r.who} hue={hueOf(r.customerId)} url={r.avatarUrl} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Row style={{ gap: 6 }}>
-                    <Txt size={16} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>{r.who}</Txt>
+                    <Txt size={16} weight={700} numberOfLines={2} style={{ flexShrink: 1 }}>{r.who}</Txt>
                     {r.customer?.verified ? <Icon name="badge-check" size={16} color={colors.green} /> : null}
                   </Row>
                   <Row style={{ gap: 5 }}>
@@ -37,7 +40,7 @@ export default function Requests() {
               <Pressable accessibilityRole="button" accessibilityLabel={t(`Message ${r.who}`)} onPress={() => void openBookingChat(r.id)} style={{ width: 38, height: 38, borderRadius: 12, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="message-circle" size={17} />
               </Pressable>
-              <Pill label="New" bg={colors.blush} fg={colors.ink} height={24} />
+              {narrow ? null : <Pill label="New" bg={colors.blush} fg={colors.ink} height={24} />}
             </Row>
             {/* Not accepted by then, the request expires and is refunded (short notice: a countdown of the minutes left). */}
             {r.expiresAt ? <AnswerBy until={r.expiresAt} /> : null}

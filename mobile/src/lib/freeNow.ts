@@ -1,7 +1,7 @@
 // Free now for video dates: the companion's open app checks in while it's on (it only counts while the app does), and
 // a request rings with a ringtone and vibration while the app is open (with the app closed, the push rings instead).
 import { useEffect } from 'react';
-import { AppState, Vibration } from 'react-native';
+import { AppState, Platform, Vibration } from 'react-native';
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { useStore } from '../store';
 import { nativeCalls } from '../../modules/zeitmit-calls';
@@ -53,7 +53,8 @@ let player: AudioPlayer | null = null;
 
 /** Starts the ringtone (looped) and the vibration. Without sound on this phone, it still vibrates. */
 export function startRinging() {
-  try { Vibration.vibrate(BUZZ, true); } catch { /* no vibration here */ }
+  // Phones only: browsers block vibration until the page is tapped (and say so in the console).
+  if (Platform.OS !== 'web') try { Vibration.vibrate(BUZZ, true); } catch { /* no vibration here */ }
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     if (!player) player = createAudioPlayer(require('../../assets/sounds/request-ring.wav'));
@@ -65,6 +66,6 @@ export function startRinging() {
 
 /** Stops the ringtone and the vibration. */
 export function stopRinging() {
-  try { Vibration.cancel(); } catch { /* no vibration here */ }
+  if (Platform.OS !== 'web') try { Vibration.cancel(); } catch { /* no vibration here */ }
   try { player?.pause(); } catch { /* nothing playing */ }
 }

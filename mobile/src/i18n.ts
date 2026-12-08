@@ -115,7 +115,7 @@ const DE: Record<string, string> = {
   'You both like': 'Ihr mögt beide',
 
   // Search & filters
-  'Activity, interest, language…': 'Aktivität, Interesse, Sprache …', 'Filters': 'Filter', 'Clear filters': 'Filter zurücksetzen',
+  'Activity, interest, language…': 'Aktivität, Interesse, Sprache …', 'Activity, interest…': 'Aktivität, Interesse …', 'Filters': 'Filter', 'Clear filters': 'Filter zurücksetzen',
   'No one matches all of that': 'Niemand passt zu allem', 'Try a wider price range, another day, or fewer languages.': 'Versuch es mit mehr Preisspielraum, einem anderen Tag oder weniger Sprachen.',
   'Dates': 'Dates', 'Free today': 'Heute frei', 'Type of company': 'Art der Begleitung', 'Everyone': 'Alle', 'Date-style only': 'Nur Date-Stil',
   'Activity': 'Aktivität', 'When': 'Wann', 'Hourly rate': 'Stundensatz', 'Any price': 'Jeder Preis', 'Languages': 'Sprachen', 'Rating': 'Bewertung', 'Any': 'Alle',
@@ -139,7 +139,7 @@ const DE: Record<string, string> = {
   'What would you like to do?': 'Was möchtest du machen?', 'Pick a day and time': 'Wähle Tag und Uhrzeit', 'Times are in Berlin time.': 'Zeiten in Berliner Zeit.',
   'Available times': 'Verfügbare Zeiten', 'Choose a day with a green dot to see times.': 'Wähle einen Tag mit grünem Punkt, um Zeiten zu sehen.',
   'Loading availability…': 'Verfügbarkeit wird geladen …', 'How long?': 'Wie lange?', 'Where will you meet?': 'Wo trefft ihr euch?',
-  'e.g. Café at Paul-Lincke-Ufer': 'z. B. Café am Paul-Lincke-Ufer',
+  'e.g. Café at Paul-Lincke-Ufer': 'z. B. Café am Lincke-Ufer',
   'Museum or gallery lobby': 'Museums- oder Galeriefoyer',
   'Add a note': 'Notiz hinzufügen', 'Optional. Share what you have in mind.': 'Optional. Erzähl, was du dir vorstellst.',
   'First time doing this': 'Ich mache das zum ersten Mal', 'Practising my German': 'Ich übe mein Deutsch', 'Happy to follow your lead': 'Ich lasse mich gern führen',
@@ -210,11 +210,11 @@ const DE: Record<string, string> = {
   'Your profile, messages and booking history are permanently removed after 30 days. Active bookings need to be completed or cancelled first.': 'Dein Profil, deine Nachrichten und dein Buchungsverlauf werden nach 30 Tagen endgültig gelöscht. Aktive Buchungen müssen vorher abgeschlossen oder storniert werden.',
   'Account deleted. Your data is removed within 30 days.': 'Konto gelöscht. Deine Daten werden innerhalb von 30 Tagen entfernt.',
   'Send credit a friend can spend on any booking. Valid for 12 months.': 'Verschenke Guthaben, das für jede Buchung gilt. 12 Monate gültig.',
-  'Friend’s name or email': 'Name oder E-Mail deiner Freundin / deines Freundes', 'Add a message (optional)': 'Nachricht hinzufügen (optional)',
+  'Friend’s name or email': 'Name oder E-Mail', 'Add a message (optional)': 'Nachricht hinzufügen (optional)',
   'Payment not finished, so no gift was sent.': 'Zahlung nicht abgeschlossen, daher wurde kein Geschenk gesendet.',
   'Checking…': 'Wird geprüft …', 'Redeem': 'Einlösen',
-  'Safety check-in': 'Sicherheits-Check-in', 'Trusted contact': 'Vertrauensperson', 'Someone we can reach if you don’t check in.': 'Jemand, den wir erreichen, wenn du dich nicht meldest.',
-  'Name, e.g. Anna (sister)': 'Name, z. B. Anna (Schwester)', 'Phone, e.g. +49 151 2345678': 'Telefon, z. B. +49 151 2345678',
+  'Safety check-in': 'Sicherheits-Check-in', 'Trusted contact': 'Vertrauensperson', 'your contact': 'deine Vertrauensperson', 'them': 'deiner Begleitung', 'Someone we can reach if you don’t check in.': 'Jemand, den wir erreichen, wenn du dich nicht meldest.',
+  'Name, e.g. Anna (sister)': 'Name, z. B. Anna', 'e.g. +49 151 2345678': 'z. B. +49 151 2345678',
   'Share live location': 'Live-Standort teilen', 'Check in': 'Melden', 'Every 30 min': 'Alle 30 Min.', 'Every hour': 'Jede Stunde', 'Start & end': 'Start & Ende',
   'Start check-in': 'Check-in starten', 'In an emergency, always call 112.': 'Im Notfall immer 112 anrufen.', 'Add a trusted contact first.': 'Füge zuerst eine Vertrauensperson hinzu.',
   'Need help?': 'Brauchst du Hilfe?', 'Call 112': '112 anrufen', 'I’m fine, end check-in': 'Alles gut, Check-in beenden', 'I’m OK': 'Alles gut', 'SOS': 'SOS',
@@ -385,6 +385,13 @@ const DE: Record<string, string> = {
   // Profile details
   'Age': 'Alter',
   'Pronouns (optional)': 'Pronomen (optional)',
+  // Screen-reader labels (TalkBack reads these aloud)
+  'Pronouns': 'Pronomen', 'Lower rate': 'Preis senken', 'Raise rate': 'Preis erhöhen', 'Send': 'Senden', 'Close sheet': 'Schließen',
+  'Rent a date or a mate': 'Buch dir ein Date oder einen Kumpel', 'Login code': 'Anmeldecode', 'Search companions': 'Begleitpersonen suchen',
+  'Clear search': 'Suche löschen', 'Maximum hourly rate': 'Höchster Stundenpreis', 'Add profile photo': 'Profilfoto hinzufügen',
+  'Change listing photo': 'Profilfoto ändern', 'Note for the safety team': 'Notiz für das Sicherheitsteam', 'Gift code': 'Geschenkcode',
+  'Recipient': 'Empfänger*in', 'Contact name': 'Name der Vertrauensperson', 'Contact phone': 'Telefon der Vertrauensperson',
+  'Unsave': 'Nicht mehr speichern', 'Loading': 'Lädt',
   'e.g. she/her': 'z. B. sie/ihr',
   'I am a': 'Ich bin',
   'Woman': 'Frau',
@@ -1024,7 +1031,7 @@ const PATTERNS: [RegExp, string][] = [
   [/^(€[\d.]+) per hour\. Book 1 to 8 hours, in half-hour steps\.$/, '$1 pro Stunde. Buche 1 bis 8 Stunden in Halbstundenschritten.'],
   [/^Bookings end by midnight, so from (\d{2}:\d{2}) you can book up to (.+)\.$/, 'Buchungen enden spätestens um Mitternacht, daher kannst du ab $1 bis zu {$2} buchen.'],
   [/^Hi (.+), I’d love to…$/, 'Hallo $1, ich würde gern …'],
-  [/^Message (.+)…$/, 'Nachricht an $1 …'],
+  [/^Message (.+)…$/, 'Nachricht an $1'],
   [/^(.+) is free for up to (.+) from then\. Once you book it, others see the next free time\.$/, '$1 hat ab dann bis zu $2 Zeit. Sobald du buchst, sehen andere die nächste freie Zeit.'],
   [/^(\d\d:\d\d) isn’t free any more\. Next free: (.+)\.$/, '$1 ist nicht mehr frei. Als Nächstes frei: {$2}.'],
   [/^(\d\d:\d\d) isn’t free any more, and (.+) has nothing else free this week\.$/, '$1 ist nicht mehr frei, und $2 hat diese Woche sonst nichts frei.'],
@@ -1239,6 +1246,15 @@ const PATTERNS: [RegExp, string][] = [
   [/^(.+) isn’t free right now\. Pick a time instead\.$/, '$1 ist gerade nicht frei. Wähle stattdessen eine Zeit.'],
   [/^(.+) is free for up to (.+) right now\.$/, '$1 ist gerade bis zu {$2} frei.'],
   [/^On (.+) phones, also allow Autostart for ZeitMit\.$/, 'Erlaube auf $1-Handys außerdem den Autostart für ZeitMit.'],
+  // Screen-reader labels
+  [/^Filters, (\d+) active$/, 'Filter, $1 aktiv'],
+  [/^City: (.+)$/, 'Stadt: $1'],
+  [/^Sort: (.+)$/, 'Sortierung: {$1}'],
+  [/^Remove (.+)$/, '{$1} entfernen'],
+  [/^(.+), (€[\d.,]+) per hour$/, '$1, $2 pro Stunde'],
+  [/^(.+) level: (.+)$/, '{$1}, Niveau: {$2}'],
+  [/^(.+), (\d+) unread$/, '$1, $2 ungelesen'],
+  [/^(Next free(?: video date| in person)?): (.+)\. Book it$/, '{$1}: $2. Jetzt buchen'],
 ];
 
 /** Translates one string (whitespace around it is kept). */

@@ -159,16 +159,17 @@ export default function Listing() {
   return (
     <CompShell title="Your listing">
       <Box shadow={4} style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14 }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Change listing photo" onPress={() => void changePhoto()} style={{ width: 84, height: 104, borderRadius: 16, overflow: 'hidden', borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Change listing photo')} onPress={() => void changePhoto()} style={{ width: 84, height: 104, borderRadius: 16, overflow: 'hidden', borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
           {d?.photoUrl ? <Photo hue={0} url={d.photoUrl} /> : <Icon name={busy === 'photo' ? 'hourglass' : 'image-plus'} size={26} />}
           {waiting.photo ? <InReview /> : null}
         </Pressable>
-        <View style={{ flex: 1, gap: 4 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <Txt size={15} weight={700}>Listing photo</Txt>
           <Txt size={12} lh={1.4} color={colors.gray600}>
             {waiting.photo ? 'Your new photo waits for review. Customers see your current one until it’s approved.' : 'Shown on Discover, Search and your profile.'}
           </Txt>
-          <Row style={{ gap: 14 }}>
+          {/* Wraps onto two lines when both don't fit (small phones, German) */}
+          <Row style={{ columnGap: 14, rowGap: 2, flexWrap: 'wrap' }}>
             <TextButton label={d?.photoUrl ? 'Change' : 'Add photo'} size={13} onPress={() => void changePhoto()} />
             {status === 'approved' && me ? <TextButton label="View as customer" size={13} onPress={() => openProfile(me)} /> : null}
           </Row>
@@ -210,9 +211,9 @@ export default function Listing() {
           <Box shadow={4} style={card}>
             <Txt size={15} weight={700}>About you</Txt>
             <Txt size={12} weight={600} color={colors.gray600}>Tagline</Txt>
-            <TextInput value={d.tagline} onChangeText={(t) => upd({ tagline: t.slice(0, 60) })} placeholder={t("e.g. Second coffees and gallery Sundays")} placeholderTextColor={colors.gray400} accessibilityLabel="Tagline" style={[...input, { height: 46 }]} />
+            <TextInput value={d.tagline} onChangeText={(t) => upd({ tagline: t.slice(0, 60) })} placeholder={t("e.g. Second coffees and gallery Sundays")} placeholderTextColor={colors.gray400} accessibilityLabel={t('Tagline')} style={[...input, { height: 46 }]} />
             <Txt size={12} weight={600} color={colors.gray600}>About</Txt>
-            <TextInput value={d.about} onChangeText={(t) => upd({ about: t.slice(0, 400) })} multiline textAlignVertical="top" accessibilityLabel="About" style={[...input, { height: 120, paddingTop: 12, lineHeight: 21 }]} />
+            <TextInput value={d.about} onChangeText={(t) => upd({ about: t.slice(0, 400) })} multiline textAlignVertical="top" accessibilityLabel={t('About')} style={[...input, { height: 120, paddingTop: 12, lineHeight: 21 }]} />
             <Txt size={12} color={colors.gray600} align="right">{d.about.length}/400</Txt>
             {waiting.about || waiting.tagline
               ? <ReviewNote text="Your new text waits for review. Customers see the previous one until it’s approved." />
@@ -224,11 +225,11 @@ export default function Listing() {
             <Row style={{ gap: 10 }}>
               <View style={{ width: 80, gap: 6 }}>
                 <Txt size={12} weight={600} color={colors.gray600}>Age</Txt>
-                <TextInput value={d.age} onChangeText={(v) => upd({ age: v.replace(/\D/g, '').slice(0, 2) })} keyboardType="number-pad" accessibilityLabel="Age" style={[...input, { height: 46 }]} />
+                <TextInput value={d.age} onChangeText={(v) => upd({ age: v.replace(/\D/g, '').slice(0, 2) })} keyboardType="number-pad" accessibilityLabel={t('Age')} style={[...input, { height: 46 }]} />
               </View>
               <View style={{ flex: 1, gap: 6 }}>
                 <Txt size={12} weight={600} color={colors.gray600}>Pronouns (optional)</Txt>
-                <TextInput value={d.pronouns} onChangeText={(v) => upd({ pronouns: v.slice(0, 20) })} placeholder={t('e.g. she/her')} placeholderTextColor={colors.gray400} autoCapitalize="none" accessibilityLabel="Pronouns" style={[...input, { height: 46 }]} />
+                <TextInput value={d.pronouns} onChangeText={(v) => upd({ pronouns: v.slice(0, 20) })} placeholder={t('e.g. she/her')} placeholderTextColor={colors.gray400} autoCapitalize="none" accessibilityLabel={t('Pronouns')} style={[...input, { height: 46 }]} />
               </View>
             </Row>
             <Txt size={12} weight={600} color={colors.gray600}>I am a</Txt>
@@ -236,7 +237,7 @@ export default function Listing() {
               {GENDERS.map(([k, l]) => <Chip key={k} label={l} height={40} radius={12} weight={600} size={12.5} padL={6} padR={6} style={{ flex: 1 }} on={d.gender === k} onPress={() => upd({ gender: k })} />)}
             </Row>
             <Txt size={12} weight={600} color={colors.gray600}>Area</Txt>
-            <TextInput value={d.area} onChangeText={(t) => upd({ area: t.slice(0, 40) })} placeholder={t("e.g. Kreuzberg")} placeholderTextColor={colors.gray400} accessibilityLabel="Area" style={[...input, { height: 46 }]} />
+            <TextInput value={d.area} onChangeText={(t) => upd({ area: t.slice(0, 40) })} placeholder={t("e.g. Kreuzberg")} placeholderTextColor={colors.gray400} accessibilityLabel={t('Area')} style={[...input, { height: 46 }]} />
           </Box>
 
           <Box shadow={4} style={card}>
@@ -255,7 +256,7 @@ export default function Listing() {
                 <Row key={l} style={{ gap: 10 }}>
                   <Chip label={l} on={!!lv} onPress={() => { const n = { ...d.langs }; if (lv) delete n[l]; else n[l] = 'Fluent'; upd({ langs: n }); }} style={{ minWidth: 104 }} />
                   {lv ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel={`${l} level: ${lv}`} onPress={() => upd({ langs: { ...d.langs, [l]: LEVELS[(LEVELS.indexOf(lv) + 1) % LEVELS.length] } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t(`${l} level: ${lv}`)} onPress={() => upd({ langs: { ...d.langs, [l]: LEVELS[(LEVELS.indexOf(lv) + 1) % LEVELS.length] } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 }}>
                       <Txt size={13} weight={600}>{lv}</Txt>
                       <Icon name="repeat" size={13} color={colors.gray600} />
                     </Pressable>

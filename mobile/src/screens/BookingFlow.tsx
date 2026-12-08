@@ -360,7 +360,7 @@ export default function BookingFlow() {
             <StepTitle title="Where will you meet?" sub="Optional. A café, park entrance or public venue. You can also agree on it in the chat." />
             <Row style={{ height: 54, gap: 10, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.ink }}>
               <Icon name="map-pin" size={18} color={colors.gray600} />
-              <TextInput value={b.place} onChangeText={(v) => upd({ place: v })} accessibilityLabel="Meeting place" placeholder={t("e.g. Café at Paul-Lincke-Ufer")} placeholderTextColor={colors.gray400} style={[font('body'), inputReset, { flex: 1, fontSize: 16 }]} />
+              <TextInput value={b.place} onChangeText={(v) => upd({ place: v })} accessibilityLabel={t('Meeting place')} placeholder={t("e.g. Café at Paul-Lincke-Ufer")} placeholderTextColor={colors.gray400} style={[font('body'), inputReset, { flex: 1, fontSize: 16 }]} />
               {b.place ? <Pressable accessibilityRole="button" accessibilityLabel={t('Clear meeting place')} hitSlop={10} onPress={() => upd({ place: '' })}><Icon name="x" size={17} color={colors.gray600} /></Pressable> : null}
             </Row>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
@@ -382,7 +382,7 @@ export default function BookingFlow() {
               <TextInput
                 value={b.note}
                 onChangeText={(v) => upd({ note: v.slice(0, 240) })}
-                accessibilityLabel="Note"
+                accessibilityLabel={t('Note')}
                 placeholder={t(`Hi ${c.name}, I’d love to…`)}
                 placeholderTextColor={colors.gray400}
                 multiline

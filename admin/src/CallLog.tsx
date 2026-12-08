@@ -80,7 +80,7 @@ export function CallLog({ id, back, backLabel, say, refresh }: Ctx & { id: strin
     <>
       {crumb}
       <h1>Video date · {P} &amp; {C}</h1>
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.25fr) minmax(0, 1fr)' }}>
+      <div className="grid top2">
         <div className="card">
           <div className="lbl">Booking</div>
           <div style={{ fontSize: 16, fontWeight: 700 }}>{day(b.startsAt)} · {clock(b.startsAt)}–{clock(b.endsAt)} · {b.minutes} min booked</div>
@@ -152,7 +152,7 @@ export function CallLog({ id, back, backLabel, say, refresh }: Ctx & { id: strin
             </>
           ) : null}
         </div>
-        <div className="card" style={{ padding: '6px 12px' }}>
+        <div className="card scroll-x" style={{ padding: '6px 12px' }}>
           {!d.timeline.length ? <p className="muted small">Nothing happened in the call.</p> : (
             <table>
               <thead><tr><th style={{ width: 60 }}>Time</th><th>What happened</th></tr></thead>

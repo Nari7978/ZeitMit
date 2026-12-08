@@ -74,14 +74,14 @@ export default function Account() {
       <ScrollView showsVerticalScrollIndicator={false} refreshControl={refresh} contentContainerStyle={{ paddingTop: top, paddingBottom: bottom }}>
         <Enter>
           <Row style={{ paddingTop: 16, paddingHorizontal: 20, gap: 16 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Change profile photo" onPress={changePhoto} style={{ width: 76, height: 76, borderRadius: 26, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Change profile photo')} onPress={changePhoto} style={{ width: 76, height: 76, borderRadius: 26, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
               {user.avatarUrl ? <Photo hue={0} url={user.avatarUrl} /> : <H size={26}>{initials(user.name)}</H>}
               <View style={{ position: 'absolute', right: 4, bottom: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="camera" size={13} color={colors.white} />
               </View>
             </Pressable>
             <View style={{ gap: 4, flex: 1, minWidth: 0 }}>
-              <H size={24} ls={-0.025} numberOfLines={1}>{user.name}</H>
+              <H size={24} ls={-0.025} numberOfLines={2}>{user.name}</H>
               <Txt size={13} color={colors.gray600}>Berlin · Member since {new Date(user.createdAt * 1000).getFullYear()}</Txt>
               <Row style={{ gap: 5 }}>
                 <Icon name="shield-check" size={14} color={colors.green} />

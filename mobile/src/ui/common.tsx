@@ -191,7 +191,7 @@ export function SaveButton({ id, size, iconSize, variant, scrolled, style }: { i
     <Animated.View style={[{ transform: [{ scale }] }, style]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={saved ? 'Unsave' : 'Save'}
+        accessibilityLabel={t(saved ? 'Unsave' : 'Save')}
         accessibilityState={{ selected: saved }}
         onPress={() => toggleSave(id)}
         hitSlop={6}

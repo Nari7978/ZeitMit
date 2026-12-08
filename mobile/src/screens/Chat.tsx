@@ -278,12 +278,12 @@ export default function Chat() {
           onSubmitEditing={() => void send()}
           returnKeyType="send"
           submitBehavior="submit"
-          accessibilityLabel="Message"
-          placeholder={t(`Message ${name}…`)}
+          accessibilityLabel={t('Message')}
+          placeholder={t(`Message ${name.split(' ')[0]}…`)}
           placeholderTextColor={colors.gray400}
           style={[font('body'), { flex: 1, minWidth: 0, height: 46, paddingHorizontal: 18, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.sun, fontSize: 15, color: colors.ink, outlineStyle: 'none' } as object]}
         />
-        <Pressable accessibilityRole="button" accessibilityLabel="Send" accessibilityState={{ disabled: !canSend }} onPress={() => void send()} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: canSend ? colors.ink : colors.track, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Send')} accessibilityState={{ disabled: !canSend }} onPress={() => void send()} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: canSend ? colors.ink : colors.track, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="arrow-up" size={20} color={canSend ? colors.white : colors.gray500} />
         </Pressable>
       </Row>
