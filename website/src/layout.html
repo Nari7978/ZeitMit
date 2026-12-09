@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{desc}}">
+{{{robots}}}
+<link rel="canonical" href="{{canonical}}">
+<link rel="alternate" hreflang="de" href="{{abs:de}}">
+<link rel="alternate" hreflang="en" href="{{abs:en}}">
+<link rel="alternate" hreflang="x-default" href="{{abs:de}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ZeitMit">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{desc}}">
+<meta property="og:url" content="{{canonical}}">
+<meta property="og:image" content="{{siteUrl}}/assets/og-{{lang}}.png">
+<meta property="og:image:alt" content="{{t:ZeitMit: real people for coffee, culture, dates and plus-ones|ZeitMit: echte Menschen für Kaffee, Kultur, Dates und als Begleitung}}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="{{ogLocale}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFE94D">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/bricolage-grotesque-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v={{version}}">
+<script src="/assets/site.js?v={{version}}" defer></script>
+</head>
+<body data-api="{{api}}" data-lang="{{lang}}">
+<a class="z-skip" href="#main">{{t:Skip to content|Zum Inhalt springen}}</a>
+<div class="z">
+<header class="z-head"><div class="z-wrap z-head-in">
+<a class="z-logo" href="{{link:home}}" aria-label="zeitmit!">zeitmit<i>!</i></a>
+<nav class="z-nav" aria-label="{{t:Main|Hauptmenü}}"><a href="{{link:how}}" class="{{nav:how}}" {{navcur:how}}>{{l.k136}}</a><a href="{{link:safety}}" class="{{nav:safety}}" {{navcur:safety}}>{{l.k137}}</a><a href="{{link:companion}}" class="{{nav:companion}}" {{navcur:companion}}>{{l.k138}}</a><a href="{{link:about}}" class="{{nav:about}}" {{navcur:about}}>{{l.k139}}</a><a href="{{link:careers}}" class="{{nav:careers}}" {{navcur:careers}}>{{l.k140}}</a><a href="{{link:contact}}" class="{{nav:contact}}" {{navcur:contact}}>{{l.k141}}</a></nav>
+<div class="z-lang" role="group" aria-label="{{t:Language|Sprache}}"><a href="{{alt:de}}" class="{{on:de}}" hreflang="de" lang="de" {{cur:de}}>DE</a><a href="{{alt:en}}" class="{{on:en}}" hreflang="en" lang="en" {{cur:en}}>EN</a></div>
+<a class="z-btn z-btn-p z-btn-sm z-hbtn" href="{{link:home#waitlist}}">{{l.k142}}</a>
+<button type="button" class="z-burger" aria-label="{{t:Menu|Menü}}" aria-controls="menu" aria-expanded="false" data-menu-open><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg></button>
+</div></header>
+<div class="z-menu" id="menu" role="dialog" aria-modal="true" aria-label="{{t:Menu|Menü}}" hidden>
+<div class="z-row" style="justify-content:space-between;flex-wrap:nowrap"><a class="z-logo" style="color:#fff" href="{{link:home}}">zeitmit<i>!</i></a><button type="button" class="z-burger" aria-label="{{t:Close menu|Menü schließen}}" data-menu-close><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+<nav class="z-stack" aria-label="{{t:Main|Hauptmenü}}"><a class="big" href="{{link:how}}" {{navcur:how}}>{{l.k143}}</a><a class="big" href="{{link:safety}}" {{navcur:safety}}>{{l.k144}}</a><a class="big" href="{{link:companion}}" {{navcur:companion}}>{{l.k145}}</a><a class="big" href="{{link:about}}" {{navcur:about}}>{{l.k146}}</a><a class="big" href="{{link:careers}}" {{navcur:careers}}>{{l.k147}}</a><a class="big" href="{{link:contact}}" {{navcur:contact}}>{{l.k148}}</a></nav>
+<div class="z-row z-gap16" style="margin-top:8px"><div class="z-lang" role="group" aria-label="{{t:Language|Sprache}}"><a href="{{alt:de}}" class="{{on:de}}" hreflang="de" lang="de" {{cur:de}}>DE</a><a href="{{alt:en}}" class="{{on:en}}" hreflang="en" lang="en" {{cur:en}}>EN</a></div></div>
+<a class="z-btn z-btn-y" href="{{link:home#waitlist}}" data-menu-close>{{l.k142}}</a>
+</div>
+{{{main}}}
+<footer class="z-foot"><div class="z-wrap">
+<div class="z-foot-grid">
+<div class="z-stack z-gap16"><a class="z-logo" href="{{link:home}}" aria-label="zeitmit!">zeitmit<i>!</i></a><p style="max-width:34ch">{{l.k161}}</p>{{{footerSocial}}}</div>
+<div><h4>{{l.k163}}</h4><ul><li><a href="{{link:how}}">{{l.k149}}</a></li><li><a href="{{link:safety}}">{{l.k150}}</a></li><li><a href="{{link:companion}}">{{l.k151}}</a></li><li><a href="{{link:about}}">{{l.k152}}</a></li><li><a href="{{link:careers}}">{{l.k153}}</a></li><li><a href="{{link:contact}}">{{l.k154}}</a></li></ul></div>
+<div><h4>{{l.k164}}</h4><ul><li><a href="{{link:contact#faq}}">{{l.k155}}</a></li><li><a href="{{link:impressum}}">{{l.k156}}</a></li><li><a href="{{link:privacy}}">{{l.k157}}</a></li><li><a href="{{link:terms}}">{{l.k158}}</a></li><li><a href="{{link:guidelines}}">{{l.k159}}</a></li></ul></div>
+<div><h4>{{l.k165}}</h4>
+{{#if site:apps.googlePlay}}<a class="z-badge" href="{{site:apps.googlePlay}}" rel="noopener" target="_blank"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg><div><small>{{t:Get it on|Jetzt bei}}</small><b>Google Play</b></div></a>{{else}}<div class="z-badge"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg><div><small>{{l.k166}}</small><b>Google Play</b></div></div>{{/if}}
+{{#if site:apps.appStore}}<a class="z-badge" href="{{site:apps.appStore}}" rel="noopener" target="_blank"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg><div><small>{{t:Download on the|Laden im}}</small><b>App Store</b></div></a>{{else}}<div class="z-badge"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg><div><small>{{l.k167}}</small><b>App Store</b></div></div>{{/if}}</div>
+</div>
+<div class="z-foot-bar"><span>© {{year}} {{#if site:company.name}}{{site:company.name}}{{else}}ZeitMit{{/if}} · Berlin</span><span class="z-chip c-y">{{l.k171}}</span></div>
+</div></footer>
+</div>
+</body>
+</html>

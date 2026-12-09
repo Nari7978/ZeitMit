@@ -1,0 +1,34 @@
+{
+ "k1": {
+  "en": "Error 404",
+  "de": "Fehler 404"
+ },
+ "k2": {
+  "en": "This page took a walk without you.",
+  "de": "Diese Seite ist ohne dich spazieren gegangen."
+ },
+ "k3": {
+  "en": "We can’t find what you were looking for. Let’s get you back to good company.",
+  "de": "Wir finden nicht, was du gesucht hast. Gehen wir zurück zu guter Gesellschaft."
+ },
+ "k4": {
+  "en": "Back to home",
+  "de": "Zurück zur Startseite"
+ },
+ "k5": {
+  "en": "How it works",
+  "de": "So funktioniert’s"
+ },
+ "k6": {
+  "en": "Contact",
+  "de": "Kontakt"
+ },
+ "k7": {
+  "en": "Coffee",
+  "de": "Kaffee"
+ },
+ "k8": {
+  "en": "City walks",
+  "de": "Spazieren"
+ }
+}

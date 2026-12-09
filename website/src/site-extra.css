@@ -1,0 +1,59 @@
+/* Website additions to the design's styles: skip link, language links, menu, forms. */
+.z-skip{position:absolute;left:12px;top:-60px;z-index:200;background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;text-decoration:none}
+.z-skip:focus{top:12px}
+.z-lang a{display:inline-flex;align-items:center;font:700 12px/1 var(--mono);letter-spacing:.06em;padding:0 12px;min-height:34px;border-radius:999px;color:var(--ink);text-decoration:none}
+.z-lang a.on{background:var(--ink);color:#fff}
+.z-lang a:not(.on):hover{background:var(--butter)}
+.z-menu[hidden]{display:none}
+body.z-menu-open{overflow:hidden}
+.z-menu .z-lang{border-color:#fff}
+/* Forms: messages after sending, and a field only bots fill in */
+.z-form-msg{font-weight:700;font-size:15px;line-height:1.4;border-radius:14px;padding:12px 14px;border:2.5px solid var(--ink)}
+.z-form-msg[hidden]{display:none}
+.z-form-msg.ok{background:var(--mints)}
+.z-form-msg.err{background:#FCEBEE;border-color:var(--red)}
+.z-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden;visibility:hidden}
+.z-btn[aria-busy="true"]{opacity:.7;cursor:progress}
+/* Footer extras */
+.z-soc-list{list-style:none;margin:0;padding:0;flex-direction:row!important}
+.z-soc-link{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:2px solid #fff;border-radius:12px;font-weight:700}
+a.z-badge{color:#fff;text-decoration:none}
+a.z-badge:hover{background:#222}
+/* Legal texts */
+.z-legal .z-card h2{font-size:24px;margin:28px 0 8px}
+.z-legal .z-card h2:first-child{margin-top:0}
+.z-legal .z-card ul{margin:0 0 14px;padding-left:22px}
+.z-legal .z-card li{margin-bottom:6px}
+.z-legal .z-ph-text{font:500 13px/1.4 var(--mono);color:var(--rose)}
+.z-legal dl{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:8px 20px;margin:0 0 14px}
+.z-legal dt{font-weight:700}
+.z-legal dd{margin:0;overflow-wrap:anywhere}
+@media (max-width:560px){.z-legal dl{grid-template-columns:minmax(0,1fr)}.z-legal dd{margin-bottom:8px}}
+a.z-tab{display:inline-flex;align-items:center;text-decoration:none}
+
+/* Cards inside dark sections keep dark text */
+.z-dark .z-card{color:var(--ink)}
+.z-dark .z-card h2,.z-dark .z-card h3,.z-dark .z-card p{color:var(--ink)}
+.z-dark .z-card .z-hint{color:#33321F}
+/* Tile and sticker labels shrink until their longest word fits (the build sets --len) */
+.z-tile{container-type:inline-size}
+.z-tile b{--fs:24px}.z-st b{--fs:18px}
+@media (max-width:900px){.z-tile b{--fs:18.7px}.z-st b{--fs:15px}}
+.z-tile b[style*="--len"]{font-size:clamp(11px,calc(100cqi / (var(--len) * .6)),var(--fs))}
+/* Step illustration where an app screenshot can go later */
+.z-ph-c{align-items:center;justify-content:center}
+.z-ph-ico{width:104px;height:104px;border-radius:50%;background:#fff;border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:4px 4px 0 var(--ink);color:var(--ink)}
+/* Five cards in a row on wide screens, fewer on smaller ones */
+.z-g5x{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:1100px){.z-g5x{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){.z-g5x{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.z-g5x{grid-template-columns:minmax(0,1fr)}}
+.nw{white-space:nowrap}
+/* Phones: two stickers, over the mock-up's photo, so no text is covered */
+@media (max-width:560px){
+.z-hero-art .z-st.t-mint,.z-hero-art .z-st.t-amber{display:none}
+.z-hero-art .z-st.t-pink{top:150px!important;left:-12px!important;bottom:auto!important}
+.z-hero-art .z-st.t-violet{top:190px!important;right:-12px!important;bottom:auto!important}
+}
+/* Phones: the step pictures only repeat each step's icon, so they're left out */
+@media (max-width:560px){.z-ph-c{display:none}}

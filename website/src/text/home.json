@@ -1,0 +1,556 @@
+{
+ "words": {
+  "en": [
+   "a date.",
+   "a mate.",
+   "a plus-one.",
+   "a city guide."
+  ],
+  "de": [
+   "ein Date.",
+   "einen Kumpel.",
+   "eine Begleitung.",
+   "einen Stadtguide."
+  ]
+ },
+ "k1": {
+  "en": "Public places only",
+  "de": "Nur öffentliche Orte"
+ },
+ "k2": {
+  "en": "ID-checked",
+  "de": "Ausweisgeprüft"
+ },
+ "k3": {
+  "en": "Paid in the app",
+  "de": "In der App bezahlt"
+ },
+ "k4": {
+  "en": "Coffee",
+  "de": "Kaffee"
+ },
+ "k5": {
+  "en": "Culture",
+  "de": "Kultur"
+ },
+ "k6": {
+  "en": "City walks",
+  "de": "Spazieren"
+ },
+ "k7": {
+  "en": "Plus-one",
+  "de": "Begleitung"
+ },
+ "k8": {
+  "en": "Mockup of the ZeitMit app",
+  "de": "Mockup der ZeitMit-App"
+ },
+ "k9": {
+  "en": "Who has time today?",
+  "de": "Wer hat heute Zeit?"
+ },
+ "k10": {
+  "en": "Coffee",
+  "de": "Kaffee"
+ },
+ "k11": {
+  "en": "Walk",
+  "de": "Spazieren"
+ },
+ "k12": {
+  "en": "Culture",
+  "de": "Kultur"
+ },
+ "k13": {
+  "en": "Name",
+  "de": "Name"
+ },
+ "k14": {
+  "en": "ID-checked",
+  "de": "Ausweisgeprüft"
+ },
+ "k15": {
+  "en": "Send request",
+  "de": "Anfrage senden"
+ },
+ "k16": {
+  "en": "Full price shown before you pay",
+  "de": "Voller Preis vor dem Bezahlen"
+ },
+ "k17": {
+  "en": "For customers",
+  "de": "Für Kund*innen"
+ },
+ "k18": {
+  "en": "Rent",
+  "de": "Buch dir"
+ },
+ "k19": {
+  "en": "Real people for coffee, culture, dates and plus-ones. Always in public, paid safely through ZeitMit.",
+  "de": "Echte Menschen für Kaffee, Kultur, Dates und als Begleitung. Immer an öffentlichen Orten, sicher bezahlt über ZeitMit."
+ },
+ "k20": {
+  "en": "Get the app",
+  "de": "Hol dir die App"
+ },
+ "k21": {
+  "en": "Become a companion",
+  "de": "Begleitperson werden"
+ },
+ "k22": {
+  "en": "Android now · iPhone later · Berlin first · 18+ only",
+  "de": "Jetzt für Android · iPhone später · zuerst Berlin · nur ab 18"
+ },
+ "k23": {
+  "en": "Things to do",
+  "de": "Das kannst du machen"
+ },
+ "k24": {
+  "en": "Time for whatever you feel like.",
+  "de": "Zeit für alles, worauf du Lust hast."
+ },
+ "k25": {
+  "en": "Pick an activity, pick a person, pick a time. Right now or planned.",
+  "de": "Such dir eine Aktivität, eine Person und eine Zeit aus. Sofort oder geplant."
+ },
+ "k26": {
+  "en": "Coffee",
+  "de": "Kaffee"
+ },
+ "k27": {
+  "en": "Culture",
+  "de": "Kultur"
+ },
+ "k28": {
+  "en": "City walks",
+  "de": "Spazieren"
+ },
+ "k29": {
+  "en": "Dinner out",
+  "de": "Essen gehen"
+ },
+ "k30": {
+  "en": "Video date",
+  "de": "Video-Date"
+ },
+ "k31": {
+  "en": "Plus-one",
+  "de": "Begleitung"
+ },
+ "k32": {
+  "en": "Movies",
+  "de": "Kino"
+ },
+ "k33": {
+  "en": "Sports",
+  "de": "Sport"
+ },
+ "k34": {
+  "en": "Meet the family",
+  "de": "Familienbesuch"
+ },
+ "k35": {
+  "en": "Language exchange",
+  "de": "Sprachtandem"
+ },
+ "k36": {
+  "en": "Pick someone and a time",
+  "de": "Such dir jemanden und eine Zeit aus"
+ },
+ "k37": {
+  "en": "Browse ID-checked companions, see the full price, send a request.",
+  "de": "Stöbere durch ausweisgeprüfte Begleitpersonen, sieh den vollen Preis und schick eine Anfrage."
+ },
+ "k38": {
+  "en": "Pay safely",
+  "de": "Sicher bezahlen"
+ },
+ "k39": {
+  "en": "ZeitMit holds the money until you meet. No accept, no charge: everything comes back.",
+  "de": "ZeitMit hält das Geld, bis ihr euch trefft. Keine Zusage, keine Zahlung: Alles kommt zurück."
+ },
+ "k40": {
+  "en": "Meet in public and share your meet code",
+  "de": "Triff euch öffentlich und teile deinen Treffcode"
+ },
+ "k41": {
+  "en": "Your companion enters your 4-digit code and the money is released.",
+  "de": "Deine Begleitperson gibt deinen 4-stelligen Code ein, dann wird das Geld freigegeben."
+ },
+ "k42": {
+  "en": "How it works",
+  "de": "So funktioniert’s"
+ },
+ "k43": {
+  "en": "Three steps to good company.",
+  "de": "In drei Schritten zu guter Gesellschaft."
+ },
+ "k44": {
+  "en": "See the details",
+  "de": "Alle Details ansehen"
+ },
+ "k45": {
+  "en": "ID-checked companions",
+  "de": "Ausweisgeprüfte Begleitpersonen"
+ },
+ "k46": {
+  "en": "Every companion shows us their ID before their profile goes live.",
+  "de": "Jede Begleitperson zeigt uns ihren Ausweis, bevor ihr Profil online geht."
+ },
+ "k47": {
+  "en": "Public places only",
+  "de": "Nur öffentliche Orte"
+ },
+ "k48": {
+  "en": "Cafés, parks, museums and venues. Never at someone’s home.",
+  "de": "Cafés, Parks, Museen und Lokale. Nie bei jemandem zu Hause."
+ },
+ "k49": {
+  "en": "Paid safely in the app",
+  "de": "Sicher in der App bezahlt"
+ },
+ "k50": {
+  "en": "ZeitMit holds the money until you meet and share your meet code.",
+  "de": "ZeitMit hält das Geld, bis ihr euch trefft und du deinen Treffcode teilst."
+ },
+ "k51": {
+  "en": "Check-ins and SOS",
+  "de": "Check-ins und SOS"
+ },
+ "k52": {
+  "en": "Someone you trust can follow your meet-up live.",
+  "de": "Eine Vertrauensperson kann dein Treffen live verfolgen."
+ },
+ "k53": {
+  "en": "Safe by design",
+  "de": "Sicher von Anfang an"
+ },
+ "k54": {
+  "en": "Safe by design",
+  "de": "Sicher von Anfang an"
+ },
+ "k55": {
+  "en": "Built so every meet-up is easy to trust, on both sides.",
+  "de": "So gebaut, dass beide Seiten jedem Treffen vertrauen können."
+ },
+ "k56": {
+  "en": "How we keep you safe",
+  "de": "So sorgen wir für Sicherheit"
+ },
+ "k57": {
+  "en": "Placeholder portrait",
+  "de": "Platzhalter-Porträt"
+ },
+ "k58": {
+  "en": "Name",
+  "de": "Name"
+ },
+ "k59": {
+  "en": "Free now",
+  "de": "Jetzt frei"
+ },
+ "k60": {
+  "en": "Ask now",
+  "de": "Jetzt fragen"
+ },
+ "k61": {
+  "en": "Placeholder portrait",
+  "de": "Platzhalter-Porträt"
+ },
+ "k62": {
+  "en": "Name",
+  "de": "Name"
+ },
+ "k63": {
+  "en": "Free now",
+  "de": "Jetzt frei"
+ },
+ "k64": {
+  "en": "Ask now",
+  "de": "Jetzt fragen"
+ },
+ "k65": {
+  "en": "Placeholder portrait",
+  "de": "Platzhalter-Porträt"
+ },
+ "k66": {
+  "en": "Name",
+  "de": "Name"
+ },
+ "k67": {
+  "en": "Free now",
+  "de": "Jetzt frei"
+ },
+ "k68": {
+  "en": "Ask now",
+  "de": "Jetzt fragen"
+ },
+ "k69": {
+  "en": "Video date",
+  "de": "Video-Date"
+ },
+ "k70": {
+  "en": "Video date, right now.",
+  "de": "Video-Date, jetzt sofort."
+ },
+ "k71": {
+  "en": "See who’s free now and ask. They have 2 minutes to accept. You only pay for the minutes you’re both there.",
+  "de": "Sieh, wer gerade frei ist, und frag nach. Die Person hat 2 Minuten Zeit zum Annehmen. Du zahlst nur die Minuten, in denen ihr beide da seid."
+ },
+ "k72": {
+  "en": "2 minutes to accept",
+  "de": "2 Minuten zum Annehmen"
+ },
+ "k73": {
+  "en": "No answer in time? Nothing is charged.",
+  "de": "Keine Antwort rechtzeitig? Es wird nichts berechnet."
+ },
+ "k74": {
+  "en": "Pay per minute",
+  "de": "Pro Minute bezahlen"
+ },
+ "k75": {
+  "en": "Only the minutes you’re both there.",
+  "de": "Nur die Minuten, in denen ihr beide da seid."
+ },
+ "k76": {
+  "en": "Book a time instead",
+  "de": "Lieber einen Termin buchen"
+ },
+ "k77": {
+  "en": "Free now",
+  "de": "Jetzt frei"
+ },
+ "k78": {
+  "en": "2:00 to accept",
+  "de": "2:00 zum Annehmen"
+ },
+ "k79": {
+  "en": "Per-minute price",
+  "de": "Minutenpreis"
+ },
+ "k80": {
+  "en": "Placeholder portrait",
+  "de": "Platzhalter-Porträt"
+ },
+ "k81": {
+  "en": "Placeholder portrait",
+  "de": "Platzhalter-Porträt"
+ },
+ "k82": {
+  "en": "Placeholder portrait",
+  "de": "Platzhalter-Porträt"
+ },
+ "k83": {
+  "en": "Placeholder portrait",
+  "de": "Platzhalter-Porträt"
+ },
+ "k84": {
+  "en": "Placeholder portrait",
+  "de": "Platzhalter-Porträt"
+ },
+ "k85": {
+  "en": "Placeholder portrait",
+  "de": "Platzhalter-Porträt"
+ },
+ "k86": {
+  "en": "Placeholder portrait",
+  "de": "Platzhalter-Porträt"
+ },
+ "k87": {
+  "en": "Placeholder portrait",
+  "de": "Platzhalter-Porträt"
+ },
+ "k88": {
+  "en": "Placeholder portrait",
+  "de": "Platzhalter-Porträt"
+ },
+ "k89": {
+  "en": "Placeholder portrait",
+  "de": "Platzhalter-Porträt"
+ },
+ "k90": {
+  "en": "Real people, right here",
+  "de": "Echte Menschen, ganz in der Nähe"
+ },
+ "k91": {
+  "en": "Real people",
+  "de": "Echte Menschen"
+ },
+ "k92": {
+  "en": "Real people, right here",
+  "de": "Echte Menschen, ganz in der Nähe"
+ },
+ "k93": {
+  "en": "[Portrait placeholders until we have real photos]",
+  "de": "[Porträt-Platzhalter, bis wir echte Fotos haben]"
+ },
+ "k94": {
+  "en": "For companions",
+  "de": "Für Begleitpersonen"
+ },
+ "k95": {
+  "en": "Get paid to hang out.",
+  "de": "Verdien Geld mit deiner Zeit."
+ },
+ "k96": {
+  "en": "Share your time, too. Set your own hourly rate (e.g. €25/h) and keep all of it.",
+  "de": "Teile auch deine Zeit. Leg deinen Stundensatz selbst fest (z. B. 25 €/Std.) und behalte ihn komplett."
+ },
+ "k97": {
+  "en": "Become a companion",
+  "de": "Begleitperson werden"
+ },
+ "k98": {
+  "en": "Share your time, too",
+  "de": "Teile auch deine Zeit"
+ },
+ "k99": {
+  "en": "Become a companion and get paid for coffee, walks and plus-ones.",
+  "de": "Werde Begleitperson und verdiene mit Kaffee, Spaziergängen und Begleitungen."
+ },
+ "k100": {
+  "en": "Your hours",
+  "de": "Deine Zeiten"
+ },
+ "k101": {
+  "en": "Open only the times that suit you.",
+  "de": "Gib nur die Zeiten frei, die dir passen."
+ },
+ "k102": {
+  "en": "Your rules",
+  "de": "Deine Regeln"
+ },
+ "k103": {
+  "en": "Pick activities and boundaries. Accept only what feels right.",
+  "de": "Wähle Aktivitäten und Grenzen. Nimm nur an, was sich gut anfühlt."
+ },
+ "k104": {
+  "en": "Your money",
+  "de": "Dein Geld"
+ },
+ "k105": {
+  "en": "Withdraw to your bank account from €20.",
+  "de": "Auszahlung auf dein Bankkonto ab 20 €."
+ },
+ "k106": {
+  "en": "real review",
+  "de": "echte Bewertung"
+ },
+ "k107": {
+  "en": "Real reviews later.",
+  "de": "Echte Bewertungen kommen später."
+ },
+ "k108": {
+  "en": "real review",
+  "de": "echte Bewertung"
+ },
+ "k109": {
+  "en": "Real reviews later.",
+  "de": "Echte Bewertungen kommen später."
+ },
+ "k110": {
+  "en": "real review",
+  "de": "echte Bewertung"
+ },
+ "k111": {
+  "en": "Real reviews later.",
+  "de": "Echte Bewertungen kommen später."
+ },
+ "k112": {
+  "en": "Reviews",
+  "de": "Bewertungen"
+ },
+ "k113": {
+  "en": "What people say.",
+  "de": "Das sagen Leute."
+ },
+ "k114": {
+  "en": "After each meet-up there is a public review. We only show real ones, no made-up quotes.",
+  "de": "Nach jedem Treffen gibt es eine öffentliche Bewertung. Wir zeigen nur echte, keine ausgedachten Zitate."
+ },
+ "k115": {
+  "en": "FAQ",
+  "de": "FAQ"
+ },
+ "k116": {
+  "en": "Quick answers.",
+  "de": "Kurze Antworten."
+ },
+ "k117": {
+  "en": "The four things people ask first.",
+  "de": "Die vier Dinge, die zuerst gefragt werden."
+ },
+ "k118": {
+  "en": "All questions",
+  "de": "Alle Fragen"
+ },
+ "k119": {
+  "en": "Is it safe?",
+  "de": "Ist das sicher?"
+ },
+ "k120": {
+  "en": "Companions are ID-checked, you meet in public places and you pay through the app. Check-ins and SOS are built in.",
+  "de": "Begleitpersonen sind ausweisgeprüft, ihr trefft euch an öffentlichen Orten und du bezahlst über die App. Check-ins und SOS sind eingebaut."
+ },
+ "k121": {
+  "en": "What if my companion doesn’t accept?",
+  "de": "Was, wenn meine Begleitperson nicht zusagt?"
+ },
+ "k122": {
+  "en": "You pay when you send a request. If the companion doesn’t accept in time, everything comes back.",
+  "de": "Du zahlst, wenn du die Anfrage sendest. Sagt die Begleitperson nicht rechtzeitig zu, kommt alles zurück."
+ },
+ "k123": {
+  "en": "Can I cancel?",
+  "de": "Kann ich stornieren?"
+ },
+ "k124": {
+  "en": "Cancel a confirmed booking 24+ hours before: money back except the service fee. Later than that: no refund.",
+  "de": "Storno einer bestätigten Buchung 24+ Stunden vorher: Geld zurück, außer der Servicegebühr. Später: keine Erstattung."
+ },
+ "k125": {
+  "en": "What does it cost?",
+  "de": "Was kostet das?"
+ },
+ "k126": {
+  "en": "The companion’s hourly rate plus a 10% ZeitMit service fee. You see the full price before you pay.",
+  "de": "Der Stundensatz der Begleitperson plus 10 % ZeitMit-Servicegebühr. Den vollen Preis siehst du vor dem Bezahlen."
+ },
+ "k127": {
+  "en": "Waitlist · Berlin",
+  "de": "Warteliste · Berlin"
+ },
+ "k128": {
+  "en": "Be first in line.",
+  "de": "Sei von Anfang an dabei."
+ },
+ "k129": {
+  "en": "Leave your email and we tell you the moment ZeitMit is ready for you. Android first, iPhone later.",
+  "de": "Lass deine E-Mail da und wir sagen dir, sobald ZeitMit für dich bereit ist. Erst Android, iPhone später."
+ },
+ "k130": {
+  "en": "Your email",
+  "de": "Deine E-Mail"
+ },
+ "k131": {
+  "en": "you@example.com",
+  "de": "du@beispiel.de"
+ },
+ "k132": {
+  "en": "Join the waitlist",
+  "de": "Auf die Warteliste"
+ },
+ "k133": {
+  "en": "We only use your email for the launch note. See our",
+  "de": "Wir nutzen deine E-Mail nur für die Startnachricht. Mehr in unserer"
+ },
+ "k134": {
+  "en": "privacy policy",
+  "de": "Datenschutzerklärung"
+ },
+ "k135": {
+  "en": "waitlist provider",
+  "de": "Wartelisten-Anbieter"
+ }
+}

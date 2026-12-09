@@ -15,6 +15,8 @@ DEV_LOGIN_CODES = "true"
 # Seller details printed on every invoice email: legal name, address, tax number or VAT ID (one per line, or split by "|").
 # The deploy also takes them from the INVOICE_DETAILS repository variable.
 INVOICE_DETAILS = ""
+# The public website; the waitlist confirmation page links back to it.
+SITE_URL = "https://zeitmit.pages.dev"
 
 [[d1_databases]]
 binding = "DB"

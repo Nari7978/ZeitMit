@@ -1,0 +1,278 @@
+{
+ "k1": {
+  "en": "Verify your ID once",
+  "de": "Einmal Ausweis prüfen"
+ },
+ "k2": {
+  "en": "Before your first booking you verify your ID, one time. Companions only see that you’re verified, never your documents.",
+  "de": "Vor deiner ersten Buchung prüfst du einmal deinen Ausweis. Begleitpersonen sehen nur, dass du verifiziert bist, nie deine Dokumente."
+ },
+ "k3": {
+  "en": "Pick someone and a time",
+  "de": "Such dir jemanden und eine Zeit aus"
+ },
+ "k4": {
+  "en": "Choose an activity and browse companions. Every one has shown us their ID. You see their hourly rate and what they offer.",
+  "de": "Wähle eine Aktivität und stöbere durch Begleitpersonen. Alle haben uns ihren Ausweis gezeigt. Du siehst Stundensatz und Angebot."
+ },
+ "k5": {
+  "en": "Send a request and pay",
+  "de": "Anfrage senden und bezahlen"
+ },
+ "k6": {
+  "en": "You see the full price first: rate plus 10% service fee. You pay when you send the request. ZeitMit holds the money. If the companion doesn’t accept in time, everything comes back.",
+  "de": "Du siehst zuerst den vollen Preis: Satz plus 10 % Servicegebühr. Du zahlst, wenn du die Anfrage sendest. ZeitMit hält das Geld. Sagt die Begleitperson nicht rechtzeitig zu, kommt alles zurück."
+ },
+ "k7": {
+  "en": "Meet in public",
+  "de": "Triff euch öffentlich"
+ },
+ "k8": {
+  "en": "Meet at a café, park, museum or venue. Never at someone’s home. Someone you trust can follow your meet-up live.",
+  "de": "Triff euch in einem Café, Park, Museum oder Lokal. Nie bei jemandem zu Hause. Eine Vertrauensperson kann dein Treffen live verfolgen."
+ },
+ "k9": {
+  "en": "Share your meet code",
+  "de": "Teile deinen Treffcode"
+ },
+ "k10": {
+  "en": "At the meet-up you share a 4-digit meet code. Your companion enters it and the money is released. Afterwards you answer a private “How did it go?” for our safety team, then leave a public review.",
+  "de": "Beim Treffen teilst du einen 4-stelligen Treffcode. Deine Begleitperson gibt ihn ein, dann wird das Geld freigegeben. Danach beantwortest du privat „Wie war’s?“ für unser Sicherheitsteam und schreibst eine öffentliche Bewertung."
+ },
+ "k11": {
+  "en": "What it costs",
+  "de": "Was es kostet"
+ },
+ "k12": {
+  "en": "You see the full price first.",
+  "de": "Den vollen Preis siehst du zuerst."
+ },
+ "k13": {
+  "en": "Companions set their own hourly rate and keep all of it. You pay that rate plus a 10% ZeitMit service fee. No surprises after.",
+  "de": "Begleitpersonen legen ihren Stundensatz selbst fest und behalten ihn komplett. Du zahlst diesen Satz plus 10 % ZeitMit-Servicegebühr. Keine Überraschungen danach."
+ },
+ "k14": {
+  "en": "Example",
+  "de": "Beispiel"
+ },
+ "k15": {
+  "en": "Rate €25/h × 2 hours",
+  "de": "Satz 25 €/Std. × 2 Stunden"
+ },
+ "k16": {
+  "en": "ZeitMit service fee (10%)",
+  "de": "ZeitMit-Servicegebühr (10 %)"
+ },
+ "k17": {
+  "en": "You pay",
+  "de": "Du zahlst"
+ },
+ "k18": {
+  "en": "Example only. Every companion sets their own rate.",
+  "de": "Nur ein Beispiel. Jede Begleitperson legt ihren eigenen Satz fest."
+ },
+ "k19": {
+  "en": "The companion doesn’t accept in time",
+  "de": "Die Begleitperson sagt nicht rechtzeitig zu"
+ },
+ "k20": {
+  "en": "Everything comes back.",
+  "de": "Alles kommt zurück."
+ },
+ "k21": {
+  "en": "You cancel a confirmed booking 24+ hours before",
+  "de": "Du stornierst eine bestätigte Buchung 24+ Stunden vorher"
+ },
+ "k22": {
+  "en": "Money back except the service fee.",
+  "de": "Geld zurück, außer der Servicegebühr."
+ },
+ "k23": {
+  "en": "You cancel later than 24 hours before",
+  "de": "Du stornierst später als 24 Stunden vorher"
+ },
+ "k24": {
+  "en": "No refund.",
+  "de": "Keine Erstattung."
+ },
+ "k25": {
+  "en": "Cancelling",
+  "de": "Stornieren"
+ },
+ "k26": {
+  "en": "Clear cancellation rules.",
+  "de": "Klare Storno-Regeln."
+ },
+ "k27": {
+  "en": "What happens",
+  "de": "Was passiert"
+ },
+ "k28": {
+  "en": "What you get back",
+  "de": "Was du zurückbekommst"
+ },
+ "k29": {
+  "en": "Video dates",
+  "de": "Video-Dates"
+ },
+ "k30": {
+  "en": "Not up for a walk? Video date.",
+  "de": "Keine Lust auf Spaziergang? Video-Date."
+ },
+ "k31": {
+  "en": "Book a time, or ask someone who’s “free now”. They have 2 minutes to accept, and you only pay for the minutes you’re both there.",
+  "de": "Buch einen Termin oder frag jemanden, der „jetzt frei“ ist. Die Person hat 2 Minuten zum Annehmen, und du zahlst nur die Minuten, in denen ihr beide da seid."
+ },
+ "k32": {
+  "en": "Book a time",
+  "de": "Termin buchen"
+ },
+ "k33": {
+  "en": "Plan it like any other meet-up.",
+  "de": "Plane es wie jedes andere Treffen."
+ },
+ "k34": {
+  "en": "Free now",
+  "de": "Jetzt frei"
+ },
+ "k35": {
+  "en": "Ask right away. 2 minutes to accept.",
+  "de": "Frag sofort an. 2 Minuten zum Annehmen."
+ },
+ "k36": {
+  "en": "Pay per minute",
+  "de": "Pro Minute zahlen"
+ },
+ "k37": {
+  "en": "Only the minutes you’re both there.",
+  "de": "Nur die Minuten, in denen ihr beide da seid."
+ },
+ "k38": {
+  "en": "One-time ID check",
+  "de": "Einmaliger Ausweis-Check"
+ },
+ "k39": {
+  "en": "You verify your ID once before your first booking. Companions only see that you’re verified, never your documents.",
+  "de": "Du prüfst deinen Ausweis einmal vor deiner ersten Buchung. Begleitpersonen sehen nur, dass du verifiziert bist, nie deine Dokumente."
+ },
+ "k40": {
+  "en": "Not allowed",
+  "de": "Nicht erlaubt"
+ },
+ "k41": {
+  "en": "What’s not okay here.",
+  "de": "Was hier nicht geht."
+ },
+ "k42": {
+  "en": "Sexual requests",
+  "de": "Sexuelle Anfragen"
+ },
+ "k43": {
+  "en": "ZeitMit is friendship and date-style company. Never sexual.",
+  "de": "ZeitMit ist Gesellschaft für Freundschaft und Dates. Nie sexuell."
+ },
+ "k44": {
+  "en": "Private homes",
+  "de": "Private Wohnungen"
+ },
+ "k45": {
+  "en": "Meet-ups happen in public places only.",
+  "de": "Treffen finden nur an öffentlichen Orten statt."
+ },
+ "k46": {
+  "en": "Paying or chatting outside the app",
+  "de": "Bezahlen oder Chatten außerhalb der App"
+ },
+ "k47": {
+  "en": "Keep money and messages in ZeitMit. That’s what protects you.",
+  "de": "Lass Geld und Nachrichten in ZeitMit. Das schützt dich."
+ },
+ "k48": {
+  "en": "FAQ",
+  "de": "FAQ"
+ },
+ "k49": {
+  "en": "Questions customers ask.",
+  "de": "Fragen von Kund*innen."
+ },
+ "k50": {
+  "en": "Do I need an account to look around?",
+  "de": "Brauche ich ein Konto zum Stöbern?"
+ },
+ "k51": {
+  "en": "Yes, a free one. You sign in with your email and a 6-digit code we send you. No password needed.",
+  "de": "Ja, ein kostenloses. Du meldest dich mit deiner E-Mail und einem 6-stelligen Code an, den wir dir schicken. Ohne Passwort."
+ },
+ "k52": {
+  "en": "How long does the ID check take?",
+  "de": "Wie lange dauert der Ausweis-Check?"
+ },
+ "k53": {
+  "en": "[Fill in with the real time.]",
+  "de": "[Wird mit der echten Dauer ergänzt.]"
+ },
+ "k54": {
+  "en": "When do I pay?",
+  "de": "Wann zahle ich?"
+ },
+ "k55": {
+  "en": "You pay when you send a request. If the companion doesn’t accept in time, everything comes back.",
+  "de": "Du zahlst, wenn du eine Anfrage sendest. Sagt die Begleitperson nicht rechtzeitig zu, kommt alles zurück."
+ },
+ "k56": {
+  "en": "What is the meet code?",
+  "de": "Was ist der Treffcode?"
+ },
+ "k57": {
+  "en": "A 4-digit code you share at the meet-up. The companion enters it and the money is released.",
+  "de": "Ein 4-stelliger Code, den du beim Treffen teilst. Die Begleitperson gibt ihn ein, dann wird das Geld freigegeben."
+ },
+ "k58": {
+  "en": "Where do we meet?",
+  "de": "Wo treffen wir uns?"
+ },
+ "k59": {
+  "en": "Cafés, parks, museums and venues. Never at someone’s home.",
+  "de": "Cafés, Parks, Museen und Lokale. Nie bei jemandem zu Hause."
+ },
+ "k60": {
+  "en": "Get the app",
+  "de": "Hol dir die App"
+ },
+ "k61": {
+  "en": "See how we keep you safe",
+  "de": "So sorgen wir für Sicherheit"
+ },
+ "k62": {
+  "en": "For customers",
+  "de": "Für Kund*innen"
+ },
+ "k63": {
+  "en": "How ZeitMit works.",
+  "de": "So funktioniert ZeitMit."
+ },
+ "k64": {
+  "en": "From first look to meet code: everything you need to know before you book.",
+  "de": "Vom ersten Blick bis zum Treffcode: alles, was du vor deiner Buchung wissen musst."
+ },
+ "k65": {
+  "en": "Step by step",
+  "de": "Schritt für Schritt"
+ },
+ "k66": {
+  "en": "Five steps, start to finish.",
+  "de": "Fünf Schritte, von A bis Z."
+ },
+ "k67": {
+  "en": "Get the app",
+  "de": "Hol dir die App"
+ },
+ "k68": {
+  "en": "Ready for a coffee?",
+  "de": "Lust auf einen Kaffee?"
+ },
+ "k69": {
+  "en": "Get the app and book your first meet-up.",
+  "de": "Hol dir die App und buch dein erstes Treffen."
+ }
+}

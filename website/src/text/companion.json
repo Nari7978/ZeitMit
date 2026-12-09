@@ -1,0 +1,310 @@
+{
+ "k1": {
+  "en": "Your hours",
+  "de": "Deine Zeiten"
+ },
+ "k2": {
+  "en": "Open only the times that suit you.",
+  "de": "Gib nur die Zeiten frei, die dir passen."
+ },
+ "k3": {
+  "en": "Your rules",
+  "de": "Deine Regeln"
+ },
+ "k4": {
+  "en": "Pick activities and boundaries. Accept only what feels right.",
+  "de": "Wähle Aktivitäten und Grenzen. Nimm nur an, was sich gut anfühlt."
+ },
+ "k5": {
+  "en": "Your money",
+  "de": "Dein Geld"
+ },
+ "k6": {
+  "en": "Withdraw to your bank account from €20.",
+  "de": "Auszahlung auf dein Bankkonto ab 20 €."
+ },
+ "k7": {
+  "en": "Create your companion profile",
+  "de": "Begleitprofil erstellen"
+ },
+ "k8": {
+  "en": "For companions",
+  "de": "Für Begleitpersonen"
+ },
+ "k9": {
+  "en": "Get paid to hang out.",
+  "de": "Verdien Geld mit deiner Zeit."
+ },
+ "k10": {
+  "en": "Share your time, too. Become a companion and get paid for coffee, walks and plus-ones.",
+  "de": "Teile auch deine Zeit. Werde Begleitperson und verdiene mit Kaffee, Spaziergängen und Begleitungen."
+ },
+ "k11": {
+  "en": "You enjoy people",
+  "de": "Du magst Menschen"
+ },
+ "k12": {
+  "en": "Friendly, reliable and 18+. You like good conversation.",
+  "de": "Freundlich, zuverlässig und ab 18. Du magst gute Gespräche."
+ },
+ "k13": {
+  "en": "You know your city",
+  "de": "Du kennst deine Stadt"
+ },
+ "k14": {
+  "en": "Show someone your favorite café, park or museum in Berlin.",
+  "de": "Zeig jemandem dein Lieblingscafé, deinen Park oder dein Museum in Berlin."
+ },
+ "k15": {
+  "en": "You like your own rules",
+  "de": "Du magst eigene Regeln"
+ },
+ "k16": {
+  "en": "You pick the hours, activities and boundaries. Always.",
+  "de": "Du wählst Zeiten, Aktivitäten und Grenzen. Immer."
+ },
+ "k17": {
+  "en": "Who it’s for",
+  "de": "Für wen"
+ },
+ "k18": {
+  "en": "Companions are independent people.",
+  "de": "Begleitpersonen sind unabhängige Menschen."
+ },
+ "k19": {
+  "en": "Offer one or all of them.",
+  "de": "Biete eins an oder alle."
+ },
+ "k20": {
+  "en": "Activities you can offer",
+  "de": "Das kannst du anbieten"
+ },
+ "k21": {
+  "en": "You choose what you offer.",
+  "de": "Du entscheidest, was du anbietest."
+ },
+ "k22": {
+  "en": "Coffee",
+  "de": "Kaffee"
+ },
+ "k23": {
+  "en": "Culture",
+  "de": "Kultur"
+ },
+ "k24": {
+  "en": "City walks",
+  "de": "Spazieren"
+ },
+ "k25": {
+  "en": "Dinner out",
+  "de": "Essen gehen"
+ },
+ "k26": {
+  "en": "Video date",
+  "de": "Video-Date"
+ },
+ "k27": {
+  "en": "Plus-one",
+  "de": "Begleitung"
+ },
+ "k28": {
+  "en": "Movies",
+  "de": "Kino"
+ },
+ "k29": {
+  "en": "Sports",
+  "de": "Sport"
+ },
+ "k30": {
+  "en": "Meet the family",
+  "de": "Familienbesuch"
+ },
+ "k31": {
+  "en": "Language exchange",
+  "de": "Sprachtandem"
+ },
+ "k32": {
+  "en": "Photos & about you",
+  "de": "Fotos & über dich"
+ },
+ "k33": {
+  "en": "Add photos and tell people a bit about you.",
+  "de": "Lade Fotos hoch und erzähl ein bisschen über dich."
+ },
+ "k34": {
+  "en": "Activities & languages",
+  "de": "Aktivitäten & Sprachen"
+ },
+ "k35": {
+  "en": "Pick what you offer and the languages you speak.",
+  "de": "Wähle dein Angebot und die Sprachen, die du sprichst."
+ },
+ "k36": {
+  "en": "Hours",
+  "de": "Zeiten"
+ },
+ "k37": {
+  "en": "Open only the times that suit you.",
+  "de": "Gib nur die Zeiten frei, die dir passen."
+ },
+ "k38": {
+  "en": "ID check & rules",
+  "de": "Ausweis-Check & Regeln"
+ },
+ "k39": {
+  "en": "Show us your ID and agree to the rules.",
+  "de": "Zeig uns deinen Ausweis und stimme den Regeln zu."
+ },
+ "k40": {
+  "en": "Review",
+  "de": "Prüfung"
+ },
+ "k41": {
+  "en": "We review your profile before it goes live.",
+  "de": "Wir prüfen dein Profil, bevor es online geht."
+ },
+ "k42": {
+  "en": "How to apply",
+  "de": "So bewirbst du dich"
+ },
+ "k43": {
+  "en": "Five steps in the app.",
+  "de": "Fünf Schritte in der App."
+ },
+ "k44": {
+  "en": "Earnings",
+  "de": "Einnahmen"
+ },
+ "k45": {
+  "en": "You keep your full rate.",
+  "de": "Du behältst deinen vollen Satz."
+ },
+ "k46": {
+  "en": "You set your hourly rate. The 10% ZeitMit service fee is added on top for the customer, so it never comes out of your pay.",
+  "de": "Du legst deinen Stundensatz fest. Die 10 % ZeitMit-Servicegebühr zahlt die Kundschaft obendrauf, sie wird nie von deinem Verdienst abgezogen."
+ },
+ "k47": {
+  "en": "Example",
+  "de": "Beispiel"
+ },
+ "k48": {
+  "en": "Your rate",
+  "de": "Dein Satz"
+ },
+ "k49": {
+  "en": "Hours",
+  "de": "Stunden"
+ },
+ "k50": {
+  "en": "You earn",
+  "de": "Du verdienst"
+ },
+ "k51": {
+  "en": "Example only. Rates and hours are up to you.",
+  "de": "Nur ein Beispiel. Satz und Stunden bestimmst du."
+ },
+ "k52": {
+  "en": "Getting paid",
+  "de": "So wirst du bezahlt"
+ },
+ "k53": {
+  "en": "You get paid after each meet-up. Withdraw to your bank account from €20.",
+  "de": "Du wirst nach jedem Treffen bezahlt. Auszahlung auf dein Bankkonto ab 20 €."
+ },
+ "k54": {
+  "en": "Safety for companions",
+  "de": "Sicherheit für Begleitpersonen"
+ },
+ "k55": {
+  "en": "Customers are ID-checked too.",
+  "de": "Auch Kund*innen sind ausweisgeprüft."
+ },
+ "k56": {
+  "en": "Accept only what feels right.",
+  "de": "Nimm nur an, was sich gut anfühlt."
+ },
+ "k57": {
+  "en": "Public places only, check-ins and SOS.",
+  "de": "Nur öffentliche Orte, Check-ins und SOS."
+ },
+ "k58": {
+  "en": "18+",
+  "de": "Ab 18"
+ },
+ "k59": {
+  "en": "A valid ID",
+  "de": "Ein gültiger Ausweis"
+ },
+ "k60": {
+  "en": "Based in Berlin",
+  "de": "Wohnort Berlin"
+ },
+ "k61": {
+  "en": "Self-employed: companions are independent, see our terms",
+  "de": "Selbstständig: Begleitpersonen sind unabhängig, siehe AGB"
+ },
+ "k62": {
+  "en": "You pay tax on what you earn yourself. If you’re unsure, ask a tax adviser",
+  "de": "Deine Einnahmen versteuerst du selbst. Frag im Zweifel eine Steuerberatung"
+ },
+ "k63": {
+  "en": "Requirements",
+  "de": "Voraussetzungen"
+ },
+ "k64": {
+  "en": "FAQ",
+  "de": "FAQ"
+ },
+ "k65": {
+  "en": "Is this a job at ZeitMit?",
+  "de": "Ist das ein Job bei ZeitMit?"
+ },
+ "k66": {
+  "en": "No. Companions are independent and self-employed. See our terms.",
+  "de": "Nein. Begleitpersonen sind unabhängig und selbstständig. Mehr in unseren AGB."
+ },
+ "k67": {
+  "en": "How much can I earn?",
+  "de": "Wie viel kann ich verdienen?"
+ },
+ "k68": {
+  "en": "You set your hourly rate (e.g. €25/h) and keep all of it. What you earn depends on your hours and bookings.",
+  "de": "Du legst deinen Stundensatz fest (z. B. 25 €/Std.) und behältst ihn komplett. Dein Verdienst hängt von deinen Zeiten und Buchungen ab."
+ },
+ "k69": {
+  "en": "When do I get paid?",
+  "de": "Wann werde ich bezahlt?"
+ },
+ "k70": {
+  "en": "After each meet-up. You can withdraw to your bank account from €20.",
+  "de": "Nach jedem Treffen. Du kannst ab 20 € auf dein Bankkonto auszahlen."
+ },
+ "k71": {
+  "en": "What if a request doesn’t feel right?",
+  "de": "Was, wenn sich eine Anfrage nicht gut anfühlt?"
+ },
+ "k72": {
+  "en": "Don’t accept it. You only take what feels right.",
+  "de": "Nimm sie nicht an. Du nimmst nur an, was sich gut anfühlt."
+ },
+ "k73": {
+  "en": "Who sees my ID?",
+  "de": "Wer sieht meinen Ausweis?"
+ },
+ "k74": {
+  "en": "We check it before your profile goes live.",
+  "de": "Wir prüfen ihn, bevor dein Profil online geht."
+ },
+ "k75": {
+  "en": "Create your companion profile",
+  "de": "Begleitprofil erstellen"
+ },
+ "k76": {
+  "en": "Ready to share your time?",
+  "de": "Bereit, deine Zeit zu teilen?"
+ },
+ "k77": {
+  "en": "Create your companion profile in the app.",
+  "de": "Erstelle dein Begleitprofil in der App."
+ }
+}

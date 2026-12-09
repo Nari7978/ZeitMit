@@ -1,0 +1,41 @@
+name: Deploy website
+
+on:
+  push:
+    branches: [claude/awesome-knuth-6avmg9, main]
+    paths: ['website/**', '.github/workflows/website.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: website-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # No dependencies: the build is one Node script (src/ → dist/).
+      - run: node build.mjs
+      - name: Create the Pages project on first deploy
+        run: npx -y wrangler@4 pages project create zeitmit --production-branch main 2>&1 | tail -2 || true
+      - name: Deploy to Cloudflare Pages
+        run: |
+          set -o pipefail
+          if ! npx -y wrangler@4 pages deploy dist --project-name zeitmit --branch main --commit-dirty=true 2>&1 | tee deploy.log; then
+            grep -iE "error|✘" deploy.log | head -10 | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          fi
+          # The deploy prints https://<deployment>.<project>.pages.dev; the site itself is https://<project>.pages.dev
+          URL=$(grep -oE 'https://[a-z0-9]+\.[a-z0-9-]+\.pages\.dev' deploy.log | tail -1 | sed -E 's#https://[a-z0-9]+\.#https://#')
+          echo "Website: ${URL:-https://zeitmit.pages.dev}"
+          echo "### Website: ${URL:-https://zeitmit.pages.dev}" >> "$GITHUB_STEP_SUMMARY"

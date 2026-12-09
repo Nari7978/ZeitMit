@@ -1,0 +1,194 @@
+{
+ "k1": {
+  "en": "In danger right now? Call 112.",
+  "de": "In Gefahr? Ruf jetzt die 112 an."
+ },
+ "k2": {
+  "en": "ZeitMit is not an emergency service. In an emergency, call 112 first.",
+  "de": "ZeitMit ist kein Notdienst. Im Notfall ruf zuerst die 112 an."
+ },
+ "k3": {
+  "en": "For everyone",
+  "de": "Für alle"
+ },
+ "k4": {
+  "en": "Contact & help",
+  "de": "Kontakt & Hilfe"
+ },
+ "k5": {
+  "en": "Pick the topic that fits and we’ll get back to you. For emergencies call 112.",
+  "de": "Wähl das passende Thema, wir melden uns. Bei Notfällen ruf die 112 an."
+ },
+ "k6": {
+  "en": "I’m a customer",
+  "de": "Ich bin Kund*in"
+ },
+ "k7": {
+  "en": "I’m a companion",
+  "de": "Ich bin Begleitperson"
+ },
+ "k8": {
+  "en": "Safety concern",
+  "de": "Sicherheit"
+ },
+ "k9": {
+  "en": "Press",
+  "de": "Presse"
+ },
+ "k10": {
+  "en": "Partnerships",
+  "de": "Partnerschaften"
+ },
+ "k11": {
+  "en": "Topics",
+  "de": "Themen"
+ },
+ "k12": {
+  "en": "Who should we send it to?",
+  "de": "An wen geht’s?"
+ },
+ "k13": {
+  "en": "Name",
+  "de": "Name"
+ },
+ "k14": {
+  "en": "Email",
+  "de": "E-Mail"
+ },
+ "k15": {
+  "en": "Topic",
+  "de": "Thema"
+ },
+ "k16": {
+  "en": "I’m a customer",
+  "de": "Ich bin Kund*in"
+ },
+ "k17": {
+  "en": "I’m a companion",
+  "de": "Ich bin Begleitperson"
+ },
+ "k18": {
+  "en": "Safety concern",
+  "de": "Sicherheitsanliegen"
+ },
+ "k19": {
+  "en": "Press",
+  "de": "Presse"
+ },
+ "k20": {
+  "en": "Partnerships",
+  "de": "Partnerschaften"
+ },
+ "k21": {
+  "en": "Message",
+  "de": "Nachricht"
+ },
+ "k22": {
+  "en": "I agree that ZeitMit uses my details to answer my message. See the",
+  "de": "Ich stimme zu, dass ZeitMit meine Angaben nutzt, um meine Nachricht zu beantworten. Siehe"
+ },
+ "k23": {
+  "en": "privacy policy",
+  "de": "Datenschutzerklärung"
+ },
+ "k24": {
+  "en": "Send message",
+  "de": "Nachricht senden"
+ },
+ "k25": {
+  "en": "Write to us",
+  "de": "Schreib uns"
+ },
+ "k26": {
+  "en": "Send us a message.",
+  "de": "Schick uns eine Nachricht."
+ },
+ "k27": {
+  "en": "[We usually reply within X working days.]",
+  "de": "[Wir antworten in der Regel innerhalb von X Werktagen.]"
+ },
+ "k28": {
+  "en": "Safety concerns come first. Please don’t put documents or payment details in this form.",
+  "de": "Sicherheitsanliegen haben Vorrang. Bitte schick keine Dokumente oder Zahlungsdaten über dieses Formular."
+ },
+ "k29": {
+  "en": "Help / FAQ",
+  "de": "Hilfe / FAQ"
+ },
+ "k30": {
+  "en": "Quick answers.",
+  "de": "Kurze Antworten."
+ },
+ "k31": {
+  "en": "How does paying work?",
+  "de": "Wie funktioniert das Bezahlen?"
+ },
+ "k32": {
+  "en": "You pay when you send a request. ZeitMit holds the money until you meet and share your meet code.",
+  "de": "Du zahlst, wenn du eine Anfrage sendest. ZeitMit hält das Geld, bis ihr euch trefft und du deinen Treffcode teilst."
+ },
+ "k33": {
+  "en": "Can I cancel a booking?",
+  "de": "Kann ich eine Buchung stornieren?"
+ },
+ "k34": {
+  "en": "24+ hours before a confirmed booking: money back except the service fee. Later: no refund.",
+  "de": "24+ Stunden vor einer bestätigten Buchung: Geld zurück, außer der Servicegebühr. Später: keine Erstattung."
+ },
+ "k35": {
+  "en": "How do video dates work?",
+  "de": "Wie funktionieren Video-Dates?"
+ },
+ "k36": {
+  "en": "Book a time or ask someone who’s free now. They have 2 minutes to accept. You pay only for the minutes you’re both there.",
+  "de": "Buch einen Termin oder frag jemanden, der jetzt frei ist. Die Person hat 2 Minuten zum Annehmen. Du zahlst nur die Minuten, in denen ihr beide da seid."
+ },
+ "k37": {
+  "en": "What is the SOS button?",
+  "de": "Was macht der SOS-Button?"
+ },
+ "k38": {
+  "en": "SOS alerts your trusted contact and the ZeitMit team. In an emergency, call 112 first.",
+  "de": "SOS alarmiert deine Vertrauensperson und das ZeitMit-Team. Im Notfall ruf zuerst die 112 an."
+ },
+ "k39": {
+  "en": "How do companions get paid?",
+  "de": "Wie werden Begleitpersonen bezahlt?"
+ },
+ "k40": {
+  "en": "After each meet-up. They can withdraw to their bank account from €20.",
+  "de": "Nach jedem Treffen. Auszahlung auf das Bankkonto ab 20 €."
+ },
+ "k41": {
+  "en": "Which cities and ages?",
+  "de": "Welche Städte und welches Alter?"
+ },
+ "k42": {
+  "en": "Berlin first. 18+ only.",
+  "de": "Zuerst Berlin. Nur ab 18."
+ },
+ "k43": {
+  "en": "Company details",
+  "de": "Firmendaten"
+ },
+ "k44": {
+  "en": "Company legal name",
+  "de": "Name der Firma"
+ },
+ "k45": {
+  "en": "Address",
+  "de": "Adresse"
+ },
+ "k46": {
+  "en": "Register court and number",
+  "de": "Registergericht und -nummer"
+ },
+ "k47": {
+  "en": "Managing directors",
+  "de": "Geschäftsführung"
+ },
+ "k48": {
+  "en": "VAT ID",
+  "de": "USt-IdNr."
+ }
+}

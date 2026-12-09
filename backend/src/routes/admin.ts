@@ -28,7 +28,7 @@ const ringingSql = (b = '') => `(${b}status = 'pending' AND ${b}expires_at >= un
 
 admin.get('/stats', async (c) => {
   const q = (sql: string) => c.env.DB.prepare(sql).first<{ n: number }>().then((r) => r?.n ?? 0);
-  const [users, companions, pendingCompanions, bookings, held, openReports, sos, pendingIds, pendingPayouts, openFeedback, pendingChanges, live] = await Promise.all([
+  const [users, companions, pendingCompanions, bookings, held, openReports, sos, pendingIds, pendingPayouts, openFeedback, pendingChanges, live, siteNew] = await Promise.all([
     q('SELECT COUNT(*) AS n FROM users'),
     q("SELECT COUNT(*) AS n FROM companions WHERE status = 'approved'"),
     q("SELECT COUNT(*) AS n FROM companions WHERE status = 'pending'"),
@@ -43,8 +43,10 @@ admin.get('/stats', async (c) => {
     // Live now: requests ringing, and video dates on right now.
     q(`SELECT COUNT(*) AS n FROM bookings WHERE paid = 1 AND (${ringingSql()}
          OR (activity = '${VIDEO_ACT}' AND status IN ('confirmed', 'completed') AND call_closed IS NULL AND starts_at <= unixepoch() AND ends_at > unixepoch()))`),
+    // Website contact messages nobody has marked done yet
+    q("SELECT COUNT(*) AS n FROM site_messages WHERE kind = 'contact' AND status = 'new'"),
   ]);
-  return c.json({ users, companions, pendingCompanions, bookings, heldCents: held, openReports, sos, pendingIds, pendingPayouts, openFeedback, pendingChanges, live });
+  return c.json({ users, companions, pendingCompanions, bookings, heldCents: held, openReports, sos, pendingIds, pendingPayouts, openFeedback, pendingChanges, live, siteNew });
 });
 
 admin.get('/companions', async (c) => {

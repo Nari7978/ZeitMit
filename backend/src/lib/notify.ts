@@ -92,8 +92,8 @@ export async function ring(env: Env, userId: string, r: Ring) {
   }).catch(() => undefined);
 }
 
-/** An HTML version and files (content in base64) to send along with the plain text. */
-export type MailExtras = { html?: string; attachments?: { name: string; content: string }[] };
+/** An HTML version and files (content in base64) to send along with the plain text; replyTo: where a reply goes. */
+export type MailExtras = { html?: string; attachments?: { name: string; content: string }[]; replyTo?: string };
 
 /** Sends an email via Brevo (or Resend). Returns false when email isn't configured (dev mode). */
 export async function sendEmail(env: Env, to: string, subject: string, text: string, extras: MailExtras = {}) {
@@ -105,6 +105,7 @@ export async function sendEmail(env: Env, to: string, subject: string, text: str
       body: JSON.stringify({
         sender: { name: env.APP_NAME, email: env.EMAIL_FROM_ADDRESS }, to: [{ email: to }], subject, textContent: text,
         ...(extras.html ? { htmlContent: extras.html } : {}), ...(files ? { attachment: files } : {}),
+        ...(extras.replyTo ? { replyTo: { email: extras.replyTo } } : {}),
       }),
     });
     return res.ok;
@@ -116,6 +117,7 @@ export async function sendEmail(env: Env, to: string, subject: string, text: str
     body: JSON.stringify({
       from: env.EMAIL_FROM, to, subject, text,
       ...(extras.html ? { html: extras.html } : {}), ...(files ? { attachments: files.map((f) => ({ filename: f.name, content: f.content })) } : {}),
+      ...(extras.replyTo ? { reply_to: extras.replyTo } : {}),
     }),
   });
   return res.ok;
@@ -127,12 +129,12 @@ export async function sendLoginEmail(env: Env, to: string, code: string) {
 }
 
 /** Safety alert for the team: email to every ADMIN_EMAILS address, plus a push to admins signed in on the app. */
-export async function alertAdmins(env: Env, subject: string, text: string, style: Pick<Note, 'icon' | 'tone' | 'go'> = { icon: 'shield-alert', tone: 'error' }) {
+export async function alertAdmins(env: Env, subject: string, text: string, style: Pick<Note, 'icon' | 'tone' | 'go'> = { icon: 'shield-alert', tone: 'error' }, mail: MailExtras = {}) {
   const emails = (env.ADMIN_EMAILS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
   if (!emails.length) return;
   const admins = await env.DB.prepare(`SELECT id FROM users WHERE lower(email) IN (${emails.map(() => '?').join(',')})`).bind(...emails).all<{ id: string }>();
   await Promise.all([
-    ...emails.map((e) => sendEmail(env, e, subject, text).catch(() => false)),
+    ...emails.map((e) => sendEmail(env, e, subject, text, mail).catch(() => false)),
     ...admins.results.map((a) => notify(env, a.id, { ...style, title: subject, body: text.split('\n')[0].slice(0, 160), go: style.go ?? '' }).catch(() => undefined)),
   ]);
 }

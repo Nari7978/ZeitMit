@@ -40,6 +40,8 @@ export type Env = {
   CALL_PING_GAP_SECONDS?: string;
   /** Override for tests (mock Expo push service). */
   EXPO_PUSH_URL?: string;
+  /** The public website (its waitlist confirmation page links back to it). */
+  SITE_URL?: string;
 };
 
 /** The activity that happens over video in the app (no meeting place, check-in or meet code). */

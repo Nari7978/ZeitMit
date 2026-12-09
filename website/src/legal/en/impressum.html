@@ -1,0 +1,20 @@
+<p class="z-note" style="margin-bottom:28px">Legal notice under §&nbsp;5 DDG (German Digital Services Act). The German version is the binding one.</p>
+<div class="z-card" style="--r:0;padding:32px">
+<h2>Provider</h2>
+<p>{{#if site:company.name}}{{site:company.name}}{{#if site:company.legalForm}} {{site:company.legalForm}}{{/if}}{{else}}<span class="z-ph-text">[Company name and legal form]</span>{{/if}}<br>
+{{#if site:company.street}}{{site:company.street}}{{else}}<span class="z-ph-text">[Street and number]</span>{{/if}}<br>
+{{#if site:company.postcode}}{{site:company.postcode}} {{else}}<span class="z-ph-text">[Postcode]</span> {{/if}}{{site:company.city}}<br>
+Germany</p>
+<h2>Represented by</h2>
+<p>{{#if site:company.representedBy}}{{site:company.representedBy}}{{else}}<span class="z-ph-text">[Managing directors]</span>{{/if}}</p>
+<h2>Contact</h2>
+<p>Email: {{#if site:company.email}}<a class="z-link" href="mailto:{{site:company.email}}">{{site:company.email}}</a>{{else}}<span class="z-ph-text">[Email address]</span>{{/if}}{{#if site:company.phone}}<br>Phone: {{site:company.phone}}{{/if}}</p>
+{{#if site:company.registerNumber}}<h2>Commercial register</h2>
+<p>Register court: {{site:company.registerCourt}}<br>Register number: {{site:company.registerNumber}}</p>{{/if}}
+{{#if site:company.vatId}}<h2>VAT ID</h2>
+<p>VAT identification number under §&nbsp;27a of the German VAT Act: {{site:company.vatId}}</p>{{/if}}
+<h2>Responsible for content (§&nbsp;18 (2) MStV)</h2>
+<p>{{#if site:company.contentResponsible}}{{site:company.contentResponsible}}{{else}}<span class="z-ph-text">[Name and address]</span>{{/if}}</p>
+<h2>Consumer dispute resolution</h2>
+<p>We are neither willing nor obliged to take part in dispute resolution proceedings before a consumer arbitration board.</p>
+</div>

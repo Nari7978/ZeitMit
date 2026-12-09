@@ -1,0 +1,219 @@
+[
+ {
+  "id": "home",
+  "template": "home",
+  "paths": {
+   "de": "/",
+   "en": "/en/"
+  },
+  "title": {
+   "de": "ZeitMit – Buch dir ein Date in Berlin",
+   "en": "ZeitMit – Rent a date in Berlin"
+  },
+  "desc": {
+   "de": "Echte, ausweisgeprüfte Menschen für Kaffee, Kultur und Dates. Immer öffentlich, sicher bezahlt.",
+   "en": "Real, ID-checked people for coffee, culture and dates. Always in public, paid safely."
+  }
+ },
+ {
+  "id": "how",
+  "template": "how",
+  "paths": {
+   "de": "/so-funktionierts/",
+   "en": "/en/how-it-works/"
+  },
+  "title": {
+   "de": "So funktioniert ZeitMit",
+   "en": "How ZeitMit works"
+  },
+  "desc": {
+   "de": "Von der Anfrage bis zum Treffcode: Preise, Storno-Regeln und Video-Dates.",
+   "en": "From request to meet code: prices, cancellation rules and video dates."
+  }
+ },
+ {
+  "id": "safety",
+  "template": "safety",
+  "paths": {
+   "de": "/sicherheit/",
+   "en": "/en/safety/"
+  },
+  "title": {
+   "de": "Sicher von Anfang an · ZeitMit",
+   "en": "Safe by design · ZeitMit"
+  },
+  "desc": {
+   "de": "Ausweis-Checks, öffentliche Orte, Treffcode, Check-ins und SOS.",
+   "en": "ID checks, public places, meet code, check-ins and SOS."
+  }
+ },
+ {
+  "id": "companion",
+  "template": "companion",
+  "paths": {
+   "de": "/begleitperson-werden/",
+   "en": "/en/become-a-companion/"
+  },
+  "title": {
+   "de": "Begleitperson werden · ZeitMit",
+   "en": "Become a companion · ZeitMit"
+  },
+  "desc": {
+   "de": "Verdien Geld mit deiner Zeit: eigene Zeiten, eigene Regeln, eigener Stundensatz.",
+   "en": "Get paid to hang out: your hours, your rules, your rate."
+  }
+ },
+ {
+  "id": "about",
+  "template": "about",
+  "paths": {
+   "de": "/ueber-uns/",
+   "en": "/en/about/"
+  },
+  "title": {
+   "de": "Über ZeitMit",
+   "en": "About ZeitMit"
+  },
+  "desc": {
+   "de": "Zeit mit jemandem. Warum wir ZeitMit in Berlin bauen.",
+   "en": "Time with someone. Why we’re building ZeitMit in Berlin."
+  }
+ },
+ {
+  "id": "careers",
+  "template": "careers",
+  "paths": {
+   "de": "/karriere/",
+   "en": "/en/careers/"
+  },
+  "title": {
+   "de": "Karriere bei ZeitMit",
+   "en": "Careers at ZeitMit"
+  },
+  "desc": {
+   "de": "Hilf Menschen, gute gemeinsame Zeit zu verbringen.",
+   "en": "Help people spend good time together."
+  }
+ },
+ {
+  "id": "contact",
+  "template": "contact",
+  "paths": {
+   "de": "/kontakt/",
+   "en": "/en/contact/"
+  },
+  "title": {
+   "de": "Kontakt & Hilfe · ZeitMit",
+   "en": "Contact & help · ZeitMit"
+  },
+  "desc": {
+   "de": "Fragen, Hilfe und Sicherheitsanliegen. Im Notfall: 112.",
+   "en": "Questions, help and safety concerns. In an emergency: 112."
+  }
+ },
+ {
+  "id": "impressum",
+  "template": "legal",
+  "doc": "impressum",
+  "paths": {
+   "de": "/impressum/",
+   "en": "/en/impressum/"
+  },
+  "title": {
+   "de": "Impressum · ZeitMit",
+   "en": "Impressum (legal notice) · ZeitMit"
+  },
+  "desc": {
+   "de": "Anbieterkennzeichnung nach § 5 DDG.",
+   "en": "Legal notice under German law (§ 5 DDG)."
+  },
+  "heading": {
+   "de": "Impressum",
+   "en": "Impressum"
+  },
+  "nav": "impressum"
+ },
+ {
+  "id": "privacy",
+  "template": "legal",
+  "doc": "privacy",
+  "paths": {
+   "de": "/datenschutz/",
+   "en": "/en/privacy/"
+  },
+  "title": {
+   "de": "Datenschutz · ZeitMit",
+   "en": "Privacy policy · ZeitMit"
+  },
+  "desc": {
+   "de": "Wie ZeitMit mit deinen Daten umgeht.",
+   "en": "How ZeitMit handles your data."
+  },
+  "heading": {
+   "de": "Datenschutz­erklärung",
+   "en": "Privacy policy"
+  },
+  "nav": "privacy"
+ },
+ {
+  "id": "terms",
+  "template": "legal",
+  "doc": "terms",
+  "paths": {
+   "de": "/agb/",
+   "en": "/en/terms/"
+  },
+  "title": {
+   "de": "AGB · ZeitMit",
+   "en": "Terms · ZeitMit"
+  },
+  "desc": {
+   "de": "Die Nutzungsbedingungen von ZeitMit.",
+   "en": "ZeitMit’s terms of use."
+  },
+  "heading": {
+   "de": "AGB",
+   "en": "Terms of use"
+  },
+  "nav": "terms"
+ },
+ {
+  "id": "guidelines",
+  "template": "legal",
+  "doc": "guidelines",
+  "paths": {
+   "de": "/richtlinien/",
+   "en": "/en/guidelines/"
+  },
+  "title": {
+   "de": "Community-Richtlinien · ZeitMit",
+   "en": "Community guidelines · ZeitMit"
+  },
+  "desc": {
+   "de": "Die Regeln für alle bei ZeitMit: nicht sexuell, öffentlich, respektvoll.",
+   "en": "The rules for everyone on ZeitMit: non-sexual, in public, respectful."
+  },
+  "heading": {
+   "de": "Community-Richtlinien",
+   "en": "Community guidelines"
+  },
+  "nav": "guidelines"
+ },
+ {
+  "id": "notfound",
+  "template": "notfound",
+  "paths": {
+   "de": "/404.html",
+   "en": "/en/404.html"
+  },
+  "noindex": true,
+  "title": {
+   "de": "Seite nicht gefunden · ZeitMit",
+   "en": "Page not found · ZeitMit"
+  },
+  "desc": {
+   "de": "Diese Seite gibt es nicht (mehr).",
+   "en": "This page doesn’t exist (any more)."
+  }
+ }
+]

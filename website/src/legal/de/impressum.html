@@ -1,0 +1,20 @@
+<p class="z-note" style="margin-bottom:28px">Angaben gemäß §&nbsp;5 DDG</p>
+<div class="z-card" style="--r:0;padding:32px">
+<h2>Anbieter</h2>
+<p>{{#if site:company.name}}{{site:company.name}}{{#if site:company.legalForm}} {{site:company.legalForm}}{{/if}}{{else}}<span class="z-ph-text">[Name der Firma und Rechtsform]</span>{{/if}}<br>
+{{#if site:company.street}}{{site:company.street}}{{else}}<span class="z-ph-text">[Straße und Hausnummer]</span>{{/if}}<br>
+{{#if site:company.postcode}}{{site:company.postcode}} {{else}}<span class="z-ph-text">[PLZ]</span> {{/if}}{{site:company.city}}<br>
+{{site:company.country}}</p>
+<h2>Vertreten durch</h2>
+<p>{{#if site:company.representedBy}}{{site:company.representedBy}}{{else}}<span class="z-ph-text">[Geschäftsführung]</span>{{/if}}</p>
+<h2>Kontakt</h2>
+<p>E-Mail: {{#if site:company.email}}<a class="z-link" href="mailto:{{site:company.email}}">{{site:company.email}}</a>{{else}}<span class="z-ph-text">[E-Mail-Adresse]</span>{{/if}}{{#if site:company.phone}}<br>Telefon: {{site:company.phone}}{{/if}}</p>
+{{#if site:company.registerNumber}}<h2>Registereintrag</h2>
+<p>Registergericht: {{site:company.registerCourt}}<br>Registernummer: {{site:company.registerNumber}}</p>{{/if}}
+{{#if site:company.vatId}}<h2>Umsatzsteuer-ID</h2>
+<p>Umsatzsteuer-Identifikationsnummer gemäß §&nbsp;27a Umsatzsteuergesetz: {{site:company.vatId}}</p>{{/if}}
+<h2>Verantwortlich für den Inhalt nach §&nbsp;18 Abs.&nbsp;2 MStV</h2>
+<p>{{#if site:company.contentResponsible}}{{site:company.contentResponsible}}{{else}}<span class="z-ph-text">[Name und Anschrift]</span>{{/if}}</p>
+<h2>Verbraucher&shy;streit&shy;beilegung</h2>
+<p>Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucher&shy;schlichtungs&shy;stelle teilzunehmen.</p>
+</div>

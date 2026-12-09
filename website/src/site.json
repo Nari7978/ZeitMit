@@ -1,0 +1,49 @@
+{
+  "_help": "Fill these in and push: the website rebuilds itself. Empty fields stay hidden on the site (the Impressum shows [placeholders] instead). Set launched to true when the Impressum is complete and the site may appear on Google.",
+  "launched": false,
+  "url": "https://zeitmit.pages.dev",
+  "api": "https://zeitmit-api.zeitmit.workers.dev",
+  "company": {
+    "name": "",
+    "legalForm": "",
+    "street": "",
+    "postcode": "",
+    "city": "Berlin",
+    "country": "Deutschland",
+    "representedBy": "",
+    "email": "",
+    "phone": "",
+    "registerCourt": "",
+    "registerNumber": "",
+    "vatId": "",
+    "contentResponsible": ""
+  },
+  "emails": {
+    "customers": "",
+    "companions": "",
+    "safety": "",
+    "press": "",
+    "partners": "",
+    "jobs": ""
+  },
+  "replyDays": "",
+  "social": {
+    "instagram": "",
+    "tiktok": "",
+    "linkedin": ""
+  },
+  "apps": {
+    "googlePlay": "",
+    "appStore": ""
+  },
+  "aboutStory": {
+    "de": "",
+    "en": ""
+  },
+  "howWeWork": {
+    "de": "",
+    "en": ""
+  },
+  "jobs": [],
+  "team": []
+}

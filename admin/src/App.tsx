@@ -3,13 +3,16 @@ import { api, eur, photoSrc, session, when } from './api';
 import { CallLog } from './CallLog';
 import { LiveNow } from './Live';
 import { ProfileChanges } from './ProfileChanges';
+import { Website } from './Website';
 import type { Ctx } from './shared';
 
-type Page = 'overview' | 'live' | 'ids' | 'companions' | 'changes' | 'bookings' | 'payouts' | 'safety' | 'feedback' | 'reviews' | 'users' | 'call';
+type Page = 'overview' | 'live' | 'ids' | 'companions' | 'changes' | 'bookings' | 'payouts' | 'safety' | 'feedback' | 'reviews' | 'users' | 'website' | 'call';
 type Stats = {
   users: number; companions: number; pendingCompanions: number; bookings: number; heldCents: number; openReports: number; sos: number; pendingIds: number; pendingPayouts: number; openFeedback: number;
   /** Companions with profile changes waiting for review; requests ringing plus video dates on now. */
   pendingChanges: number; live: number;
+  /** Contact messages from the website nobody has marked done. */
+  siteNew: number;
 };
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -45,6 +48,7 @@ export function App() {
     ['feedback', 'Safety feedback', stats?.openFeedback],
     ['reviews', 'Reviews'],
     ['users', 'Users'],
+    ['website', 'Website', stats?.siteNew],
   ];
   const ctx = { say, refresh: loadStats };
   const openCall = (id: string) => { setCall({ id, from: page === 'call' ? call?.from ?? 'bookings' : page }); setPage('call'); window.scrollTo(0, 0); };
@@ -79,6 +83,7 @@ export function App() {
         {page === 'feedback' && <Feedback {...ctx} />}
         {page === 'reviews' && <Reviews {...ctx} />}
         {page === 'users' && <Users {...ctx} />}
+        {page === 'website' && <Website {...ctx} />}
       </main>
       {toast ? <div className="toast" role="status">{toast}</div> : null}
     </div>
@@ -135,6 +140,7 @@ function Overview({ stats, go }: { stats: Stats | null; go: (p: Page) => void })
     ['Open reports', stats.openReports, 'safety'],
     ['SOS / missed check-ins', stats.sos, 'safety'],
     ['Safety concerns after meet-ups', stats.openFeedback, 'feedback'],
+    ['New website messages', stats.siteNew, 'website'],
     ['Money held now', eur(stats.heldCents), 'bookings'],
     ['Bookings', stats.bookings, 'bookings'],
     ['Live companions', stats.companions, 'companions'],

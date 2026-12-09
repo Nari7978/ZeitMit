@@ -17,6 +17,7 @@ import { photos } from './routes/photos';
 import { payouts } from './routes/payouts';
 import { live } from './routes/live';
 import { stripeOn } from './lib/stripe';
+import { cleanSiteMessages, site, siteAdmin } from './routes/site';
 
 export { ChatRoom } from './chat';
 export { CallRoom } from './calls';
@@ -30,6 +31,8 @@ app.get('/', (c) => c.json({ name: 'zeitmit-api', ok: true, devLoginCodes: c.env
 app.route('/auth', auth);
 app.route('/companions', companions);
 app.route('/photos', photos);
+// The website's contact form and waitlist (no login)
+app.route('/site', site);
 
 /** Stripe Checkout lands here, then hands control back to the app via its URL scheme. */
 app.get('/payments/return', (c) => {
@@ -87,6 +90,7 @@ app.use('/gifts', requireAuth);
 app.route('/gifts', gifts);
 
 app.use('/admin/*', requireAuth, requireAdmin);
+app.route('/admin/site', siteAdmin);
 app.route('/admin', admin);
 
 app.onError((err, c) => {
@@ -100,7 +104,9 @@ app.notFound((c) => c.json({ error: 'Not found.' }, 404));
 
 export default {
   fetch: app.fetch,
-  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+  async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(Promise.all([expirePending(env), expireUnpaid(env), expireReschedules(env), askFeedback(env), escalateMissedCheckins(env), endOldCheckins(env), endVideoDates(env)]));
+    // Once an hour (the cron runs every 2 minutes): website messages past their time
+    if (new Date(event.scheduledTime).getUTCMinutes() < 2) ctx.waitUntil(cleanSiteMessages(env));
   },
 } satisfies ExportedHandler<Env>;
