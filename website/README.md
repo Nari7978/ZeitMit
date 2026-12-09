@@ -19,6 +19,12 @@ German at `/`, English at `/en/`. Plain HTML and CSS with a little JavaScript; n
 | Colours and styles | `src/design.css` (from the design), `src/site-extra.css` (additions) |
 | Images, icons, link-preview pictures (`og-de.png`, `og-en.png`, 1200×630) | `src/assets/` |
 
+### Pictures
+
+- **People and scenes** (the faces, Lena at the café, Berlin, the café table, the team) are illustrations in `src/assets/people/` and `src/assets/scenes/`, drawn by `tools/people.cjs` and `tools/scenes.cjs` (`node tools/people.cjs src/assets/people` redraws them after a change).
+- **"How it works" phones** show screens of the app: `src/assets/app/de/` and `src/assets/app/en/` (460×869 JPEGs).
+- To use real photos instead, put them in `src/assets/` and change the `src` of that picture in `src/pages/*.html`. Use only photos you have the rights to, and for photos of people, their written consent.
+
 Empty fields in `site.json` stay hidden on the site (for example the team section or social links), except in the Impressum, where they show as `[placeholders]` until filled in.
 
 Jobs look like this:
