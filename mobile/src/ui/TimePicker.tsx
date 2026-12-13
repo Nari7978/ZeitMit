@@ -10,7 +10,7 @@ import { t } from '../i18n';
 import { Icon } from './Icon';
 import { Row, Txt } from './primitives';
 
-/** The days ahead as tiles; a green dot where a booking of this length can start. */
+/** The days ahead as tiles; a dot where a booking of this length can start, the date crossed out where none can. */
 export function DayStrip({ days, selected, onPick }: { days: Day[]; selected: string | null; onPick: (date: string) => void }) {
   return (
     <Row style={{ gap: 6 }}>
@@ -25,7 +25,7 @@ export function DayStrip({ days, selected, onPick }: { days: Day[]; selected: st
             style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: 4, paddingTop: 10, paddingBottom: 8, borderRadius: 14, borderWidth: 1, borderColor: colors.ink, backgroundColor: on ? colors.ink : open ? colors.white : 'transparent' }}
           >
             <Txt size={11} weight={500} color={on ? colors.white : open ? colors.ink : colors.gray400} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{x.label}</Txt>
-            <Txt size={18} weight={700} color={on ? colors.white : open ? colors.ink : colors.gray400}>{x.n}</Txt>
+            <Txt size={18} weight={700} color={on ? colors.white : open ? colors.ink : colors.gray400} style={open ? undefined : { textDecorationLine: 'line-through' }}>{x.n}</Txt>
             <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: open ? (on ? colors.sun : colors.green) : 'transparent' }} />
           </Pressable>
         );

@@ -40,7 +40,7 @@ const DE: Record<string, string> = {
   'Skip': 'Überspringen', 'Next': 'Weiter', 'Get started': 'Los geht’s',
   'Real people in Berlin for coffee, city walks, culture, dinner and plus-ones. Always in public, always paid through ZeitMit.': 'Echte Menschen in Berlin für Kaffee, Spaziergänge, Kultur, Essen und als Begleitung. Immer an öffentlichen Orten, immer über ZeitMit bezahlt.',
   'Safe by design': 'Sicher von Anfang an', 'Built so every meet-up is easy to trust, on both sides.': 'So gebaut, dass beide Seiten jedem Treffen vertrauen können.',
-  'ID-checked companions': 'Ausweisgeprüfte Begleitpersonen', 'Every companion shows us their ID before their profile goes live.': 'Jede Begleitperson zeigt uns ihren Ausweis, bevor ihr Profil online geht.',
+  'Everyone is ID-checked': 'Alle sind ausweisgeprüft', 'Companions show us their ID before their profile goes live. You do too, once, before your first booking.': 'Begleitpersonen zeigen uns ihren Ausweis, bevor ihr Profil online geht. Du auch, einmal vor deiner ersten Buchung.',
   'Cafés, parks, museums and venues. Never at someone’s home.': 'Cafés, Parks, Museen und Lokale. Nie bei jemandem zu Hause.',
   'Paid safely in the app': 'Sicher in der App bezahlt', 'ZeitMit holds the money until you meet and share your meet code.': 'ZeitMit hält das Geld, bis ihr euch trefft und du deinen Treffcode teilst.',
   'Check-ins and SOS': 'Check-ins und SOS', 'Someone you trust can follow your meet-up live.': 'Eine Vertrauensperson kann dein Treffen live verfolgen.',
@@ -102,7 +102,7 @@ const DE: Record<string, string> = {
   'Recommended': 'Empfohlen', 'Price: low to high': 'Preis: aufsteigend', 'Highest rated': 'Beste Bewertung', 'Available soonest': 'Am schnellsten verfügbar',
 
   // Discover
-  'Rent a date.': 'Miete ein Date.', 'Or a mate.': 'Oder einen Kumpel.', 'Find a date or a mate': 'Finde ein Date oder einen Kumpel',
+  'Rent a date.': 'Buch dir ein Date.', 'Or a mate.': 'Oder einen Kumpel.', 'Find a date or a mate': 'Finde ein Date oder einen Kumpel',
   'Good morning,': 'Guten Morgen,', 'Featured this week': 'Diese Woche im Fokus', 'Swipe mode': 'Swipe-Modus', 'Gift a date': 'Ein Date verschenken',
   'DATE EXPERIENCES': 'DATE-ERLEBNISSE', 'A date, a plus-one, or someone for the family lunch': 'Ein Date, eine Begleitung oder jemand fürs Familienessen',
   'Romantic-style company in public, always within the companion’s own boundaries.': 'Romantische Begleitung in der Öffentlichkeit, immer innerhalb der Grenzen der Begleitperson.',
@@ -137,7 +137,7 @@ const DE: Record<string, string> = {
   // Booking flow
   'Activity ': 'Aktivität', 'Date & time': 'Datum & Uhrzeit', 'Duration': 'Dauer', 'Meeting place': 'Treffpunkt', 'Note': 'Notiz', 'Review': 'Überprüfen',
   'What would you like to do?': 'Was möchtest du machen?', 'Pick a day and time': 'Wähle Tag und Uhrzeit', 'Times are in Berlin time.': 'Zeiten in Berliner Zeit.',
-  'Available times': 'Verfügbare Zeiten', 'Choose a day with a green dot to see times.': 'Wähle einen Tag mit grünem Punkt, um Zeiten zu sehen.',
+  'Available times': 'Verfügbare Zeiten', 'Pick a day to see its free times. Crossed-out days have no free time.': 'Wähle einen Tag, um seine freien Zeiten zu sehen. Durchgestrichene Tage haben keine freie Zeit.', 'Place & note': 'Treffpunkt & Notiz',
   'Loading availability…': 'Verfügbarkeit wird geladen …', 'How long?': 'Wie lange?', 'Where will you meet?': 'Wo trefft ihr euch?',
   'e.g. Café at Paul-Lincke-Ufer': 'z. B. Café am Lincke-Ufer',
   'Museum or gallery lobby': 'Museums- oder Galeriefoyer',
@@ -153,7 +153,7 @@ const DE: Record<string, string> = {
   'Payment not finished yet. Tap Pay to continue.': 'Zahlung noch nicht abgeschlossen. Tippe auf Bezahlen, um fortzufahren.',
 
   // Bookings
-  'Upcoming': 'Anstehend', 'Pending': 'Offen', 'Past': 'Vorbei', 'Completed': 'Abgeschlossen', 'Cancelled': 'Storniert', 'Confirmed': 'Bestätigt',
+  'Upcoming': 'Geplant', 'Requested': 'Angefragt', 'Pending': 'Offen', 'Past': 'Vorbei', 'Completed': 'Abgeschlossen', 'Cancelled': 'Storniert', 'Confirmed': 'Bestätigt',
   'Awaiting reply': 'Wartet auf Antwort', 'Reviewed': 'Bewertet', 'Check-in': 'Check-in', 'Meet code': 'Treffcode', 'Cancel request': 'Anfrage stornieren',
   'Book again': 'Erneut buchen', 'Leave a review': 'Bewertung schreiben', 'Discover companions': 'Begleitpersonen entdecken',
   'No upcoming plans': 'Keine anstehenden Pläne', 'Confirmed bookings appear here once a companion accepts.': 'Bestätigte Buchungen erscheinen hier, sobald eine Begleitperson annimmt.',
@@ -219,7 +219,8 @@ const DE: Record<string, string> = {
   'Start check-in': 'Check-in starten', 'In an emergency, always call 112.': 'Im Notfall immer 112 anrufen.', 'Add a trusted contact first.': 'Füge zuerst eine Vertrauensperson hinzu.',
   'Need help?': 'Brauchst du Hilfe?', 'Call 112': '112 anrufen', 'I’m fine, end check-in': 'Alles gut, Check-in beenden', 'I’m OK': 'Alles gut', 'SOS': 'SOS',
   'Check-in ended. Hope it was a good time!': 'Check-in beendet. Hoffentlich war es schön!',
-  'Your meet code': 'Dein Treffcode', 'ZeitMit holds the money': 'ZeitMit hält das Geld',
+  'Your meet code': 'Dein Treffcode', 'Your meet-up starts soon': 'Dein Treffen beginnt gleich',
+  'When you meet, ask for the 4-digit meet code and enter it to get paid.': 'Frag beim Treffen nach dem 4-stelligen Treffcode und gib ihn ein, damit du bezahlt wirst.', 'ZeitMit holds the money': 'ZeitMit hält das Geld',
   'Never share the code before meeting, by chat or by phone. ZeitMit staff will never ask for it.': 'Teile den Code nie vor dem Treffen, nicht im Chat und nicht am Telefon. ZeitMit fragt nie danach.',
   'Confirm & release payment': 'Bestätigen & Zahlung freigeben',
 
@@ -752,7 +753,7 @@ const DE: Record<string, string> = {
   'You already asked for this time. Wait for the answer, or cancel that request first.': 'Du hast diese Zeit schon angefragt. Warte auf die Antwort oder storniere die Anfrage zuerst.',
   'Too late to accept: a request has to be accepted at least 3 hours before its start, and within 24 hours. It has expired and the customer was refunded.': 'Zu spät zum Annehmen: Eine Anfrage muss spätestens 3 Stunden vor Beginn und innerhalb von 24 Stunden angenommen werden. Sie ist abgelaufen, die Kund*in bekommt das Geld zurück.',
   // Book now: in person or video date first
-  'Then you pick the day and start time.': 'Danach wählst du Tag und Startzeit.', 'Any start in 15-minute steps. Green is free.': 'Jede Startzeit in 15-Minuten-Schritten. Grün ist frei.',
+  'Then you pick the day and start time.': 'Danach wählst du Tag und Startzeit.', 'Pick a start time, then how long. Any start in 15-minute steps.': 'Wähle eine Startzeit, dann die Dauer. Jede Startzeit in 15-Minuten-Schritten.',
   // Short notice: how soon a companion can be booked, short-notice answers
   'How soon can people book you?': 'Wie kurzfristig kann man dich buchen?', 'At least this long before the start:': 'Mindestens so lange vor Beginn:',
   'Requests less than 3 hours away need your answer within 10 minutes (video) or 30 minutes (in person), and your phone rings for them. Requests further ahead: within 24 hours, at least 3 hours before the start.': 'Anfragen, die in weniger als 3 Stunden beginnen, beantwortest du innerhalb von 10 Minuten (Video) oder 30 Minuten (vor Ort), und dein Handy klingelt dafür. Anfragen mit mehr Vorlauf: innerhalb von 24 Stunden, spätestens 3 Stunden vor Beginn.',
@@ -1207,7 +1208,13 @@ const PATTERNS: [RegExp, string][] = [
   // Short notice
   [/^Answer within (\d+) min: new request$/, 'Antworte innerhalb von $1 Min.: neue Anfrage'],
   [/^Answer within (\d+) min \(by (.+)\)$/, 'Antworte innerhalb von $1 Min. (bis {$2})'],
-  [/^Any start in 15-minute steps, at least (.+) from now\. Green is free\.$/, 'Jede Startzeit in 15-Minuten-Schritten, mindestens {$1} ab jetzt. Grün ist frei.'],
+  [/^Pick a start time, then how long\. Any start in 15-minute steps, at least (.+) from now\.$/, 'Wähle eine Startzeit, dann die Dauer. Jede Startzeit in 15-Minuten-Schritten, mindestens {$1} ab jetzt.'],
+  // The meet code on the booking at meet-up time, and the reminders shortly before
+  [/^Show it to (.+) when you meet\.$/, 'Zeig ihn $1, wenn ihr euch trefft.'],
+  [/^Your meet code: (.+)\. Show it to (.+) when you meet\.$/, 'Dein Treffcode: $1. Zeig ihn $2, wenn ihr euch trefft.'],
+  [/^Your meet-up with (.+) starts soon$/, 'Dein Treffen mit $1 beginnt gleich'],
+  [/^When you meet, show (.+) your 4-digit meet code\. You’ll find it on the booking\.$/, 'Zeig $1 beim Treffen deinen 4-stelligen Treffcode. Du findest ihn bei der Buchung.'],
+  [/^When you meet, ask (.+) for their 4-digit meet code and enter it to get paid\.$/, 'Frag $1 beim Treffen nach dem 4-stelligen Treffcode und gib ihn ein, damit du bezahlt wirst.'],
   [/^Pick a time at least (.+) from now\.$/, 'Wähle eine Startzeit mindestens {$1} ab jetzt.'],
   [/^(\d+) minutes$/, '$1 Minuten'],
   [/^(.+) on (.+) starts too soon for (.+) to answer, so (€[\d.]+) is refunded in full\. Pick a later time\.$/, '{$1} am {$2} beginnt zu bald, als dass $3 noch antworten könnte, daher werden $4 voll erstattet. Wähle eine spätere Zeit.'],
@@ -1260,6 +1267,13 @@ const PATTERNS: [RegExp, string][] = [
 /** Translates one string (whitespace around it is kept). */
 export function t(s: string): string {
   if (current === 'en' || !s) return s;
+  return deMoney(tDe(s));
+}
+
+/** German writes amounts with a comma and the € after them: "€30.80" → "30,80 €", "€28/h" → "28 €/h". */
+const deMoney = (s: string) => s.replace(/€(\d+)(?:\.(\d{1,2}))?/g, (_, a: string, b?: string) => `${a}${b ? ',' + b.padEnd(2, '0') : ''}\u00a0€`);
+
+function tDe(s: string): string {
   // Separators around an interpolated piece (" · Verified booking") stay as they are.
   const m0 = s.match(/^([\s·,]*)(.*?)([\s·,]*)$/s)!;
   const [, lead, core, trail] = m0;

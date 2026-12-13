@@ -76,7 +76,8 @@ sql(`UPDATE bookings SET starts_at = starts_at - 30 * 86400 WHERE companion_id =
 sql(`UPDATE companions SET free_now_until = NULL, free_now_seen = NULL, free_now_bg = 0, free_now_misses = 0, free_now_paused = NULL WHERE user_id = '${YID}'`);
 
 // 1) The app says whether it rings by itself, with its push token
-let r = await call('PATCH', '/me', Y.token, { pushToken: TOKEN, pushCalls: true, prefs: { pushBookings: false } });
+// English for the exact texts below (pushes go out in the language of the person's app)
+let r = await call('PATCH', '/me', Y.token, { pushToken: TOKEN, pushCalls: true, prefs: { pushBookings: false }, language: 'en' });
 ok(r.status === 200 && user(YID).push_calls === 1, 'an Android 1.3.8 phone: rings incoming video dates by itself');
 await call('PATCH', '/me', Y.token, { pushToken: TOKEN });
 ok(user(YID).push_calls === 0, 'the same token from an app that can’t (no pushCalls): not any more');
@@ -150,7 +151,7 @@ ok(offs(v5).length === 0, 'without pushCalls: no silent push');
 await call('DELETE', '/companion/free-now', Y.token);
 r = await call('POST', '/companion/free-now/seen', Y.token, { bg: true });
 ok(r.status === 200 && r.data.until === null, 'Free now off: a check-in from the background hears it’s off (until null)');
-await call('PATCH', '/me', Y.token, { pushToken: null, prefs: { pushBookings: true } });
+await call('PATCH', '/me', Y.token, { pushToken: null, prefs: { pushBookings: true }, language: 'auto' });
 
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll call screen checks passed');
 process.exit(failures ? 1 : 0);

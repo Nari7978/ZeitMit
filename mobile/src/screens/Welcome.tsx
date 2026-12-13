@@ -16,7 +16,7 @@ import { HERO_WORDS, Logo, STICKERS } from './Discover';
 const PAGES = 3;
 
 const SAFE: [string, string, string][] = [
-  ['badge-check', 'ID-checked companions', 'Every companion shows us their ID before their profile goes live.'],
+  ['badge-check', 'Everyone is ID-checked', 'Companions show us their ID before their profile goes live. You do too, once, before your first booking.'],
   ['map-pin', 'Public places only', 'Cafés, parks, museums and venues. Never at someone’s home.'],
   ['lock', 'Paid safely in the app', 'ZeitMit holds the money until you meet and share your meet code.'],
   ['shield-check', 'Check-ins and SOS', 'Someone you trust can follow your meet-up live.'],

@@ -8,7 +8,9 @@
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "isolatedModules": true
+    "isolatedModules": true,
+    // The app's translations (shared for push texts) read the phone's language; the API has a stand-in.
+    "paths": { "expo-localization": ["./src/shims/expo-localization.ts"] }
   },
   "include": ["src"]
 }

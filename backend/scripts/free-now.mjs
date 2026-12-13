@@ -68,7 +68,8 @@ const open = (await call('GET', '/companion/bookings', Y.token)).data;
 for (const x of [...open.requests, ...open.upcoming]) await call('POST', `/companion/bookings/${x.id}/cancel`, Y.token, { reason: 'Something else' });
 sql(`UPDATE bookings SET starts_at = starts_at - 30 * 86400 WHERE companion_id = '${YID}' AND status IN ('completed', 'confirmed') AND starts_at > unixepoch() - 9 * 3600`);
 sql(`UPDATE companions SET free_now_until = NULL, free_now_seen = NULL, free_now_misses = 0, free_now_paused = NULL WHERE user_id IN ('${YID}', '${NID}')`);
-await call('PATCH', '/me', Y.token, { pushToken: TOKEN, prefs: { pushBookings: false } });
+// English for the exact texts below (pushes go out in the language of the person's app)
+await call('PATCH', '/me', Y.token, { pushToken: TOKEN, prefs: { pushBookings: false }, language: 'en' });
 
 // 1) Off by default; only with video dates; 1, 2 or 3 hours
 let prof = (await call('GET', '/companion', Y.token)).data;
@@ -201,7 +202,7 @@ ok(r.status === 200 && r.data.until === null && (await listed())?.freeNow === nu
 
 // Back to how it was
 sql(`DELETE FROM hours_days WHERE companion_id = '${YID}'`);
-await call('PATCH', '/me', Y.token, { pushToken: null, prefs: { pushBookings: true } });
+await call('PATCH', '/me', Y.token, { pushToken: null, prefs: { pushBookings: true }, language: 'auto' });
 pushMock.close();
 console.log(failures ? `\n${failures} checks failed` : '\nAll free-now checks passed');
 process.exit(failures ? 1 : 0);

@@ -78,7 +78,8 @@ sql(`UPDATE bookings SET starts_at = starts_at - 30 * 86400 WHERE companion_id =
 sql(`DELETE FROM hours_days WHERE companion_id = '${YID}'; DELETE FROM hours_blocks WHERE companion_id = '${YID}'`);
 for (let i = 0; i <= 2; i++) await call('PUT', `/companion/hours/days/${berlin(i)}`, Y.token, { ranges: [{ from: '00:00', to: '24:00' }] });
 await call('PATCH', '/companion', Y.token, { notice: { video: 20, meet: 90 } });
-await call('PATCH', '/me', Y.token, { pushToken: TOKEN, prefs: { pushBookings: false } });
+// English for the exact texts below (pushes go out in the language of the person's app)
+await call('PATCH', '/me', Y.token, { pushToken: TOKEN, prefs: { pushBookings: false }, language: 'en' });
 
 // 1) How soon: video from 20 minutes ahead, in person from 1½ hours (Yuki's notice is the default)
 let prof = (await call('GET', '/companion', Y.token)).data;
@@ -218,7 +219,7 @@ await call('POST', `/bookings/${mv2}/cancel`, A, { reason: 'Plans changed' });
 
 // Back to how it was
 await call('PATCH', '/companion', Y.token, { notice: { video: 20, meet: 90 } });
-await call('PATCH', '/me', Y.token, { pushToken: null, prefs: { pushBookings: true } });
+await call('PATCH', '/me', Y.token, { pushToken: null, prefs: { pushBookings: true }, language: 'auto' });
 sql(`DELETE FROM hours_days WHERE companion_id = '${YID}'`);
 pushMock.close();
 console.log(failures ? `\n${failures} checks failed` : '\nAll short-notice checks passed');

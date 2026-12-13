@@ -3,7 +3,8 @@ name: Deploy backend
 on:
   push:
     branches: [claude/awesome-knuth-6avmg9, main]
-    paths: ['backend/**', '.github/workflows/backend.yml']
+    # mobile/src/i18n.ts: the app's translations, which the API also uses for push texts
+    paths: ['backend/**', 'mobile/src/i18n.ts', '.github/workflows/backend.yml']
   workflow_dispatch:
 
 concurrency:

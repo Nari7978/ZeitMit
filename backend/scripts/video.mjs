@@ -124,7 +124,8 @@ await call('POST', `/bookings/${cof}/cancel`, C.token);
 
 // 2b) Ringing the other person: each time someone is in the call alone (not again for a quick reconnect), and when
 // they ping; live in the open app, by push whatever the push settings say, one notification per call
-await call('PATCH', '/me', Y.token, { pushToken: 'ExponentPushToken[video-test]', prefs: { pushBookings: false } });
+// English for the exact texts below (pushes go out in the language of the person's app)
+await call('PATCH', '/me', Y.token, { pushToken: 'ExponentPushToken[video-test]', prefs: { pushBookings: false }, language: 'en' });
 const rid = await book();
 startedAgo(rid, 60);
 const yl = await socket('/live', Y.token);
@@ -158,8 +159,11 @@ const c2 = await join(rid, C.token); // a reconnect: replaces the first connecti
 ok(await until(() => c2.has('hello')) && c2.got.find((m) => m.type === 'hello').pingsLeft === 9, 'Cora reconnects');
 await sleep(1000);
 ok(rings().length === 2, 'a reconnect a moment later doesn’t ring again');
+await call('PATCH', '/me', Y.token, { language: 'de' }); // Yuki's app in German from here
 for (let i = 0; i < 9; i++) { await sleep(2050); r = await call('POST', `/calls/${rid}/ping`, C.token); }
 ok(r.status === 200 && r.data.pingsLeft === 0, `ten pings in all (${r.status}, ${r.data?.pingsLeft} left)`);
+ok(await until(() => ringPushes().some((p) => p.title === 'Cora klingelt dich an' && p.body === 'Wartet in eurem Video-Date. Tippe, um beizutreten.')),
+  'with Yuki’s app in German, the ring push is in German too');
 await sleep(2050);
 r = await call('POST', `/calls/${rid}/ping`, C.token);
 ok(r.status === 429 && r.data?.error === 'You’ve pinged Yuki 10 times. They know you’re waiting.', 'then no more for this video date');
@@ -178,7 +182,7 @@ await until(() => y4.has('hello'));
 await sleep(800);
 ok(rings().length === ringsBefore && !c3.got.some((m) => m.type === 'ring'), 'joining while the other is there rings nobody');
 for (const w of [c3, y3, y4, yl]) w.ws.close();
-await call('PATCH', '/me', Y.token, { pushToken: null, prefs: { pushBookings: true } });
+await call('PATCH', '/me', Y.token, { pushToken: null, prefs: { pushBookings: true }, language: 'auto' });
 await call('POST', `/companion/bookings/${rid}/cancel`, Y.token, { reason: 'Something else' });
 
 // 3) The call room

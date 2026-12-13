@@ -191,13 +191,16 @@ function StatTile({ n, label, onPress }: { n: number; label: string; onPress: ()
 }
 
 function Money({ icon, label, value, sub, bg }: { icon: string; label: string; value: string; sub: string; bg: string }) {
+  // The amount stays on one line: it shrinks to the tile (two side by side on a small phone, "€665.59" or "665,59 €").
+  const [w, setW] = useState(0);
+  const size = w ? Math.max(15, Math.min(26, Math.floor((w - 28) / (t(value).length * 0.64)))) : 22;
   return (
-    <View style={{ flex: 1, padding: 12, borderRadius: 14, borderWidth: 2, borderColor: colors.ink, backgroundColor: bg }}>
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flex: 1, padding: 12, borderRadius: 14, borderWidth: 2, borderColor: colors.ink, backgroundColor: bg }}>
       <Row style={{ gap: 5 }}>
         <Icon name={icon} size={13} />
         <Txt size={12} weight={700}>{label}</Txt>
       </Row>
-      <H size={26} ls={-0.03} style={{ marginTop: 2 }}>{value}</H>
+      <H size={size} ls={-0.03} numberOfLines={1} style={{ marginTop: 2 }}>{value}</H>
       <Txt size={11} color={colors.gray800}>{sub}</Txt>
     </View>
   );

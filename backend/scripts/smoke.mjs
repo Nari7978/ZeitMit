@@ -58,9 +58,12 @@ const wrong = await call('POST', '/auth/verify', null, { email: 'nobody@example.
 ok(wrong.status === 400, 'rejects unknown/expired code');
 
 const noAge = await call('GET', '/companions/demo_kai');
-// The first open time with room for the 2-hour bookings below.
+// The first open time with room for the 2-hour bookings below, at least 3 hours away: the meet code only works from
+// 2 hours before, and entering it would complete the booking before the chat checks below (which need it open).
 const open2 = noAge.data.slots.flatMap((d) => d.times.filter((t, i) => d.fit[i] >= 2).map((t) => ({ date: d.date, times: [t] })));
-const day = open2[0];
+const berlin = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const inThreeHours = berlin.format(new Date(Date.now() + 3 * 3600 * 1000));
+const day = open2.find((x) => `${x.date} ${x.times[0]}` > inThreeHours) ?? open2[0];
 ok(!!day, `companion profile has open slots (${day?.date} ${day?.times[0]})`);
 
 let r = await call('POST', '/bookings', T, { companionId: 'demo_kai', act: 'date', date: day.date, time: day.times[0], dur: 2, place: 'Museum lobby' });

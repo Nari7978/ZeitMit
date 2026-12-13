@@ -6,7 +6,7 @@ import { requireAdmin, requireAuth } from './lib/auth';
 import { auth } from './routes/auth';
 import { me } from './routes/me';
 import { companions } from './routes/companions';
-import { askFeedback, bookings, companionBookings, endVideoDates, expirePending, expireReschedules, expireUnpaid } from './routes/bookings';
+import { askFeedback, bookings, companionBookings, endVideoDates, expirePending, expireReschedules, expireUnpaid, remindMeetups } from './routes/bookings';
 import { companionProfile } from './routes/companionProfile';
 import { endOldCheckins, escalateMissedCheckins, gifts, liveCheckin, safety } from './routes/safety';
 import { livePage, notFoundPage, pickLang } from './livePage';
@@ -105,7 +105,7 @@ app.notFound((c) => c.json({ error: 'Not found.' }, 404));
 export default {
   fetch: app.fetch,
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(Promise.all([expirePending(env), expireUnpaid(env), expireReschedules(env), askFeedback(env), escalateMissedCheckins(env), endOldCheckins(env), endVideoDates(env)]));
+    ctx.waitUntil(Promise.all([expirePending(env), expireUnpaid(env), expireReschedules(env), askFeedback(env), escalateMissedCheckins(env), endOldCheckins(env), endVideoDates(env), remindMeetups(env)]));
     // Once an hour (the cron runs every 2 minutes): website messages past their time
     if (new Date(event.scheduledTime).getUTCMinutes() < 2) ctx.waitUntil(cleanSiteMessages(env));
   },

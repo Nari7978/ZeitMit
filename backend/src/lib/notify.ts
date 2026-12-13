@@ -1,6 +1,21 @@
 import type { Env } from '../types';
 import { broadcast, userChanged } from './live';
 import { newId, now } from './util';
+import { getLang, setLang, t } from '../../../mobile/src/i18n';
+
+/** The language someone's app shows: their setting, or the phone's language the app last reported. */
+const langOf = (u: { language?: string | null; ui_lang?: string | null }) =>
+  u.language === 'de' || u.language === 'en' ? u.language : u.ui_lang === 'de' ? 'de' : 'en';
+/**
+ * A push shows on the phone exactly as sent, so it goes out in the person's language, with the app's own
+ * translations (the notification list in the app translates the same English texts itself).
+ */
+function inLang(lang: 'de' | 'en', s: string) {
+  if (lang !== 'de' || !s) return s;
+  const was = getLang();
+  setLang('de');
+  try { return t(s); } finally { setLang(was); }
+}
 
 /**
  * `urgent`: needs an answer within minutes (a short-notice request): a high-priority push with sound that goes out
@@ -19,7 +34,8 @@ export async function notify(env: Env, userId: string, n: Note, ctx?: { waitUnti
     .run();
   const live = userChanged(env, userId, n.go ?? '', ctx);
   if (!ctx) await live;
-  const row = await env.DB.prepare('SELECT push_token, prefs FROM users WHERE id = ?').bind(userId).first<{ push_token: string | null; prefs: string }>();
+  const row = await env.DB.prepare('SELECT push_token, prefs, language, ui_lang FROM users WHERE id = ?').bind(userId)
+    .first<{ push_token: string | null; prefs: string; language: string | null; ui_lang: string | null }>();
   if (!row?.push_token) return;
   // Safety alerts always go out; messages and booking updates follow the user's settings.
   const prefs = (() => { try { return JSON.parse(row.prefs || '{}'); } catch { return {}; } })() as { pushMessages?: boolean; pushBookings?: boolean };
@@ -30,7 +46,7 @@ export async function notify(env: Env, userId: string, n: Note, ctx?: { waitUnti
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
-      to: row.push_token, title: n.title, body: n.body, data: { ...n.data, go: n.go ?? '' }, sound: 'default',
+      to: row.push_token, title: inLang(langOf(row), n.title), body: inLang(langOf(row), n.body), data: { ...n.data, go: n.go ?? '' }, sound: 'default',
       ...(n.urgent ? { priority: 'high', ttl: Math.max(30, n.urgent.until - now()) } : {}),
     }),
   }).catch(() => undefined);
@@ -76,13 +92,14 @@ export async function ring(env: Env, userId: string, r: Ring) {
   // event and the push carry the same `at`, so a ring answered or dismissed on one doesn't show again from the other.
   const event = { bookingId: r.bookingId, who: r.who, why: r.why, at, endsAt: r.endsAt };
   await Promise.all([userChanged(env, userId, go), broadcast(env, `user:${userId}`, { type: 'ring', ...event })]);
-  const row = await env.DB.prepare('SELECT push_token FROM users WHERE id = ?').bind(userId).first<{ push_token: string | null }>();
+  const row = await env.DB.prepare('SELECT push_token, language, ui_lang FROM users WHERE id = ?').bind(userId)
+    .first<{ push_token: string | null; language: string | null; ui_lang: string | null }>();
   if (!row?.push_token) return;
   await fetch(env.EXPO_PUSH_URL ?? 'https://exp.host/--/api/v2/push/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
-      to: row.push_token, title, body, data: { go, kind: 'ring', ...event },
+      to: row.push_token, title: inLang(langOf(row), title), body: inLang(langOf(row), body), data: { go, kind: 'ring', ...event },
       // No channelId: the default channel, which every app version creates (a push for a channel the installed app
       // never made wouldn't show at all).
       sound: 'default', priority: 'high',

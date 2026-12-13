@@ -1221,6 +1221,36 @@ export async function askFeedback(env: Env) {
   }
 }
 
+/**
+ * Cron: about 15 minutes before an in-person meet-up, the customer is reminded to show their meet code and the
+ * companion to ask for it: the payment is released with it, and a forgotten code leaves the companion unpaid.
+ * Once per booking (also for one booked at short notice, which may start sooner).
+ */
+export async function remindMeetups(env: Env) {
+  const r = await env.DB.prepare(
+    `SELECT b.id, b.customer_id, b.companion_id, c.display_name AS companion_name, u.name AS customer_name FROM bookings b
+     JOIN companions c ON c.user_id = b.companion_id JOIN users u ON u.id = b.customer_id
+     WHERE b.status = 'confirmed' AND b.reminded_at IS NULL AND b.starts_at <= ?1 + 900 AND b.starts_at > ?1 - 600
+       AND b.activity != '${VIDEO_ACT}' AND b.pay_status = 'held'
+     LIMIT 100`,
+  ).bind(now()).all<{ id: string; customer_id: string; companion_id: string; companion_name: string; customer_name: string | null }>();
+  for (const b of r.results) {
+    const res = await env.DB.prepare('UPDATE bookings SET reminded_at = ? WHERE id = ? AND reminded_at IS NULL').bind(now(), b.id).run();
+    if (!res.meta.changes) continue;
+    const customer = (b.customer_name || '').trim().split(/\s+/)[0];
+    await notify(env, b.customer_id, {
+      icon: 'key-round', tone: 'violet', title: `Your meet-up with ${b.companion_name} starts soon`,
+      body: `When you meet, show ${b.companion_name} your 4-digit meet code. You’ll find it on the booking.`, go: 'tab:upcoming',
+    });
+    await notify(env, b.companion_id, {
+      icon: 'key-round', tone: 'violet', title: customer ? `Your meet-up with ${customer} starts soon` : 'Your meet-up starts soon',
+      body: customer ? `When you meet, ask ${customer} for their 4-digit meet code and enter it to get paid.` : 'When you meet, ask for the 4-digit meet code and enter it to get paid.',
+      go: 'comp:overview',
+    });
+  }
+  return r.results.length;
+}
+
 /** Cron: a suggested time that can't be agreed any more (less than 3 hours away) is cleared. */
 export async function expireReschedules(env: Env) {
   const r = await env.DB.prepare('SELECT id, companion_id FROM bookings WHERE resched_at IS NOT NULL AND resched_at - ?2 < ?1 LIMIT 200')

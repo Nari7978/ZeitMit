@@ -75,7 +75,7 @@ export default function BookingFlow() {
     } else {
       showToast(`From ${at}, ${c.name} is now only free for ${lengthLabel(room)}. Pick a shorter time.`);
       upd({ minutes: null });
-      if (step > 3) setStep(3);
+      if (step > 2) setStep(2);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lost]);
@@ -122,10 +122,12 @@ export default function BookingFlow() {
   const okLength = !!b.minutes && b.minutes >= minLen && b.minutes <= room;
   const valid = quick
     ? !!b.act && fits && okLength && (!isDateAct || b.agree)
-    : [!!b.act, fits, okLength, true, true, !isDateAct || b.agree][step - 1];
-  // A video date happens in the app, so it skips the meeting place.
+    : [!!b.act, fits && okLength, true, true, true, !isDateAct || b.agree][step - 1];
+  // Four steps: the activity, the day with start and length, the place and a note (both optional; a video date
+  // happens in the app, so it's just the note), and the review. Steps 3 and 5 were once pages of their own.
   const video = !!b.act && isVideo(b.act);
-  const order = (video ? [1, 2, 3, 5, 6] : [1, 2, 3, 4, 5, 6]).filter((n) => n !== 1 || !oneAct);
+  const order = [1, 2, 4, 6].filter((n) => n !== 1 || !oneAct);
+  const stepLabel = step === 4 ? (video ? BSTEPS[4] : 'Place & note') : BSTEPS[step - 1];
   const at = order.indexOf(step);
   const deadline = b.start !== null ? deadlineFor(b.start, kind) : null;
   const zone = otherZone(a);
@@ -213,7 +215,7 @@ export default function BookingFlow() {
           <View style={{ width: 36, height: 36, borderRadius: 12, overflow: 'hidden' }}><Photo hue={c.hue} url={c.photoUrl} /></View>
           <View style={{ minWidth: 0, flex: 1 }}>
             <Txt size={16} weight={700}>Book {c.name}</Txt>
-            <Txt size={12} color={colors.gray600} numberOfLines={1}>{quick ? (kind === 'video' ? 'Video date' : 'Next free time') : `Step ${at + 1} of ${order.length} · ${BSTEPS[step - 1]}`}</Txt>
+            <Txt size={12} color={colors.gray600} numberOfLines={1}>{quick ? (kind === 'video' ? 'Video date' : 'Next free time') : `Step ${at + 1} of ${order.length} · ${stepLabel}`}</Txt>
           </View>
         </Row>
         <CircleButton icon="x" label="Close" iconSize={19} onPress={close} />
@@ -309,7 +311,7 @@ export default function BookingFlow() {
 
         {!quick && step === 2 && (
           <>
-            <StepTitle title="Pick a day and start time" sub={free?.lead ? `Any start in 15-minute steps, at least ${noticeLabel(free.lead)} from now. Green is free.` : 'Any start in 15-minute steps. Green is free.'} />
+            <StepTitle title="Pick a day and start time" sub={free?.lead ? `Pick a start time, then how long. Any start in 15-minute steps, at least ${noticeLabel(free.lead)} from now.` : 'Pick a start time, then how long. Any start in 15-minute steps.'} />
             {!a ? (
               <Txt size={14} color={colors.gray600}>Loading availability…</Txt>
             ) : (
@@ -319,17 +321,28 @@ export default function BookingFlow() {
                 {day && day.starts.length ? (
                   <View style={{ marginTop: 20, gap: 18 }}>
                     <DayBar day={day} pick={b.start !== null && b.minutes && b.minutes <= room ? [b.start, b.start + b.minutes * 60] : null} />
-                    <StartPicker day={day} value={b.start !== null && day.starts.includes(b.start) ? b.start : null} onPick={(u) => upd({ start: u, minutes: b.minutes && b.minutes > Math.min(maxLen, freeFrom(free!.open, u)) ? null : b.minutes })} />
+                    <StartPicker day={day} value={b.start !== null && day.starts.includes(b.start) ? b.start : null} onPick={(u) => {
+                      const r = Math.min(maxLen, freeFrom(free!.open, u));
+                      upd({ start: u, minutes: b.minutes && b.minutes <= r ? b.minutes : r >= minLen ? minLen : null });
+                    }} />
                     {b.start !== null && fits ? (
                       <Row style={{ gap: 8, padding: 14, borderRadius: 16, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
                         <Icon name="clock" size={17} />
                         <Txt size={14} weight={600} style={{ flex: 1 }}>{`From ${timeOf(b.start, day.dst)}, ${c.name} is free for up to ${lengthLabel(room)}.`}</Txt>
                       </Row>
                     ) : null}
+                    {b.start !== null && fits ? (
+                      <View>
+                        <Txt size={16} weight={700}>How long?</Txt>
+                        <Txt size={13} color={colors.gray600} style={{ marginTop: 2, marginBottom: 12 }}>{`${eur(c.rate)} per hour, charged by the minute. ${kind === 'video' ? '30 minutes' : '1 hour'} to 8 hours, in 15-minute steps.`}</Txt>
+                        <LengthPicker video={kind === 'video'} minutes={b.minutes} min={minLen} max={room} rate={c.rate} onChange={(m) => upd({ minutes: m })} />
+                        {b.minutes ? <EndsAt start={b.start} minutes={b.minutes} dst={day.dst} /> : null}
+                      </View>
+                    ) : null}
                   </View>
                 ) : (
                   <View style={{ marginTop: 24, padding: 18, borderRadius: 16, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.ink }}>
-                    <Txt size={14} color={colors.gray600} align="center">{days.some((d) => d.starts.length) ? 'Choose a day with a green dot to see times.' : `${c.name} has nothing free in the next 7 days.`}</Txt>
+                    <Txt size={14} color={colors.gray600} align="center">{days.some((d) => d.starts.length) ? 'Pick a day to see its free times. Crossed-out days have no free time.' : `${c.name} has nothing free in the next 7 days.`}</Txt>
                   </View>
                 )}
               </>
@@ -337,47 +350,35 @@ export default function BookingFlow() {
           </>
         )}
 
-        {!quick && step === 3 && (
-          <>
-            <StepTitle title="How long?" sub={`${eur(c.rate)} per hour, charged by the minute. ${kind === 'video' ? '30 minutes' : '1 hour'} to 8 hours, in 15-minute steps.`} />
-            {b.start !== null && fits ? (
-              <>
-                <LengthPicker video={kind === 'video'} minutes={b.minutes} min={minLen} max={room} rate={c.rate} onChange={(m) => upd({ minutes: m })} />
-                {b.minutes ? <EndsAt start={b.start} minutes={b.minutes} dst={day?.dst} /> : null}
-                {room < maxLen ? (
-                  <Row style={{ marginTop: 14, gap: 8, alignItems: 'flex-start' }}>
-                    <Icon name="info" size={15} color={colors.gray600} style={{ marginTop: 2 }} />
-                    <Txt size={13} lh={1.5} color={colors.gray600} style={{ flex: 1 }}>{`From ${timeOf(b.start)}, ${c.name} is free until ${timeOf(b.start + room * 60)}, so you can book up to ${lengthLabel(room)}.`}</Txt>
-                  </Row>
-                ) : null}
-              </>
-            ) : null}
-          </>
-        )}
-
         {!quick && step === 4 && (
           <>
-            <StepTitle title="Where will you meet?" sub="Optional. A café, park entrance or public venue. You can also agree on it in the chat." />
-            <Row style={{ height: 54, gap: 10, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.ink }}>
-              <Icon name="map-pin" size={18} color={colors.gray600} />
-              <TextInput value={b.place} onChangeText={(v) => upd({ place: v })} accessibilityLabel={t('Meeting place')} placeholder={t("e.g. Café at Paul-Lincke-Ufer")} placeholderTextColor={colors.gray400} style={[font('body'), inputReset, { flex: 1, fontSize: 16 }]} />
-              {b.place ? <Pressable accessibilityRole="button" accessibilityLabel={t('Clear meeting place')} hitSlop={10} onPress={() => upd({ place: '' })}><Icon name="x" size={17} color={colors.gray600} /></Pressable> : null}
-            </Row>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
-              {['A café in ' + c.area, c.area + ' U-Bahn station exit', 'Museum or gallery lobby'].map((x) => (
-                <Pressable key={x} accessibilityRole="button" onPress={() => upd({ place: x })} style={pill}><Txt size={13}>{x}</Txt></Pressable>
-              ))}
-            </View>
-            <Row style={{ marginTop: 22, gap: 12, padding: 16, borderRadius: 16, backgroundColor: colors.lilac, alignItems: 'flex-start' }}>
-              <Icon name="shield-check" size={18} />
-              <Txt size={13} lh={1.5} color={colors.gray800} style={{ flex: 1 }}>Always meet in a public place. ZeitMit never asks for your home address.</Txt>
-            </Row>
-          </>
-        )}
-
-        {!quick && step === 5 && (
-          <>
-            <StepTitle title="Add a note" sub="Optional. Share what you have in mind." />
+            {!video ? (
+              <>
+                <StepTitle title="Where will you meet?" sub="Optional. A café, park entrance or public venue. You can also agree on it in the chat." />
+                <Row style={{ height: 54, gap: 10, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.ink }}>
+                  <Icon name="map-pin" size={18} color={colors.gray600} />
+                  <TextInput value={b.place} onChangeText={(v) => upd({ place: v })} accessibilityLabel={t('Meeting place')} placeholder={t("e.g. Café at Paul-Lincke-Ufer")} placeholderTextColor={colors.gray400} style={[font('body'), inputReset, { flex: 1, fontSize: 16 }]} />
+                  {b.place ? <Pressable accessibilityRole="button" accessibilityLabel={t('Clear meeting place')} hitSlop={10} onPress={() => upd({ place: '' })}><Icon name="x" size={17} color={colors.gray600} /></Pressable> : null}
+                </Row>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
+                  {['A café in ' + c.area, c.area + ' U-Bahn station exit', 'Museum or gallery lobby'].map((x) => (
+                    <Pressable key={x} accessibilityRole="button" onPress={() => upd({ place: x })} style={pill}><Txt size={13}>{x}</Txt></Pressable>
+                  ))}
+                </View>
+                <Row style={{ marginTop: 22, gap: 12, padding: 16, borderRadius: 16, backgroundColor: colors.lilac, alignItems: 'flex-start' }}>
+                  <Icon name="shield-check" size={18} />
+                  <Txt size={13} lh={1.5} color={colors.gray800} style={{ flex: 1 }}>Always meet in a public place. ZeitMit never asks for your home address.</Txt>
+                </Row>
+              </>
+            ) : null}
+            {video
+              ? <StepTitle title="Add a note" sub="Optional. Share what you have in mind." />
+              : (
+                <View style={{ marginTop: 28, marginBottom: 12 }}>
+                  <Txt size={16} weight={700}>Add a note</Txt>
+                  <Txt size={13} color={colors.gray600} style={{ marginTop: 2 }}>Optional. Share what you have in mind.</Txt>
+                </View>
+              )}
             <Box shadow={3} style={{ borderRadius: 16 }}>
               <TextInput
                 value={b.note}
@@ -408,11 +409,11 @@ export default function BookingFlow() {
             <Box shadow={4} style={{ backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, borderRadius: 20, paddingVertical: 4, paddingHorizontal: 16 }}>
               <ReviewRow icon="sparkles" label="Activity" value={actLabel} onEdit={() => setStep(1)} />
               <ReviewRow icon="calendar" label="When" value={`${dayLabel} · ${when}`} onEdit={() => setStep(2)} />
-              <ReviewRow icon="clock" label="Duration" value={durLabel} onEdit={() => setStep(3)} />
+              <ReviewRow icon="clock" label="Duration" value={durLabel} onEdit={() => setStep(2)} />
               {video
                 ? <ReviewRow icon="video" label="Where" value={placeFor(b.act!, '')} />
                 : <ReviewRow icon="map-pin" label="Meeting place" value={placeOr(b.place.trim())} onEdit={() => setStep(4)} />}
-              <ReviewRow icon="message-square-text" label="Note" value={b.note || 'No note added'} onEdit={() => setStep(5)} last />
+              <ReviewRow icon="message-square-text" label="Note" value={b.note || 'No note added'} onEdit={() => setStep(4)} last />
             </Box>
             <Box shadow={4} style={{ marginTop: 14, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, borderRadius: 20, padding: 16, gap: 10 }}>
               <PriceRow l="Hourly rate" r={eur(c.rate)} />
@@ -468,7 +469,7 @@ export default function BookingFlow() {
           <Txt size={12} color={colors.gray600}>{b.minutes ? 'Total incl. fees' : 'Select a duration'}</Txt>
           <H size={21} ls={-0.02}>{total}</H>
         </View>
-        <PrimaryButton label={quick || step === 6 ? (busy ? 'Sending…' : 'Pay & send request') : step === 4 && !b.place.trim() ? 'Skip for now' : 'Continue'} dim={!valid || busy} onPress={go} style={{ paddingHorizontal: 16, flexShrink: 1 }} />
+        <PrimaryButton label={quick || step === 6 ? (busy ? 'Sending…' : 'Pay & send request') : step === 4 && !b.place.trim() && !b.note.trim() ? 'Skip for now' : 'Continue'} dim={!valid || busy} onPress={go} style={{ paddingHorizontal: 16, flexShrink: 1 }} />
       </Row>
     </KeyboardAvoidingView>
   );

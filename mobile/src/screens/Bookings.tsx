@@ -15,7 +15,7 @@ import { t } from '../i18n';
 
 const TABS: BTab[] = ['upcoming', 'pending', 'completed', 'cancelled'];
 // Short labels, so all four fit on small phones in English and German ("Abgeschlossen" didn't).
-const TAB_LABEL: Record<BTab, string> = { upcoming: 'Upcoming', pending: 'Pending', completed: 'Past', cancelled: 'Cancelled' };
+const TAB_LABEL: Record<BTab, string> = { upcoming: 'Upcoming', pending: 'Requested', completed: 'Past', cancelled: 'Cancelled' };
 const EMPTY: Record<BTab, [string, string]> = {
   upcoming: ['No upcoming plans', 'Bookings show here once the companion accepts your request.'],
   pending: ['No pending requests', 'Requests wait here until the companion accepts them.'],
@@ -105,6 +105,9 @@ function BookingCard({ b }: { b: Booking }) {
     : openReschedule(b.id));
 
   const video = isVideo(b.act);
+  // From 15 minutes before an in-person meet-up, the meet code shows on the booking itself: the companion is paid with
+  // it, so it's where the customer looks when they meet (the reminder push brings them here).
+  const codeNow = b.status === 'confirmed' && !video && !!b.otp && Date.now() / 1000 >= b.startsAt - 15 * 60;
   // A video date whose booked time is over: the server settles it right then (no joining or cancelling any more).
   const ended = video && b.status === 'confirmed' && videoEnded(b);
   type Act = { label: string; fn: () => void; primary?: boolean };
@@ -207,6 +210,28 @@ function BookingCard({ b }: { b: Booking }) {
         </Row>
 
         {b.note ? <Txt size={13} color={colors.gray600} style={{ marginTop: -4 }}>{b.note}</Txt> : null}
+
+        {codeNow ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t(`Your meet code: ${b.otp!.split('').join(' ')}. Show it to ${c.name} when you meet.`)}
+            onPress={() => openSheet('otp', { otpFor: b.id })}
+            style={{ padding: 14, borderRadius: 14, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.mintSoft, gap: 10 }}
+          >
+            <Row style={{ justifyContent: 'space-between', gap: 8 }}>
+              <Txt size={14} weight={700}>Your meet code</Txt>
+              <Icon name="key-round" size={17} />
+            </Row>
+            <Row style={{ gap: 8 }}>
+              {b.otp!.split('').map((d, i) => (
+                <View key={i} style={{ flex: 1, height: 54, borderRadius: 12, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.sun, alignItems: 'center', justifyContent: 'center' }}>
+                  <H size={30} raw>{d}</H>
+                </View>
+              ))}
+            </Row>
+            <Txt size={14} color={colors.gray800}>{`Show it to ${c.name} when you meet.`}</Txt>
+          </Pressable>
+        ) : null}
 
         {open && b.resched ? <ReschedBox bookingId={b.id} resched={b.resched} mine={b.resched.by === 'customer'} other={c.name} current={`${b.day} · ${b.time}–${b.end}`} /> : null}
 

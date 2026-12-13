@@ -139,7 +139,7 @@ export default function Reschedule() {
                   </View>
                 ) : (
                   <View style={{ marginTop: 24, padding: 18, borderRadius: 16, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.ink }}>
-                    <Txt size={14} color={colors.gray600} align="center">{days.some((x) => x.starts.length) ? 'Choose a day with a green dot to see times.' : `No other time is free for ${lengthLabel(d.minutes)} in the next 7 days.`}</Txt>
+                    <Txt size={14} color={colors.gray600} align="center">{days.some((x) => x.starts.length) ? 'Pick a day to see its free times. Crossed-out days have no free time.' : `No other time is free for ${lengthLabel(d.minutes)} in the next 7 days.`}</Txt>
                   </View>
                 )}
               </>
