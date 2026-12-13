@@ -157,7 +157,16 @@ export default function Listing() {
   const input = [font('body'), { borderRadius: 14, borderWidth: 2, borderColor: colors.ink, paddingHorizontal: 14, fontSize: 15, color: colors.ink, backgroundColor: colors.white, outlineStyle: 'none' } as object];
 
   return (
-    <CompShell title="Your listing">
+    <CompShell
+      title="Your listing"
+      // A long page with the save button at its end: unsaved changes keep a bar in view, so they aren't lost by leaving.
+      footer={dirty ? (
+        <Box shadow={4} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingLeft: 18, paddingRight: 8, borderRadius: 18, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white }}>
+          <Txt size={14} weight={700} style={{ flex: 1 }}>Unsaved changes</Txt>
+          <PrimaryButton label={busy === 'save' ? 'Saving…' : 'Save'} height={42} radius={12} size={14} shadowColor="transparent" dim={busy === 'save'} onPress={() => void save()} style={{ paddingHorizontal: 20 }} />
+        </Box>
+      ) : undefined}
+    >
       <Box shadow={4} style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14 }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('Change listing photo')} onPress={() => void changePhoto()} style={{ width: 84, height: 104, borderRadius: 16, overflow: 'hidden', borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
           {d?.photoUrl ? <Photo hue={0} url={d.photoUrl} /> : <Icon name={busy === 'photo' ? 'hourglass' : 'image-plus'} size={26} />}
@@ -267,10 +276,10 @@ export default function Listing() {
           </Box>
 
           <Box shadow={4} style={card}>
-            <Txt size={15} weight={700}>{cActs.includes('call') ? 'Your boundaries in person' : 'Your boundaries'}</Txt>
-            <Txt size={12} lh={1.45} color={colors.gray600}>What you’re comfortable with on date-style bookings. Kissing, intimacy and private locations are never allowed.</Txt>
+            <Txt size={15} weight={700}>{cActs.includes('call') ? 'What you’re OK with in person' : 'What you’re OK with'}</Txt>
+            <Txt size={12} lh={1.45} color={colors.gray600}>Tick everything that’s fine. Kissing, intimacy and private locations are never allowed.</Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {OKOPTS.map((o) => <Chip key={o} label={o} on={d.ok.includes(o)} onPress={() => upd({ ok: toggleIn(d.ok, o) })} />)}
+              {OKOPTS.map((o) => <Chip key={o} label={o} icon={d.ok.includes(o) ? 'check' : undefined} on={d.ok.includes(o)} onPress={() => upd({ ok: toggleIn(d.ok, o) })} />)}
             </View>
           </Box>
 
@@ -279,11 +288,11 @@ export default function Listing() {
             <Box shadow={4} style={card}>
               <Row style={{ gap: 6 }}>
                 <Icon name="video" size={16} />
-                <Txt size={15} weight={700} style={{ flex: 1 }}>Your video date boundaries</Txt>
+                <Txt size={15} weight={700} style={{ flex: 1 }}>What you’re OK with on video dates</Txt>
               </Row>
-              <Txt size={12} lh={1.45} color={colors.gray600}>What you’re comfortable with on video dates. Nudity, sexual content and recording the call are never allowed.</Txt>
+              <Txt size={12} lh={1.45} color={colors.gray600}>Tick everything that’s fine. Nudity, sexual content and recording the call are never allowed.</Txt>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {VIDEO_OKOPTS.map((o) => <Chip key={o} label={o} on={d.okVideo.includes(o)} onPress={() => upd({ okVideo: toggleIn(d.okVideo, o) })} />)}
+                {VIDEO_OKOPTS.map((o) => <Chip key={o} label={o} icon={d.okVideo.includes(o) ? 'check' : undefined} on={d.okVideo.includes(o)} onPress={() => upd({ okVideo: toggleIn(d.okVideo, o) })} />)}
               </View>
             </Box>
           ) : null}

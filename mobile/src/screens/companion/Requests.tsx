@@ -101,7 +101,7 @@ export default function Requests() {
  * Until when to accept. With half an hour or less left (a short-notice request), the minutes left, counting down, in red
  * at the end.
  */
-function AnswerBy({ until }: { until: number }) {
+export function AnswerBy({ until }: { until: number }) {
   const [now, setNow] = useState(() => Date.now() / 1000);
   const soon = until - now <= 30 * 60;
   useEffect(() => {

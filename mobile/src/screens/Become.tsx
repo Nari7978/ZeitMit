@@ -242,15 +242,15 @@ export default function Become() {
           <>
             <StepTitle title="What will you offer?" sub="Everything stays non-sexual and in public. Pick at least one." />
             <Wrap>{A.map((a) => <Chip key={a.id} label={a.label} icon={a.icon} iconSize={16} height={40} size={14} padL={12} padR={15} on={b.acts.includes(a.id)} onPress={() => upd({ acts: toggleIn(b.acts, a.id) })} />)}</Wrap>
-            <Txt size={15} weight={700} style={{ marginTop: 26, marginBottom: 4 }}>{b.acts.includes('call') ? 'Your boundaries in person' : 'Your boundaries'}</Txt>
-            <Txt size={13} color={colors.gray600} style={{ marginBottom: 10 }}>What you’re comfortable with on date-style bookings. Kissing, intimacy and private locations are never allowed.</Txt>
-            <Wrap>{OKOPTS.map((o) => <Chip key={o} label={o} height={38} size={14} padL={15} padR={15} on={b.ok.includes(o)} onPress={() => upd({ ok: toggleIn(b.ok, o) })} />)}</Wrap>
+            <Txt size={15} weight={700} style={{ marginTop: 26, marginBottom: 4 }}>{b.acts.includes('call') ? 'What you’re OK with in person' : 'What you’re OK with'}</Txt>
+            <Txt size={13} color={colors.gray600} style={{ marginBottom: 10 }}>Tick everything that’s fine. Kissing, intimacy and private locations are never allowed.</Txt>
+            <Wrap>{OKOPTS.map((o) => <Chip key={o} label={o} icon={b.ok.includes(o) ? 'check' : undefined} height={38} size={14} padL={15} padR={15} on={b.ok.includes(o)} onPress={() => upd({ ok: toggleIn(b.ok, o) })} />)}</Wrap>
             {/* Video dates have their own boundaries: nothing physical happens on a call. */}
             {b.acts.includes('call') ? (
               <>
-                <Txt size={15} weight={700} style={{ marginTop: 26, marginBottom: 4 }}>Your video date boundaries</Txt>
-                <Txt size={13} color={colors.gray600} style={{ marginBottom: 10 }}>What you’re comfortable with on video dates. Nudity, sexual content and recording the call are never allowed.</Txt>
-                <Wrap>{VIDEO_OKOPTS.map((o) => <Chip key={o} label={o} height={38} size={14} padL={15} padR={15} on={b.okVideo.includes(o)} onPress={() => upd({ okVideo: toggleIn(b.okVideo, o) })} />)}</Wrap>
+                <Txt size={15} weight={700} style={{ marginTop: 26, marginBottom: 4 }}>What you’re OK with on video dates</Txt>
+                <Txt size={13} color={colors.gray600} style={{ marginBottom: 10 }}>Tick everything that’s fine. Nudity, sexual content and recording the call are never allowed.</Txt>
+                <Wrap>{VIDEO_OKOPTS.map((o) => <Chip key={o} label={o} icon={b.okVideo.includes(o) ? 'check' : undefined} height={38} size={14} padL={15} padR={15} on={b.okVideo.includes(o)} onPress={() => upd({ okVideo: toggleIn(b.okVideo, o) })} />)}</Wrap>
               </>
             ) : null}
             <Txt size={15} weight={700} style={{ marginTop: 26, marginBottom: 10 }}>Languages you speak</Txt>

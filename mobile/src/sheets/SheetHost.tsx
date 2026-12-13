@@ -567,8 +567,8 @@ function HoursSheet() {
         <>
           {h.date ? <Txt size={15} weight={700} style={{ marginTop: 16 }}>{dateLabel(h.date)}</Txt> : null}
           <Row style={{ gap: 8, marginTop: 10 }}>
-            <Chip label={weekly ? 'Open' : 'Available'} icon="clock" on={!h.off} onPress={() => set({ off: false, ranges: h.ranges.length ? h.ranges : [NEW_RANGE] })} height={42} radius={12} weight={600} style={{ flex: 1 }} />
-            <Chip label={weekly ? 'Closed' : 'Day off'} icon="calendar-x" on={h.off} onPress={() => set({ off: true })} height={42} radius={12} weight={600} style={{ flex: 1 }} />
+            <Chip label="Available" icon="clock" on={!h.off} onPress={() => set({ off: false, ranges: h.ranges.length ? h.ranges : [NEW_RANGE] })} height={42} radius={12} weight={600} style={{ flex: 1 }} />
+            <Chip label={weekly ? 'Not available' : 'Day off'} icon="calendar-x" on={h.off} onPress={() => set({ off: true })} height={42} radius={12} weight={600} style={{ flex: 1 }} />
           </Row>
           {h.off ? (
             <Txt size={13} lh={1.45} color={colors.gray600} style={{ marginTop: 12 }}>{weekly ? 'Customers can’t book you on this day of the week, except on dates with their own hours.' : 'Customers can’t book you that day.'}</Txt>

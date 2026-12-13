@@ -104,7 +104,7 @@ export default function Calendar() {
             <Pressable key={d} accessibilityRole="button" accessibilityLabel={`${t(d)}: ${rangesText(ranges, both)}`} onPress={() => editDay(i)}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.hairline }}>
               <Txt size={14} weight={700} style={{ width: 40 }}>{d}</Txt>
-              <Txt size={13.5} color={ranges.length ? colors.ink : colors.gray500} style={{ flex: 1 }}>{ranges.length ? rangesText(ranges, both) : 'Closed'}</Txt>
+              <Txt size={13.5} color={ranges.length ? colors.ink : colors.gray500} style={{ flex: 1 }}>{ranges.length ? rangesText(ranges, both) : 'Not available'}</Txt>
               <Icon name="pencil" size={15} color={colors.gray600} />
             </Pressable>
           );

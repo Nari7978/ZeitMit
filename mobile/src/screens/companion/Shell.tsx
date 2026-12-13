@@ -12,9 +12,11 @@ import { photoUri } from '../../lib/photos';
 import { useNavBottom } from '../../ui/chrome';
 
 /** Black header + scroll body shared by every companion-mode tab. */
-export function CompShell({ title, children, pad = true }: { title: string; children: ReactNode; pad?: boolean }) {
+/** `footer`: a bar that stays on screen just above the tab bar while it's given (e.g. unsaved changes). */
+export function CompShell({ title, children, pad = true, footer }: { title: string; children: ReactNode; pad?: boolean; footer?: ReactNode }) {
   const insets = useSafeAreaInsets();
-  const bottom = useNavBottom() + 90;
+  const nav = useNavBottom();
+  const bottom = nav + 90 + (footer ? 76 : 0);
   const focused = useIsFocused();
   const refresh = usePullRefresh(undefined, colors.white);
   return (
@@ -34,6 +36,7 @@ export function CompShell({ title, children, pad = true }: { title: string; chil
         </View>
         <Enter style={pad ? { padding: 20, gap: 14 } : { paddingVertical: 12 }}>{children}</Enter>
       </ScrollView>
+      {footer ? <View style={{ position: 'absolute', left: 14, right: 14, bottom: nav + 76 }}>{footer}</View> : null}
     </KeyboardAvoidingView>
   );
 }

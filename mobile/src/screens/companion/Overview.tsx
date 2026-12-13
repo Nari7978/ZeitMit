@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { colors } from '../../theme';
 import { AM, eur, hours, isVideo, videoEnded } from '../../data';
 import { joinVideoDate } from '../../nav';
 import { CODE_OPENS_HOURS, GALLERY_MIN, hueOf, useStore } from '../../store';
 import { Icon } from '../../ui/Icon';
 import { Box, H, PressBox, Row, Txt } from '../../ui/primitives';
-import { PrimaryButton } from '../../ui/common';
+import { PrimaryButton, SecondaryButton, TextButton } from '../../ui/common';
 import { initials } from '../Account';
-import { CompShell, Initial } from './Shell';
+import { actLine, CompShell, Initial } from './Shell';
+import { AnswerBy } from './Requests';
 import { historyLine } from './History';
 import { t } from '../../i18n';
 import { feedbackDue, useFeedbackPopup } from '../../lib/feedbackPrompt';
@@ -22,8 +23,9 @@ export default function Overview() {
   const status = useStore((s) => s.companionStatus);
   const first = useStore((s) => s.user?.first ?? '');
   const name = useStore((s) => s.user?.name ?? '');
-  const { openSheet, openFeedback } = useStore.getState();
+  const { openSheet, openFeedback, acceptRequest, declineRequest } = useStore.getState();
   const { requests, earnings, rate, acts, gallery } = comp;
+  const waiting = requests.filter((r) => !r.instant);
   // Redrawn every 30 seconds, so a video date leaves "now" when its booked time is over.
   const [, tick] = useState(0);
   useEffect(() => {
@@ -89,18 +91,33 @@ export default function Overview() {
           </Box>
         );
       })}
-      {ask ? (
-        <PressBox shadow={4} fx="push" onPress={() => openFeedback(ask.id)} accessibilityLabel={t(`How did it go with ${ask.who.split(' ')[0]}?`)} style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.lilac }]}>
-          <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="shield-check" size={22} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Txt size={15} weight={700}>{`How did it go with ${ask.who.split(' ')[0]}?`}</Txt>
-            <Txt size={13} lh={1.4} color={colors.gray800}>Tell us privately whether you felt safe. Only the safety team sees it.</Txt>
-          </View>
-          <Icon name="chevron-right" size={18} color={colors.gray600} />
-        </PressBox>
-      ) : null}
+      {/* Requests waiting for an answer: they run out (then they're refunded), so they come first, answerable here. A
+          video date "now" isn't among them: it rings full screen with its own 2-minute countdown and buttons. */}
+      {waiting.slice(0, 3).map((r) => (
+        <Box key={r.id} shadow={4} style={card}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t(`Request from ${r.who}`)} onPress={() => router.navigate('/companion/requests')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Initial who={r.who} hue={hueOf(r.customerId)} url={r.avatarUrl} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Txt size={12} weight={700} color={colors.roseDeep}>New request</Txt>
+              <Txt size={16} weight={700} numberOfLines={2}>{r.who}</Txt>
+              <Txt size={13} color={colors.gray600}>{r.instant ? `Video date now · ${hours(r.dur)}` : actLine(r.act, r.dur)}</Txt>
+              {r.instant ? null : <Txt size={13} color={colors.gray600}>{r.day}{' · '}{r.time}–{r.end}</Txt>}
+            </View>
+            <Icon name="chevron-right" size={18} color={colors.gray400} />
+          </Pressable>
+          {r.expiresAt ? <AnswerBy until={r.expiresAt} /> : null}
+          <Txt size={13} color={colors.gray800}>{`You earn ${eur(r.payout / 100)} · already paid and held by ZeitMit`}</Txt>
+          {r.resched ? (
+            <TextButton label="A new time was suggested: open the request" size={13} weight={700} onPress={() => router.navigate('/companion/requests')} style={{ alignSelf: 'flex-start', paddingVertical: 4 }} />
+          ) : (
+            <Row style={{ gap: 8 }}>
+              <SecondaryButton label="Decline" height={44} radius={12} style={{ flex: 1 }} onPress={() => void declineRequest(r.id)} />
+              <PrimaryButton label="Accept" height={44} radius={12} size={14} shadowColor="transparent" style={{ flex: 1 }} onPress={() => void acceptRequest(r.id)} />
+            </Row>
+          )}
+        </Box>
+      ))}
+      {waiting.length > 3 ? <TextButton label={`See all ${requests.length} requests`} icon="inbox" size={14} weight={700} onPress={() => router.navigate('/companion/requests')} style={{ alignSelf: 'center', paddingVertical: 6 }} /> : null}
       {push.access && push.access !== 'on' ? (
         <PressBox shadow={4} fx="push" onPress={() => void push.turnOn()} accessibilityLabel={t('Turn on notifications')} style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.butter }]}>
           <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
@@ -109,6 +126,48 @@ export default function Overview() {
           <View style={{ flex: 1 }}>
             <Txt size={15} weight={700}>Turn on notifications</Txt>
             <Txt size={13} lh={1.4} color={colors.gray800}>Without them you won’t hear about new requests or video date calls.</Txt>
+          </View>
+          <Icon name="chevron-right" size={18} color={colors.gray600} />
+        </PressBox>
+      ) : null}
+      <Row style={{ gap: 12 }}>
+        <StatTile n={requests.length} label={requests.length === 1 ? 'New request' : 'New requests'} onPress={() => router.navigate('/companion/requests')} />
+        <StatTile n={upcoming.length} label="Upcoming" onPress={() => router.navigate('/companion/calendar')} />
+      </Row>
+      {next ? (
+        <PressBox shadow={4} fx="push" onPress={() => router.navigate('/companion/calendar')} accessibilityLabel={t('Next up')} style={card}>
+          <Txt size={13} weight={600} color={colors.gray600}>Next up</Txt>
+          <Row style={{ gap: 12 }}>
+            <Initial who={next.who} hue={hueOf(next.customerId)} url={next.avatarUrl} />
+            <View style={{ flex: 1 }}>
+              <Txt size={16} weight={700}>{next.who} · {AM[next.act].label}</Txt>
+              <Txt size={13} color={colors.gray600}>{next.day} · {next.time}–{next.end} · {hours(next.dur)}</Txt>
+            </View>
+            <Icon name="chevron-right" size={18} color={colors.gray400} />
+          </Row>
+        </PressBox>
+      ) : null}
+      {live ? <FreeNowCard /> : null}
+      <Box shadow={4} style={[card, { borderWidth: 2.5, padding: 18 }]}>
+        <Row style={{ gap: 8 }}>
+          <Icon name="wallet" size={18} />
+          <Txt size={15} weight={700}>Earnings</Txt>
+        </Row>
+        <Row style={{ gap: 10, alignItems: 'stretch' }}>
+          <Money icon="lock" label="Held" value={eur(held)} sub="Paid, held until you meet" bg={colors.lilac} />
+          <Money icon="circle-check" label="Available" value={eur(Math.max(0, earnings.available) / 100)} sub={earnings.pending > 0 ? `+ ${eur(earnings.pending / 100)} pending` : 'Ready to withdraw'} bg={colors.mintSoft} />
+        </Row>
+        <Txt size={12} lh={1.5} color={colors.gray600}>You earn a booking’s money when you enter the customer’s 4-digit code at the meet-up, or when a video date ends. It can be withdrawn 2 days later, from €20.</Txt>
+        <PrimaryButton label="Withdraw" icon="wallet" height={44} radius={12} size={14} weight={700} onPress={() => router.push('/payouts')} />
+      </Box>
+      {ask ? (
+        <PressBox shadow={4} fx="push" onPress={() => openFeedback(ask.id)} accessibilityLabel={t(`How did it go with ${ask.who.split(' ')[0]}?`)} style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.lilac }]}>
+          <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="shield-check" size={22} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Txt size={15} weight={700}>{`How did it go with ${ask.who.split(' ')[0]}?`}</Txt>
+            <Txt size={13} lh={1.4} color={colors.gray800}>Tell us privately whether you felt safe. Only the safety team sees it.</Txt>
           </View>
           <Icon name="chevron-right" size={18} color={colors.gray600} />
         </PressBox>
@@ -123,24 +182,6 @@ export default function Overview() {
             <Txt size={13} lh={1.4} color={colors.gray800}>Show at least 3 besides your profile photo. Customers swipe through them.</Txt>
           </View>
           <Icon name="chevron-right" size={18} color={colors.gray600} />
-        </PressBox>
-      ) : null}
-      {live ? <FreeNowCard /> : null}
-      <Row style={{ gap: 12 }}>
-        <StatTile n={requests.length} label="New requests" onPress={() => router.navigate('/companion/requests')} />
-        <StatTile n={upcoming.length} label="Upcoming" onPress={() => router.navigate('/companion/calendar')} />
-      </Row>
-      {next ? (
-        <PressBox shadow={4} fx="push" onPress={() => router.navigate('/companion/calendar')} accessibilityLabel={t('Next up')} style={card}>
-          <Txt size={13} weight={600} color={colors.gray600}>Next up</Txt>
-          <Row style={{ gap: 12 }}>
-            <Initial who={next.who} hue={hueOf(next.customerId)} url={next.avatarUrl} />
-            <View style={{ flex: 1 }}>
-              <Txt size={16} weight={700}>{next.who} · {AM[next.act].label}</Txt>
-              <Txt size={13} color={colors.gray600}>{next.day} · {next.time}–{next.end} · {hours(next.dur)}</Txt>
-            </View>
-            <Icon name="chevron-right" size={18} color={colors.gray400} />
-          </Row>
         </PressBox>
       ) : null}
       <PressBox shadow={4} fx="push" onPress={() => router.navigate('/companion/listing')} accessibilityLabel={t('Your listing')} style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14 }]}>
@@ -163,18 +204,6 @@ export default function Overview() {
         </View>
         <Icon name="chevron-right" size={18} color={colors.gray400} />
       </PressBox>
-      <Box shadow={4} style={[card, { borderWidth: 2.5, padding: 18 }]}>
-        <Row style={{ gap: 8 }}>
-          <Icon name="wallet" size={18} />
-          <Txt size={15} weight={700}>Earnings</Txt>
-        </Row>
-        <Row style={{ gap: 10, alignItems: 'stretch' }}>
-          <Money icon="lock" label="Held" value={eur(held)} sub="Paid, held until you meet" bg={colors.lilac} />
-          <Money icon="circle-check" label="Available" value={eur(Math.max(0, earnings.available) / 100)} sub={earnings.pending > 0 ? `+ ${eur(earnings.pending / 100)} pending` : 'Ready to withdraw'} bg={colors.mintSoft} />
-        </Row>
-        <Txt size={12} lh={1.5} color={colors.gray600}>You earn a booking’s money when you enter the customer’s 4-digit code at the meet-up, or when a video date ends. It can be withdrawn 2 days later, from €20.</Txt>
-        <PrimaryButton label="Withdraw" icon="wallet" height={44} radius={12} size={14} weight={700} onPress={() => router.push('/payouts')} />
-      </Box>
     </CompShell>
   );
 }
