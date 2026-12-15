@@ -2,7 +2,7 @@
   "expo": {
     "name": "ZeitMit",
     "slug": "zeitmit",
-    "version": "1.3.14",
+    "version": "1.3.15",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -19,7 +19,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.nari7978.zeitmit",
-      "versionCode": 18,
+      "versionCode": 19,
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.ACCESS_COARSE_LOCATION",
@@ -52,13 +52,13 @@
         "expo-image-picker",
         {
           "photosPermission": "ZeitMit uses your photos so you can add a profile picture.",
-          "cameraPermission": "ZeitMit uses the camera for video dates, your profile photo and the companion ID check."
+          "cameraPermission": "ZeitMit uses the camera for video dates, your profile photo, the ID check and the selfie when you arrive at a meet-up."
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "During a safety check-in, ZeitMit shares your location with your trusted contact only if you turn it on."
+          "locationWhenInUsePermission": "When you say “I’m here” at a meet-up, ZeitMit notes where you are for its safety team. During a safety check-in it shares your location with your trusted contact only if you turn it on."
         }
       ],
       [
@@ -72,7 +72,7 @@
       [
         "@config-plugins/react-native-webrtc",
         {
-          "cameraPermission": "ZeitMit uses the camera for video dates, your profile photo and the companion ID check.",
+          "cameraPermission": "ZeitMit uses the camera for video dates, your profile photo, the ID check and the selfie when you arrive at a meet-up.",
           "microphonePermission": "ZeitMit uses the microphone for video dates."
         }
       ]

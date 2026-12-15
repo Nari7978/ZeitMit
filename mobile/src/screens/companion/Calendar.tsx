@@ -155,7 +155,7 @@ export default function Calendar() {
       {up.map((u) => (
         <Box key={u.id} shadow={4} style={{ padding: 14, borderRadius: 18, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, gap: 12 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={t(`View ${u.who}’s profile`)} onPress={() => openCustomer(u.customerId)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Initial who={u.who} hue={hueOf(u.customerId)} url={u.avatarUrl} size={44} radius={14} fontSize={15} />
+            <Initial who={u.who} hue={hueOf(u.customerId)} url={u.verifiedPhotoUrl ?? u.avatarUrl} size={44} radius={14} fontSize={15} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt size={15} weight={600}>{u.who} · {AM[u.act].label}</Txt>
               <Txt size={13} color={colors.gray600}>{u.day} · {u.time}–{u.end} · {hours(u.dur)}</Txt>

@@ -141,6 +141,9 @@ export function slotDay(date: string, index: number) {
   };
 }
 
+/** "18:57" in the phone's zone. */
+export const clockOf = (unix: number) => fmt({ hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(unix * 1000));
+
 /** "Tue 27 Oct, 14:00" for chat context lines. */
 export function whenShort(unix: number) {
   const d = new Date(unix * 1000);

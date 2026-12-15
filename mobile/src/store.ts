@@ -2,9 +2,9 @@
 // everything else lives here. Actions show a toast and return false when a request fails.
 import { create, type StateCreator } from 'zustand';
 import { api, ApiError, setUnauthorizedHandler, tokenStore } from './api';
-import { pickAndUpload } from './lib/photos';
+import { pickAndUpload, takeSelfie } from './lib/photos';
 import { welcomeStore } from './lib/welcome';
-import { askLocation, currentLocation } from './lib/location';
+import { askLocation, currentLocation, quickLocation } from './lib/location';
 import { runCheckout } from './lib/checkout';
 import { resolveLang, setLang } from './i18n';
 import { syncCallTexts } from './lib/callTexts';
@@ -15,8 +15,13 @@ import { localWeekday, eur, firstOpen, freeOf, type ActId, type BookingStatus, t
 
 /** Same rule as the API: customers cancel for free until this many hours before the start. */
 export const FREE_CANCEL_HOURS = 24;
-/** Companions can enter the customer's meet code from this many hours before the start (same rule as the API). */
+/**
+ * Companions can enter the customer's meet code from this many hours before the start (same rule as the API). Both
+ * sides can say "I'm here" from then on too.
+ */
 export const CODE_OPENS_HOURS = 2;
+/** When each side said "I'm here" at an in-person meet-up (null: not yet). */
+export type Arrived = { me: number | null; other: number | null };
 
 export type Filters = {
   type: 'all' | 'date';
@@ -56,6 +61,8 @@ export type Booking = When & {
   expiresAt?: number; freeUntil?: number;
   /** A video date now (Free now): 2 minutes for the companion to answer, and it starts when they accept. */
   instant?: boolean;
+  /** In person, once accepted: "I'm here" times (the app shows the meet code once you've said it), and whether you reported someone else came. */
+  arrived?: Arrived; reported?: boolean;
 };
 export type Convo = {
   id: string; cid: string; customerId: string; name: string; hue: number; photoUrl?: string | null; bookingId: string | null; act: ActId | null; startsAt: number | null;
@@ -79,6 +86,10 @@ export type CompBooking = When & {
   overlaps?: number;
   /** Cancelled bookings: who cancelled, and the note shown for it. */
   cancelledBy?: 'customer' | 'companion' | 'support' | 'system'; cancelNote?: string;
+  /** The customer's face, checked against their ID by ZeitMit (requests and coming meet-ups; null for older checks). */
+  verifiedPhotoUrl?: string | null;
+  /** In person, once accepted: "I'm here" times (you enter the code once you've said it), and whether you reported someone else came. */
+  arrived?: Arrived; reported?: boolean;
 };
 /** A companion's own hours for one date (they replace that weekday's weekly hours); no ranges = a day off. */
 export type HoursDay = { date: string; ranges: Range[] };
@@ -118,6 +129,8 @@ export type User = {
   idStatus: IdStatus; idNote: string | null;
   /** Optional details companions see when you book them. */
   gender: Gender | null; age: number | null; languages: string[]; interests: string[];
+  /** The ID check's selfie, which companions you book see (checks from app 1.3.15 on). */
+  verifiedPhotoUrl: string | null;
 };
 /** A running safety check-in (same shape as the API's). */
 export type Checkin = {
@@ -189,6 +202,15 @@ type State = {
   pendingCheckout: { key: string; id: string; url: string; cid: string } | null;
   /** Draft for the check-in sheet. `name` is the other person (companion or customer). */
   safety: { bid: string | null; name?: string; share: boolean; every: number; contactName: string; contactPhone: string };
+  /** "I'm here" said on this phone (booking id → time), so the code shows even before the server answers or offline. */
+  arrivedHere: Record<string, number>;
+  /**
+   * "I'm here" in progress for `bid`. `retry`: the camera didn't open or was closed, so "Continue without a photo"
+   * shows; `why` says which (sent with it, for the team).
+   */
+  arrival: { bid: string | null; busy: boolean; retry: boolean; why?: 'no-camera' | 'declined' };
+  /** A "not the same person" report being sent (booking id). */
+  reporting: string | null;
 };
 
 type Actions = {
@@ -248,6 +270,10 @@ type Actions = {
   acceptRequest: (id: string) => Promise<boolean>;
   declineRequest: (id: string) => Promise<void>;
   verifyOtp: () => Promise<void>;
+  /** "I'm here" at an in-person meet-up: a selfie (or `skip` it), the location if allowed. Never blocks the meet code. */
+  arrive: (side: 'customer' | 'companion', bid: string, skip?: 'no-camera' | 'declined') => Promise<void>;
+  /** "This isn't the person from the profile / booking": tells the ZeitMit team. */
+  reportNotSame: (side: 'customer' | 'companion', bid: string) => Promise<boolean>;
   submitCompanion: (a: CompanionApplication) => Promise<boolean>;
   submitVerification: (idPhotoId: string, selfiePhotoId: string) => Promise<boolean>;
   setListing: (patch: { rate?: number; acts?: ActId[] }) => void;
@@ -278,6 +304,27 @@ let bumpTimer: ReturnType<typeof setTimeout> | undefined;
 let listingTimer: ReturnType<typeof setTimeout> | undefined;
 
 const msg = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+
+/** Whether you've said "I'm here" for this booking (the server knows, or this phone does). */
+export const hasArrived = (b: { id: string; arrived?: Arrived }, local: Record<string, number>) => !!(b.arrived?.me || local[b.id]);
+/** "I'm here" that couldn't be sent (no connection at the meet-up): tried again every half minute for a while. */
+let arrivalRetry: { send: () => Promise<unknown>; left: number } | null = null;
+let arrivalTimer: ReturnType<typeof setTimeout> | undefined;
+const retryArrival = () => {
+  clearTimeout(arrivalTimer);
+  arrivalTimer = setTimeout(async () => {
+    const r = arrivalRetry;
+    if (!r) return;
+    try {
+      await r.send();
+      arrivalRetry = null;
+    } catch (e) {
+      // Only a missing connection is worth trying again; anything the server refused stays as it is.
+      if (e instanceof ApiError && e.status === 0 && --r.left > 0) retryArrival();
+      else arrivalRetry = null;
+    }
+  }, 30_000);
+};
 
 // Live updates come in bursts (a booking notifies several things at once): reload once for the lot.
 let liveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -314,6 +361,7 @@ const skipNoop = <T extends object>(creator: StateCreator<T>): StateCreator<T> =
 type MeResponse = {
   id: string; email: string; name: string; bio: string; age_confirmed: number; created_at: number; companionStatus: CompanionStatus; saved: string[]; avatarUrl: string | null;
   credit: number; prefs: Prefs; language: Lang; idStatus: IdStatus; idNote: string | null; gender: Gender | null; age: number | null; languages: string[]; interests: string[];
+  verifiedPhotoUrl?: string | null;
   /** The language the app last reported showing (emails use it when the setting follows the phone). */
   uiLang?: 'en' | 'de' | null;
   /** The time zone the app last reported (notifications and emails show times in it). */
@@ -350,6 +398,7 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
         id: me.id, email: me.email, name: me.name, first: (me.name || me.email.split('@')[0]).split(' ')[0], bio: me.bio, ageConfirmed: !!me.age_confirmed,
         createdAt: me.created_at, avatarUrl: me.avatarUrl, credit: me.credit, prefs: me.prefs, language: me.language, idStatus: me.idStatus ?? 'none', idNote: me.idNote ?? null,
         gender: me.gender ?? null, age: me.age ?? null, languages: me.languages ?? [], interests: me.interests ?? [],
+        verifiedPhotoUrl: me.verifiedPhotoUrl ?? null,
       }),
       companionStatus: me.companionStatus,
       saved: keep(s.saved, me.saved),
@@ -376,6 +425,7 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
     hoursEdit: { day: null, date: null, off: false, ranges: [], busy: false },
     blockEdit: { id: null, date: null, from: '12:00', until: null, to: '13:00', note: '', busy: false },
     otpFor: null, otpIn: { uid: null, val: '', err: false, done: false, busy: false },
+    arrivedHere: {}, arrival: { bid: null, busy: false, retry: false }, reporting: null,
     gift: { amt: 100, to: '', msg: '', done: false },
     checkin: null,
     pendingCheckout: null,
@@ -443,7 +493,8 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
       if (tokenStore.get()) await api('PATCH', '/me', { pushToken: null }).catch(() => {});
       nativeCalls.stopFreeNow();
       await tokenStore.save(null);
-      set({ session: 'out', user: null, bookings: [], convos: [], compConvos: [], notifs: [], saved: [], comp: EMPTY_COMP, companionStatus: 'none', checkin: null, sheet: null });
+      arrivalRetry = null;
+      set({ session: 'out', user: null, bookings: [], convos: [], compConvos: [], notifs: [], saved: [], comp: EMPTY_COMP, companionStatus: 'none', checkin: null, sheet: null, arrivedHere: {}, arrival: { bid: null, busy: false, retry: false } });
     },
 
     refresh: async (opts) => {
@@ -728,6 +779,62 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
         set((s) => ({ otpIn: { ...s.otpIn, err: wrong, busy: false } }));
         if (!wrong) get().showToast(msg(e));
       }
+    },
+    arrive: async (side, bid, skip) => {
+      if (get().arrival.busy) return;
+      set({ arrival: { bid, busy: true, retry: false } });
+      let shot: string | null = null;
+      if (!skip) {
+        const r = await takeSelfie();
+        if (!('data' in r)) {
+          // Closed the camera, or it couldn't open: offer to try again or to go on without a photo.
+          set({ arrival: { bid, busy: false, retry: true, why: 'error' in r ? 'no-camera' : 'declined' } });
+          get().showToast('error' in r ? 'The camera didn’t open. You can continue without a photo.' : 'No selfie taken. Try again, or continue without a photo.');
+          return;
+        }
+        shot = r.data;
+      }
+      const where = await quickLocation();
+      const path = side === 'customer' ? `/bookings/${bid}/arrive` : `/companion/bookings/${bid}/arrive`;
+      let photoId: string | undefined;
+      const send = async () => {
+        if (shot && !photoId) photoId = (await api<{ id: string }>('POST', '/photos', { kind: 'arrival', data: shot, mime: 'image/jpeg' })).id;
+        return api<Arrived>('POST', path, { ...(photoId ? { photoId } : { skipped: skip ?? 'declined' }), ...(where ?? {}) });
+      };
+      // What the server says (or, without an answer, just "you're here"), keeping that the other side had arrived.
+      const here = (got: Arrived) => {
+        const merge = <B extends { id: string; arrived?: Arrived }>(b: B): B => (b.id === bid ? { ...b, arrived: { me: got.me, other: got.other ?? b.arrived?.other ?? null } } : b);
+        set((s) => ({
+          arrivedHere: { ...s.arrivedHere, [bid]: got.me ?? Math.floor(Date.now() / 1000) },
+          arrival: { bid: null, busy: false, retry: false },
+          bookings: side === 'customer' ? s.bookings.map(merge) : s.bookings,
+          comp: side === 'companion' ? { ...s.comp, upcoming: s.comp.upcoming.map(merge) } : s.comp,
+        }));
+      };
+      try {
+        here(await send());
+      } catch (e) {
+        // The meet code never waits for this: with no connection it's sent later, and anything else is left out.
+        here({ me: Math.floor(Date.now() / 1000), other: null });
+        if (e instanceof ApiError && e.status === 0) {
+          arrivalRetry = { send, left: 10 };
+          retryArrival();
+        }
+      }
+    },
+    reportNotSame: async (side, bid) => {
+      if (get().reporting) return false;
+      set({ reporting: bid });
+      const ok = await attempt(() => api('POST', side === 'customer' ? `/bookings/${bid}/not-same-person` : `/companion/bookings/${bid}/not-same-person`));
+      set((s) => ({
+        reporting: null,
+        ...(ok === undefined ? {} : side === 'customer'
+          ? { bookings: s.bookings.map((b) => (b.id === bid ? { ...b, reported: true } : b)) }
+          : { comp: { ...s.comp, upcoming: s.comp.upcoming.map((b) => (b.id === bid ? { ...b, reported: true } : b)) } }),
+      }));
+      if (ok === undefined) return false;
+      get().showToast('Thanks. Our safety team is on it.');
+      return true;
     },
     submitCompanion: async (a) => {
       const ok = await attempt(() => api('POST', '/companion/apply', a));

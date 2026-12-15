@@ -3,6 +3,7 @@ import { api, eur, photoSrc, session, when } from './api';
 import { CallLog } from './CallLog';
 import { LiveNow } from './Live';
 import { ProfileChanges } from './ProfileChanges';
+import { MeetUp } from './MeetUp';
 import { Website } from './Website';
 import type { Ctx } from './shared';
 
@@ -163,7 +164,8 @@ function Overview({ stats, go }: { stats: Stats | null; go: (p: Page) => void })
   );
 }
 
-type IdCheck = { id: string; email: string; name: string; status: string; submittedAt: number | null; note: string | null; idPhotoUrl: string | null; selfieUrl: string | null };
+/** `selfieKind`: 'face' (a selfie of just the face, kept as their verified photo when approved) or 'id' (holding the ID, older apps). */
+type IdCheck = { id: string; email: string; name: string; status: string; submittedAt: number | null; note: string | null; idPhotoUrl: string | null; selfieUrl: string | null; selfieKind: 'face' | 'id' | null };
 
 function IdChecks({ say, refresh }: Ctx) {
   const [status, setStatus] = useState<'pending' | 'approved' | 'rejected'>('pending');
@@ -179,7 +181,7 @@ function IdChecks({ say, refresh }: Ctx) {
     }
     try {
       await api('POST', `/admin/verifications/${u.id}/${d}`, { reason });
-      say(d === 'approve' ? `${u.email} can book now. Photos deleted.` : `${u.email} rejected. Photos deleted.`);
+      say(d === 'reject' ? `${u.email} rejected. Photos deleted.` : u.selfieKind === 'face' ? `${u.email} can book now. ID photo deleted, selfie kept as their verified photo.` : `${u.email} can book now. Photos deleted.`);
       load(); refresh();
     } catch (e) { say((e as Error).message); }
   };
@@ -201,14 +203,18 @@ function IdChecks({ say, refresh }: Ctx) {
               {status === 'pending' ? (
                 <>
                   <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                    {([['ID document', u.idPhotoUrl], ['Selfie with ID', u.selfieUrl]] as const).map(([l, url]) => (
+                    {([['ID document', u.idPhotoUrl], [u.selfieKind === 'face' ? 'Selfie (becomes their verified photo)' : 'Selfie with ID', u.selfieUrl]] as const).map(([l, url]) => (
                       <div key={l} style={{ display: 'grid', gap: 4 }}>
                         <div className="small" style={{ fontWeight: 700 }}>{l}</div>
                         {url ? <a href={photoSrc(url, true)} target="_blank" rel="noreferrer"><img className="idphoto" src={photoSrc(url, true)} alt={l} /></a> : <div className="err">Missing</div>}
                       </div>
                     ))}
                   </div>
-                  <div className="small muted">Check: the ID looks genuine, the person is 18+, the face in the selfie matches the ID, and the name matches the account. Click a photo to enlarge it. Both photos are deleted when you decide.</div>
+                  {u.selfieKind === 'face' ? (
+                    <div className="small muted">Check: the ID looks genuine, the person is 18+, the face in the selfie matches the ID photo, and the name matches the account. The selfie must show just their face, clearly: companions they book see it to know who’s coming. Approving deletes the ID photo and keeps the selfie as their verified photo; rejecting deletes both. Click a photo to enlarge it.</div>
+                  ) : (
+                    <div className="small muted">Check: the ID looks genuine, the person is 18+, the face in the selfie matches the ID, and the name matches the account. Click a photo to enlarge it. Both photos are deleted when you decide (sent from an older app, so there’s no verified photo).</div>
+                  )}
                   <div className="row">
                     <button className="btn green" disabled={!u.idPhotoUrl || !u.selfieUrl} onClick={() => void decide(u, 'approve')}>Approve</button>
                     <button className="btn red" onClick={() => void decide(u, 'reject')}>Reject</button>
@@ -310,6 +316,8 @@ type BookingRow = {
   billed_minutes: number | null;
   /** What ZeitMit paid the companion on top (a video date paid in part, then paid in full). */
   topup: number;
+  /** In person: when each side said "I'm here", and how many reports name this booking ("not the same person"). */
+  arr_customer: number | null; arr_companion: number | null; meet_reports: number;
 };
 /** What went back to the customer (bookings refunded before the fee rule have 0 recorded: they got everything back). */
 const backOf = (b: BookingRow) => b.refunded || (b.pay_status === 'refunded' ? b.total : 0);
@@ -336,6 +344,7 @@ function Bookings({ say, refresh, openCall }: Ctx & { openCall: (id: string) => 
   const [q, setQ] = useState('');
   const [list, setList] = useState<{ bookings: BookingRow[]; counts: Record<string, number> } | null>(null);
   const [conf, setConf] = useState<Conflicts | null>(null);
+  const [meet, setMeet] = useState<string | null>(null);
   const load = useCallback(() => {
     const qs = new URLSearchParams({ ...(status ? { status } : {}), ...(q.trim() ? { q: q.trim() } : {}) }).toString();
     api<{ bookings: BookingRow[]; counts: Record<string, number> }>('GET', `/admin/bookings${qs ? `?${qs}` : ''}`).then(setList).catch((e) => say(e.message));
@@ -420,16 +429,24 @@ function Bookings({ say, refresh, openCall }: Ctx & { openCall: (id: string) => 
                     {b.cancel_note ? <div className="muted">{b.cancel_note}</div> : null}
                     {b.conflict_with ? <div>time taken by {b.conflict_with}</div> : null}
                     {b.decided_at && b.status !== 'pending' ? <div className="muted">decided {when(b.decided_at)}</div> : null}
-                    {!b.cancelled_by && !b.cancel_note && !b.conflict_with && !b.decided_at ? <span className="muted">—</span> : null}
+                    {b.arr_customer || b.arr_companion ? <div>I’m here: {[b.arr_customer ? `customer ${when(b.arr_customer)}` : '', b.arr_companion ? `companion ${when(b.arr_companion)}` : ''].filter(Boolean).join(', ')}</div> : null}
+                    {b.meet_reports ? <div><b className="err">Reported: not the same person</b></div> : null}
+                    {b.kind === 'meet' && b.status === 'confirmed' && b.pay_status === 'held' && b.ends_at < Date.now() / 1000 ? <div><b>Code never entered</b></div> : null}
+                    {!b.cancelled_by && !b.cancel_note && !b.conflict_with && !b.decided_at && !b.arr_customer && !b.arr_companion ? <span className="muted">—</span> : null}
                   </td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     {b.kind === 'video' && ['confirmed', 'completed', 'cancelled'].includes(b.status) ? <><button className="btn" onClick={() => openCall(b.id)}>Call log</button>{' '}</> : null}
+                    {b.kind === 'meet' && (b.arr_customer || b.arr_companion || b.meet_reports || (b.status === 'confirmed' && b.starts_at < Date.now() / 1000))
+                      ? <><button className="btn" onClick={() => setMeet(meet === b.id ? null : b.id)}>{meet === b.id ? 'Hide meet-up' : 'Meet-up'}</button>{' '}</> : null}
                     {b.status === 'pending' || b.status === 'confirmed' ? <button className="btn" onClick={() => void cancel(b)}>Cancel</button> : null}
                     {' '}
                     {b.pay_status !== 'refunded' ? <button className={`btn ${b.pay_status === 'released' ? '' : 'red'}`} onClick={() => void refund(b)}>Refund</button> : null}
                   </td>
                 </tr>
-              ))}
+              )).flatMap((row, i) => {
+                const b = list.bookings[i];
+                return meet === b.id ? [row, <tr key={`${b.id}-meet`}><td colSpan={10}><MeetUp id={b.id} say={say} onChanged={() => { load(); refresh(); }} /></td></tr>] : [row];
+              })}
             </tbody>
           </table>
         )}
@@ -439,13 +456,15 @@ function Bookings({ say, refresh, openCall }: Ctx & { openCall: (id: string) => 
 }
 
 type Reports = {
-  reports: { id: string; reason: string; status: string; created_at: number; reporter: string; target: string; target_id: string }[];
+  /** `booking_id`: a report about a meet-up ("not the same person"), shown with both "I'm here" selfies. */
+  reports: { id: string; reason: string; status: string; created_at: number; reporter: string; target: string; target_id: string; booking_id: string | null }[];
   flaggedMessages: { id: string; body: string; created_at: number; sender: string }[];
   sos: { id: string; status: string; email: string; contact_name: string; contact_phone: string; last_lat: number | null; last_lng: number | null; created_at: number; share_token: string | null; share_base: string | null }[];
 };
 
 function Safety({ say, refresh }: Ctx) {
   const [d, setD] = useState<Reports | null>(null);
+  const [meet, setMeet] = useState<string | null>(null);
   const load = useCallback(() => { api<Reports>('GET', '/admin/reports').then(setD).catch((e) => say(e.message)); }, [say]);
   useEffect(load, [load]);
   const resolve = async (id: string) => { try { await api('POST', `/admin/reports/${id}/resolve`); load(); refresh(); } catch (e) { say((e as Error).message); } };
@@ -478,15 +497,17 @@ function Safety({ say, refresh }: Ctx) {
         {!d.reports.length ? <p className="muted">None.</p> : (
           <table>
             <thead><tr><th>When</th><th>Reported</th><th>Reason</th><th>By</th><th /></tr></thead>
-            <tbody>{d.reports.map((r) => (
+            <tbody>{d.reports.flatMap((r) => [
               <tr key={r.id} style={{ opacity: r.status === 'resolved' ? 0.5 : 1 }}>
-                <td>{when(r.created_at)}</td><td>{r.target}</td><td>{r.reason}</td><td>{r.reporter}</td>
+                <td>{when(r.created_at)}</td><td>{r.target}</td><td>{r.reason}{r.booking_id ? <div className="small muted">booking {r.booking_id}</div> : null}</td><td>{r.reporter}</td>
                 <td className="row">
+                  {r.booking_id ? <button className="btn" onClick={() => setMeet(meet === r.id ? null : r.id)}>{meet === r.id ? 'Hide meet-up' : 'Meet-up'}</button> : null}
                   {r.status === 'open' ? <button className="btn" onClick={() => void resolve(r.id)}>Resolve</button> : <span className="small muted">Resolved</span>}
                   <button className="btn red" onClick={() => void suspend(r.target_id, r.target)}>Suspend</button>
                 </td>
-              </tr>
-            ))}</tbody>
+              </tr>,
+              ...(meet === r.id && r.booking_id ? [<tr key={`${r.id}-meet`}><td colSpan={5}><MeetUp id={r.booking_id} say={say} onChanged={() => { load(); refresh(); }} /></td></tr>] : []),
+            ])}</tbody>
           </table>
         )}
       </div>

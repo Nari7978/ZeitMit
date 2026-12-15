@@ -333,7 +333,6 @@ const DE: Record<string, string> = {
   'Summary for users. The full legal terms and privacy policy will be published here before launch.': 'Zusammenfassung für Nutzer*innen. Die vollständigen AGB und die Datenschutzerklärung erscheinen hier vor dem Start.',
   'Terms of use': 'Nutzungsbedingungen', 'Privacy': 'Datenschutz', 'Contact': 'Kontakt',
   'ZeitMit connects adults who want company with companions who offer their time for public, non-sexual activities. Companions are independent and set their own rates, activities and boundaries. Bookings are paid through ZeitMit, which holds payments until the meet code is shared. ZeitMit charges a 10% service fee on each booking.': 'ZeitMit verbindet Erwachsene, die Gesellschaft suchen, mit Begleitpersonen, die ihre Zeit für öffentliche, nicht-sexuelle Aktivitäten anbieten. Begleitpersonen sind unabhängig und legen Preise, Aktivitäten und Grenzen selbst fest. Buchungen werden über ZeitMit bezahlt; das Geld wird gehalten, bis der Treffcode geteilt ist. ZeitMit berechnet 10 % Servicegebühr pro Buchung.',
-  'We store your email, name, profile, bookings and messages to run the service, on servers in the EU. ID photos for companion checks are deleted as soon as the check is done. We never sell your data. You can request a copy of your data or delete your account at any time in Privacy controls.': 'Wir speichern E-Mail, Name, Profil, Buchungen und Nachrichten auf Servern in der EU, um den Dienst zu betreiben. Ausweisfotos werden direkt nach der Prüfung gelöscht. Wir verkaufen nie deine Daten. Unter Privatsphäre kannst du jederzeit eine Kopie anfordern oder dein Konto löschen.',
   'Settings': 'Einstellungen', 'Gift credit ': 'Geschenkguthaben',
 
   // Server messages (errors from the API)
@@ -820,6 +819,32 @@ const DE: Record<string, string> = {
   'Allow notifications': 'Benachrichtigungen erlauben', 'Allow full-screen calls': 'Anrufe im Vollbild erlauben', 'Allow over other apps': 'Über anderen Apps erlauben',
   'Allow in the background': 'Im Hintergrund erlauben', 'Allowed': 'Erlaubt',
   'All set: requests ring even when ZeitMit is closed.': 'Alles bereit: Anfragen klingeln auch, wenn ZeitMit geschlossen ist.',
+  // Safer meet-ups: the verified photo from the ID check, "I'm here" with a selfie before the meet code, reports
+  'Just your face, clear and well lit. We compare it with your ID. Companions you book see this photo, never your ID.': 'Nur dein Gesicht, gut zu erkennen. Wir vergleichen es mit deinem Ausweis. Begleitpersonen, die du buchst, sehen dieses Foto, nie deinen Ausweis.',
+  'To keep everyone safe, every customer verifies their ID once before their first booking. Companions you book see your selfie, never your documents.': 'Damit alle sicher sind, verifiziert jede*r Kund*in einmalig den Ausweis vor der ersten Buchung. Begleitpersonen, die du buchst, sehen dein Selfie, nie deine Dokumente.',
+  'Only our review team sees your ID, and it’s deleted as soon as the check is done. Your selfie stays as your verified photo.': 'Deinen Ausweis sieht nur unser Prüfteam, und er wird gelöscht, sobald die Prüfung abgeschlossen ist. Dein Selfie bleibt als dein verifiziertes Foto.',
+  'Add a photo of your ID and a selfie.': 'Füge ein Foto deines Ausweises und ein Selfie hinzu.',
+  'Your verified photo': 'Dein verifiziertes Foto', 'Verified photo': 'Verifiziertes Foto',
+  'Companions you book see it, so they know who’s coming.': 'Begleitpersonen, die du buchst, sehen es, damit sie wissen, wer kommt.',
+  'I’m here': 'Ich bin da', 'You’re here': 'Du bist da', 'Continue without a photo': 'Ohne Foto weiter',
+  'When you arrive, tap “I’m here” and take a quick selfie. Then your code appears.': 'Wenn du ankommst, tippe auf „Ich bin da“ und mach schnell ein Selfie. Dann erscheint dein Code.',
+  'When you arrive, tap “I’m here” and take a quick selfie. Then you can enter the code.': 'Wenn du ankommst, tippe auf „Ich bin da“ und mach schnell ein Selfie. Dann kannst du den Code eingeben.',
+  'Only the ZeitMit safety team sees your selfie, if something goes wrong. It’s deleted after 7 days.': 'Dein Selfie sieht nur das ZeitMit-Sicherheitsteam, falls etwas schiefgeht. Es wird nach 7 Tagen gelöscht.',
+  'Your code shows here when you arrive.': 'Dein Code erscheint hier, wenn du ankommst.',
+  'Photos checked by ZeitMit': 'Fotos von ZeitMit geprüft', 'Checked against their ID by ZeitMit': 'Von ZeitMit mit dem Ausweis abgeglichen',
+  'Not the same person?': 'Nicht dieselbe Person?', 'Tell ZeitMit': 'Melden', 'Reported to ZeitMit': 'An ZeitMit gemeldet',
+  'Thanks. Our safety team is on it.': 'Danke. Unser Sicherheitsteam kümmert sich darum.',
+  'The camera didn’t open. You can continue without a photo.': 'Die Kamera hat sich nicht geöffnet. Du kannst ohne Foto weitermachen.',
+  'No selfie taken. Try again, or continue without a photo.': 'Kein Selfie aufgenommen. Versuch es noch einmal oder mach ohne Foto weiter.',
+  'Allow camera access in your phone settings to take a selfie.': 'Erlaube in deinen Handy-Einstellungen den Kamerazugriff, um ein Selfie aufzunehmen.',
+  'You can say you’re here from 2 hours before the start.': 'Du kannst ab 2 Stunden vor Beginn sagen, dass du da bist.',
+  'This booking isn’t waiting for you to meet.': 'Bei dieser Buchung steht kein Treffen mehr an.',
+  'Video dates happen in the app, so there’s nothing to check in for.': 'Video-Dates finden in der App statt, daher musst du nicht sagen, dass du da bist.',
+  'Take the selfie again, please.': 'Bitte nimm das Selfie noch einmal auf.',
+  'You can report this at an in-person meet-up.': 'Das kannst du bei einem persönlichen Treffen melden.',
+  'You can report this when you meet.': 'Das kannst du melden, wenn ihr euch trefft.',
+  'Payment released by ZeitMit': 'Zahlung von ZeitMit freigegeben',
+  'We store your email, name, profile, bookings and messages to run the service, on servers in the EU. ID photos are deleted as soon as the check is done. The selfie from a customer’s check stays as their verified photo, which companions they book see. “I’m here” selfies and locations are only for our safety team and are deleted after 7 days (30 days while a problem is being sorted out). We never sell your data. You can request a copy of your data or delete your account at any time in Privacy controls.': 'Wir speichern deine E-Mail, deinen Namen, dein Profil, deine Buchungen und Nachrichten, um den Dienst zu betreiben, auf Servern in der EU. Ausweisfotos werden gelöscht, sobald die Prüfung abgeschlossen ist. Das Selfie aus der Prüfung von Kund*innen bleibt als verifiziertes Foto, das gebuchte Begleitpersonen sehen. Selfies und Standorte von „Ich bin da“ sind nur für unser Sicherheitsteam und werden nach 7 Tagen gelöscht (nach 30 Tagen, solange ein Problem geklärt wird). Wir verkaufen deine Daten nie. Du kannst jederzeit unter Datenschutz eine Kopie deiner Daten anfordern oder dein Konto löschen.',
 };
 
 /** Dynamic messages: [English pattern, German replacement]. */
@@ -1271,6 +1296,18 @@ const PATTERNS: [RegExp, string][] = [
   [/^(.+) level: (.+)$/, '{$1}, Niveau: {$2}'],
   [/^(.+), (\d+) unread$/, '$1, $2 ungelesen'],
   [/^(Next free(?: video date| in person)?): (.+)\. Book it$/, '{$1}: $2. Jetzt buchen'],
+  // Safer meet-ups ("I'm here", the verified photo, reports; app and server)
+  [/^(.+) is here$/, '$1 ist da'],
+  [/^You’re here · (.+)$/, 'Du bist da · $1'],
+  [/^This is (.+)$/, 'Das ist $1'],
+  [/^(.+) verified their ID before booking\.$/, '$1 hat vor der Buchung den Ausweis verifiziert.'],
+  [/^You can say you’re here from (.+)\.$/, 'Ab {$1} kannst du sagen, dass du da bist.'],
+  [/^Not the same person as in (.+)’s photos\?$/, 'Nicht dieselbe Person wie auf den Fotos von $1?'],
+  [/^Not the same person as in (.+)’s photo\?$/, 'Nicht dieselbe Person wie auf dem Foto von $1?'],
+  [/^Don’t share your code\. You can leave: you get a full refund if our team finds it wasn’t (.+)\. In an emergency, call 112\.$/, 'Gib deinen Code nicht weiter. Du kannst gehen: Du bekommst alles erstattet, wenn unser Team feststellt, dass es nicht $1 war. Im Notfall ruf 112 an.'],
+  [/^Don’t enter a code\. You can leave: if our team finds it wasn’t (.+), you’re paid for the booking\. In an emergency, call 112\.$/, 'Gib keinen Code ein. Du kannst gehen: Wenn unser Team feststellt, dass es nicht $1 war, wirst du für die Buchung bezahlt. Im Notfall ruf 112 an.'],
+  [/^(€[\d.,]+) for your meet-up with (.+) is in your balance\.$/, '$1 für dein Treffen mit $2 ist in deinem Guthaben.'],
+  [/^ZeitMit support released (€[\d.,]+) to (.+)\.$/, 'Der ZeitMit-Support hat $1 an $2 freigegeben.'],
 ];
 
 /** Translates one string (whitespace around it is kept). */

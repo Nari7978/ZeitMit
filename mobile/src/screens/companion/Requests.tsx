@@ -25,7 +25,7 @@ export default function Requests() {
           <Box shadow={4} style={{ padding: 16, borderRadius: 22, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, gap: 12 }}>
             <Row style={{ gap: 12 }}>
               <Pressable accessibilityRole="button" accessibilityLabel={t(`View ${r.who}’s profile`)} onPress={() => openCustomer(r.customerId)} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <Initial who={r.who} hue={hueOf(r.customerId)} url={r.avatarUrl} />
+                <Initial who={r.who} hue={hueOf(r.customerId)} url={r.verifiedPhotoUrl ?? r.avatarUrl} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Row style={{ gap: 6 }}>
                     <Txt size={16} weight={700} numberOfLines={2} style={{ flexShrink: 1 }}>{r.who}</Txt>

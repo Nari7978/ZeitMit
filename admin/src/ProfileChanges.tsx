@@ -143,7 +143,8 @@ function ChangeCard({ card, say, done }: { card: Card; say: (m: string) => void;
               </div>
             ))}
           </div>
-          {gallery?.after.some((p) => p.added) ? <div className="small muted" style={{ marginTop: 8 }}>Tick “Leave out” under a new photo to approve the others without it.</div> : null}
+          <div className="small muted" style={{ marginTop: 8 }}>Check new photos show the same person as the approved ones: customers compare the companion with these photos when they meet (“Photos checked by ZeitMit”).</div>
+          {gallery?.after.some((p) => p.added) ? <div className="small muted" style={{ marginTop: 4 }}>Tick “Leave out” under a new photo to approve the others without it.</div> : null}
         </div>
       ) : null}
 

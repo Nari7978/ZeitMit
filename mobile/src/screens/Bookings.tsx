@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { colors } from '../theme';
 import { AM, eur, hours, isVideo, placeFor, ST, tabOf, videoEnded, whenShort, type BTab } from '../data';
 import { untilLabel } from '../lib/dates';
-import { FREE_CANCEL_HOURS, priceOf, useStore, type Booking } from '../store';
+import { CODE_OPENS_HOURS, FREE_CANCEL_HOURS, hasArrived, priceOf, useStore, type Booking } from '../store';
 import { bookAgain, joinVideoDate, openBookingChat, openProfile, openReschedule } from '../nav';
 import { Icon } from '../ui/Icon';
 import { Box, Enter, H, Row, Stripes, Txt, Photo } from '../ui/primitives';
@@ -11,6 +11,7 @@ import { EmptyState, Pill, PrimaryButton, StatusCover, TextButton, usePullRefres
 import { useNavBottom } from '../ui/chrome';
 import { useAppWidth } from '../ui/layout';
 import { ReschedBox } from '../ui/ReschedBox';
+import { ArrivalStep, HereStatus } from '../ui/Arrival';
 import { t } from '../i18n';
 
 const TABS: BTab[] = ['upcoming', 'pending', 'completed', 'cancelled'];
@@ -83,6 +84,7 @@ export default function Bookings() {
 
 function BookingCard({ b }: { b: Booking }) {
   const narrow = useAppWidth() < 360;
+  const arrivedHere = useStore((s) => s.arrivedHere);
   const c = { id: b.cid, name: b.companionName, hue: b.hue, photoUrl: b.photoUrl };
   const st = ST[b.status];
   const price = eur(priceOf(b));
@@ -106,8 +108,10 @@ function BookingCard({ b }: { b: Booking }) {
 
   const video = isVideo(b.act);
   // From 15 minutes before an in-person meet-up, the meet code shows on the booking itself: the companion is paid with
-  // it, so it's where the customer looks when they meet (the reminder push brings them here).
+  // it, so it's where the customer looks when they meet (the reminder push brings them here). First "I'm here" with a
+  // quick selfie, then the code.
   const codeNow = b.status === 'confirmed' && !video && !!b.otp && Date.now() / 1000 >= b.startsAt - 15 * 60;
+  const here = hasArrived(b, arrivedHere);
   // A video date whose booked time is over: the server settles it right then (no joining or cancelling any more).
   const ended = video && b.status === 'confirmed' && videoEnded(b);
   type Act = { label: string; fn: () => void; primary?: boolean };
@@ -211,7 +215,18 @@ function BookingCard({ b }: { b: Booking }) {
 
         {b.note ? <Txt size={13} color={colors.gray600} style={{ marginTop: -4 }}>{b.note}</Txt> : null}
 
-        {codeNow ? (
+        {codeNow && !here ? (
+          <View style={{ padding: 14, borderRadius: 14, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.mintSoft, gap: 10 }}>
+            <Row style={{ justifyContent: 'space-between', gap: 8 }}>
+              <Txt size={14} weight={700}>Your meet code</Txt>
+              <Icon name="key-round" size={17} />
+            </Row>
+            <HereStatus b={b} other={c.name} />
+            <ArrivalStep side="customer" bid={b.id} opensAt={b.startsAt - CODE_OPENS_HOURS * 3600} />
+          </View>
+        ) : null}
+
+        {codeNow && here ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t(`Your meet code: ${b.otp!.split('').join(' ')}. Show it to ${c.name} when you meet.`)}
@@ -230,6 +245,7 @@ function BookingCard({ b }: { b: Booking }) {
               ))}
             </Row>
             <Txt size={14} color={colors.gray800}>{`Show it to ${c.name} when you meet.`}</Txt>
+            <HereStatus b={b} other={c.name} />
           </Pressable>
         ) : null}
 

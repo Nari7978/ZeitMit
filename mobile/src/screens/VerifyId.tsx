@@ -1,4 +1,5 @@
-// ID check before the first booking: a photo of the ID document and a selfie holding it.
+// ID check before the first booking: a photo of the ID document and a selfie of just the face. The team compares them;
+// the ID photo is deleted after the check and the selfie stays as the verified photo that companions they book see.
 import { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
@@ -9,7 +10,7 @@ import { pickAndUpload } from '../lib/photos';
 import { goBack, openBooking } from '../nav';
 import { t } from '../i18n';
 import { Icon } from '../ui/Icon';
-import { Box, Enter, H, Row, Txt } from '../ui/primitives';
+import { Box, Enter, H, Photo, Row, Txt } from '../ui/primitives';
 import { CircleButton, IconTile, NotLoaded, PrimaryButton, StatusCover, TextButton } from '../ui/common';
 
 type Slot = 'doc' | 'selfie';
@@ -41,7 +42,8 @@ function VerifyIdBody({ user }: { user: User }) {
   const upload = async (slot: Slot, source: 'library' | 'camera') => {
     setUploading(slot);
     try {
-      const r = await pickAndUpload('id', source);
+      // The selfie is its own kind: it's kept as the verified photo once approved (the ID photo isn't).
+      const r = await pickAndUpload(slot === 'doc' ? 'id' : 'face', source);
       if (r) setPhotos((p) => ({ ...p, [slot]: r.id }));
     } catch (e) {
       useStore.getState().showToast((e as Error).message);
@@ -51,7 +53,7 @@ function VerifyIdBody({ user }: { user: User }) {
   };
   const choose = (slot: Slot) => {
     if (Platform.OS === 'web') return void upload(slot, 'library');
-    Alert.alert(t(slot === 'doc' ? 'Photo of your ID' : 'Selfie with your ID'), undefined, [
+    Alert.alert(t(slot === 'doc' ? 'Photo of your ID' : 'Selfie'), undefined, [
       { text: t('Take photo'), onPress: () => void upload(slot, 'camera') },
       { text: t('Choose from library'), onPress: () => void upload(slot, 'library') },
       { text: t('Cancel'), style: 'cancel' },
@@ -75,6 +77,15 @@ function VerifyIdBody({ user }: { user: User }) {
         <Txt size={15} lh={1.55} color={colors.gray800} align="center">
           {ok ? 'Your ID check is done. You can book companions now.' : 'This usually takes less than 24 hours. We’ll send you a notification when you can book.'}
         </Txt>
+        {ok && user.verifiedPhotoUrl ? (
+          <Row style={{ gap: 12, marginTop: 8, padding: 12, borderRadius: 16, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, alignSelf: 'stretch' }}>
+            <View style={{ width: 56, height: 56, borderRadius: 14, overflow: 'hidden' }}><Photo hue={60} url={user.verifiedPhotoUrl} /></View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Txt size={14} weight={700}>Your verified photo</Txt>
+              <Txt size={12} lh={1.4} color={colors.gray800}>Companions you book see it, so they know who’s coming.</Txt>
+            </View>
+          </Row>
+        ) : null}
         <View style={{ width: '100%', gap: 6, marginTop: 20 }}>
           {ok && next ? (
             <PrimaryButton label="Continue booking" onPress={() => { goBack(); openBooking(next); }} />
@@ -88,7 +99,7 @@ function VerifyIdBody({ user }: { user: User }) {
 
   const slots: [Slot, string, string, string][] = [
     ['doc', 'id-card', 'Photo of your ID', 'National ID card, passport or residence permit. All four corners visible, no glare.'],
-    ['selfie', 'scan-face', 'Selfie with your ID', 'Hold the same ID next to your face. We check that it’s really you.'],
+    ['selfie', 'scan-face', 'Selfie', 'Just your face, clear and well lit. We compare it with your ID. Companions you book see this photo, never your ID.'],
   ];
   return (
     <View style={{ flex: 1, backgroundColor: colors.sun }}>
@@ -100,7 +111,7 @@ function VerifyIdBody({ user }: { user: User }) {
         <View style={{ paddingHorizontal: 20, gap: 14 }}>
           <H size={30} ls={-0.035} style={{ marginTop: 6 }}>Verify your ID</H>
           <Txt size={15} lh={1.55} color={colors.gray800}>
-            To keep everyone safe, every customer verifies their ID once before their first booking. Companions see that you’re verified, never your documents.
+            To keep everyone safe, every customer verifies their ID once before their first booking. Companions you book see your selfie, never your documents.
           </Txt>
           {status === 'rejected' ? (
             <Box style={{ flexDirection: 'row', gap: 10, padding: 14, borderRadius: 16, backgroundColor: '#FCEBEE', borderWidth: 2, borderColor: colors.ink }}>
@@ -137,7 +148,7 @@ function VerifyIdBody({ user }: { user: User }) {
           <Row style={{ gap: 10, alignItems: 'flex-start', marginTop: 2 }}>
             <Icon name="lock" size={16} color={colors.gray600} />
             <Txt size={12} lh={1.5} color={colors.gray600} style={{ flex: 1 }}>
-              Only our review team sees these photos. They’re deleted as soon as the check is done.
+              Only our review team sees your ID, and it’s deleted as soon as the check is done. Your selfie stays as your verified photo.
             </Txt>
           </Row>
           <PrimaryButton label={busy ? 'Sending…' : 'Submit for review'} dim={!photos.doc || !photos.selfie || busy} onPress={() => void submit()} style={{ marginTop: 8 }} />

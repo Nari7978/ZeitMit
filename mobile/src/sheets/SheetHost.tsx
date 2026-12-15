@@ -6,12 +6,13 @@ import Slider from '@react-native-community/slider';
 import { useShallow } from 'zustand/react/shallow';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, font } from '../theme';
-import { A, AM, ageStr, eur, FEEDBACK_CONCERNS, FEEDBACK_GOOD, INTERESTS, kindOf, kindsOf, LANGS, PREF, SORT, WHEN, type Kind } from '../data';
+import { A, AM, ageStr, eur, FEEDBACK_CONCERNS, FEEDBACK_GOOD, INTERESTS, isVideo, kindOf, kindsOf, LANGS, PREF, SORT, WHEN, type Kind } from '../data';
 import { addDays, clock, dateLabel, KIND_SHORT, localToday, localUnix, MAX_RANGES, minutes, nextRange, PLAN_DAYS, rangeProblem, span, weekdayOf, whenAt, type HourKind, type Range } from '../lib/dates';
 import { TZ } from '../lib/tz';
 import { locale } from '../i18n';
 import { GENDERS } from '../screens/Become';
-import { filtered, FREE_CANCEL_HOURS, priceOf, toggleIn, useStore, type SheetKind } from '../store';
+import { CODE_OPENS_HOURS, filtered, FREE_CANCEL_HOURS, hasArrived, hueOf, priceOf, toggleIn, useStore, type SheetKind } from '../store';
+import { ArrivalStep, HereStatus, NotSamePerson, WhoToMeet } from '../ui/Arrival';
 import { goBack, openBooking, openProfile } from '../nav';
 import { router } from 'expo-router';
 import { Icon } from '../ui/Icon';
@@ -1151,27 +1152,56 @@ function SosSheet() {
 
 function OtpSheet() {
   const ob = useStore((s) => s.bookings.find((x) => x.id === s.otpFor));
+  const arrivedHere = useStore((s) => s.arrivedHere);
   if (!ob) return <Pad><View /></Pad>;
   const c = { name: ob.companionName };
   const rel = ob.pay === 'released';
   const amt = eur(priceOf(ob));
+  // In person, until the code is used: "I'm here" with a quick selfie first, then the code shows.
+  const meeting = ob.status === 'confirmed' && !isVideo(ob.act);
+  const gate = meeting && !rel && !hasArrived(ob, arrivedHere);
   const steps: [string, string, boolean][] = [
     ['credit-card', 'You paid ' + amt, true],
     ['lock', 'ZeitMit holds the money', true],
     ['key-round', 'Meet ' + c.name + ' and share this code', rel],
     ['wallet', 'Money released to ' + c.name, rel],
   ];
+  const who = <WhoToMeet name={c.name} url={ob.photoUrl} hue={ob.hue} note="Photos checked by ZeitMit" />;
   return (
     <Pad>
       <BigTitle>Your meet code</BigTitle>
-      <Txt size={14} lh={1.5} color={colors.gray600} style={{ marginBottom: 16 }}>Only share it with {c.name} in person, once you’ve met. Entering it releases the {amt} from ZeitMit to {c.name}.</Txt>
-      <Row style={{ gap: 10 }} >
-        {(ob.otp || '0000').split('').map((d, i) => (
-          <Box key={i} shadow={4} style={{ flex: 1, height: 76, borderRadius: 18, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: colors.sun, alignItems: 'center', justifyContent: 'center' }}>
-            <H size={40}>{d}</H>
-          </Box>
-        ))}
-      </Row>
+      {gate ? (
+        <View style={{ gap: 14 }}>
+          <View accessible accessibilityLabel={t('Your code shows here when you arrive.')} style={{ flexDirection: 'row', gap: 10 }}>
+            {[0, 1, 2, 3].map((i) => (
+              <Box key={i} style={{ flex: 1, height: 64, borderRadius: 16, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.gray500, backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="lock" size={18} color={colors.gray500} />
+              </Box>
+            ))}
+          </View>
+          <HereStatus b={ob} other={c.name} />
+          <ArrivalStep side="customer" bid={ob.id} opensAt={ob.startsAt - CODE_OPENS_HOURS * 3600} />
+          {who}
+        </View>
+      ) : (
+        <>
+          <Txt size={14} lh={1.5} color={colors.gray600} style={{ marginBottom: 16 }}>Only share it with {c.name} in person, once you’ve met. Entering it releases the {amt} from ZeitMit to {c.name}.</Txt>
+          <Row style={{ gap: 10 }} >
+            {(ob.otp || '0000').split('').map((d, i) => (
+              <Box key={i} shadow={4} style={{ flex: 1, height: 76, borderRadius: 18, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: colors.sun, alignItems: 'center', justifyContent: 'center' }}>
+                <H size={40}>{d}</H>
+              </Box>
+            ))}
+          </Row>
+          {meeting ? (
+            <View style={{ gap: 12, marginTop: 16 }}>
+              <HereStatus b={ob} other={c.name} />
+              {who}
+              <NotSamePerson side="customer" bid={ob.id} name={c.name} reported={ob.reported} />
+            </View>
+          ) : null}
+        </>
+      )}
       <View style={{ marginTop: 22 }}>
         {steps.map(([icon, t, done], i) => (
           <Row key={t} style={{ gap: 12, alignItems: 'flex-start' }}>
@@ -1196,10 +1226,14 @@ function OtpSheet() {
 function OtpInSheet() {
   const otpIn = useStore((s) => s.otpIn);
   const u = useStore((s) => s.comp.upcoming.find((x) => x.id === s.otpIn.uid) || s.comp.done.find((x) => x.id === s.otpIn.uid));
+  const arrivedHere = useStore((s) => s.arrivedHere);
   const ref = useRef<TextInputInstance>(null);
   if (!u) return <Pad><View /></Pad>;
   const amt = eur(u.payout / 100);
   const v = otpIn.val;
+  const first = u.who.split(' ')[0];
+  // The customer's face, checked against their ID by ZeitMit (customers verified before app 1.3.15 have none).
+  const who = u.verifiedPhotoUrl ? <WhoToMeet name={first} url={u.verifiedPhotoUrl} hue={hueOf(u.customerId)} note="Checked against their ID by ZeitMit" /> : null;
 
   if (otpIn.done) {
     return (
@@ -1217,9 +1251,28 @@ function OtpInSheet() {
       </Pad>
     );
   }
+  // "I'm here" with a quick selfie first, then the code can be entered.
+  if (u.status === 'confirmed' && !hasArrived(u, arrivedHere)) {
+    return (
+      <Pad>
+        <BigTitle>Enter {u.who}’s code</BigTitle>
+        <View style={{ gap: 14 }}>
+          {who ?? (u.customer?.verified ? <Txt size={14} lh={1.5} color={colors.gray800}>{`${first} verified their ID before booking.`}</Txt> : null)}
+          <HereStatus b={u} other={first} />
+          <ArrivalStep side="companion" bid={u.id} opensAt={u.startsAt - CODE_OPENS_HOURS * 3600} />
+        </View>
+      </Pad>
+    );
+  }
   return (
     <Pad>
       <BigTitle>Enter {u.who}’s code</BigTitle>
+      {who || u.arrived?.me ? (
+        <View style={{ gap: 10, marginBottom: 14 }}>
+          {who}
+          <HereStatus b={u} other={first} />
+        </View>
+      ) : null}
       <Txt size={14} lh={1.5} color={colors.gray600} style={{ marginBottom: 18 }}>Ask {u.who} for their 4-digit meet code when you meet. {amt} is released to you as soon as it matches.</Txt>
       <Pressable accessibilityLabel={t('Meet code')} onPress={() => ref.current?.focus()}>
         <Row style={{ gap: 10 }}>
@@ -1249,6 +1302,7 @@ function OtpInSheet() {
         </Row>
       ) : null}
       <PrimaryButton label="Confirm & release payment" weight={700} shadowColor={colors.mint} dim={v.length < 4} style={{ marginTop: 16 }} onPress={() => useStore.getState().verifyOtp()} />
+      {who && u.status === 'confirmed' ? <View style={{ marginTop: 14 }}><NotSamePerson side="companion" bid={u.id} name={first} reported={u.reported} /></View> : null}
     </Pad>
   );
 }

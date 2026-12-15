@@ -19,6 +19,8 @@ import { Initial } from './companion/Shell';
 type Together = { id: string; act: ActId; startsAt: number; dur: number; status: BookingStatus; day: string; time: string };
 type Customer = {
   id: string; name: string; bio: string; avatarUrl: string | null; verified: boolean; since: number; gender: Gender | null; age: number | null;
+  /** Their face, checked against their ID by ZeitMit: while a booking with you is open and for 30 days after meeting. */
+  verifiedPhotoUrl?: string | null;
   languages: string[]; interests: string[]; meetups: number; together: Together[];
 };
 
@@ -63,8 +65,14 @@ export default function CustomerProfile() {
         </Row>
         <View style={{ alignItems: 'center', gap: 6, paddingHorizontal: 20, marginTop: 4 }}>
           <Box shadow={4} fit style={{ borderRadius: 32, borderWidth: 2, borderColor: colors.ink, overflow: 'hidden' }}>
-            <Initial who={p.name} hue={hueOf(p.id)} url={p.avatarUrl} size={128} radius={30} fontSize={46} />
+            <Initial who={p.name} hue={hueOf(p.id)} url={p.verifiedPhotoUrl ?? p.avatarUrl} size={128} radius={30} fontSize={46} />
           </Box>
+          {p.verifiedPhotoUrl ? (
+            <Row style={{ gap: 5, marginTop: 6 }}>
+              <Icon name="badge-check" size={14} color={colors.greenDeep} />
+              <Txt size={12} weight={600} color={colors.greenDeep}>Checked against their ID by ZeitMit</Txt>
+            </Row>
+          ) : null}
           <H size={28} ls={-0.03} align="center" style={{ marginTop: 10 }}>{p.age ? `${first}, ${p.age}` : p.name}</H>
           <Txt size={14} color={colors.gray600} align="center">{[gender, memberSince(p.since)].filter(Boolean).join(' · ')}</Txt>
           <Row style={{ gap: 8, marginTop: 8, flexWrap: 'wrap', justifyContent: 'center' }}>

@@ -70,7 +70,7 @@ export default function Overview() {
         return (
           <Box key={b.id} shadow={4} shadowColor={colors.greenDeep} style={[card, { backgroundColor: colors.mintSoft }]}>
             <Row style={{ gap: 12 }}>
-              <Initial who={b.who} hue={hueOf(b.customerId)} url={b.avatarUrl} />
+              <Initial who={b.who} hue={hueOf(b.customerId)} url={b.verifiedPhotoUrl ?? b.avatarUrl} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Txt size={16} weight={700}>
                   {video ? (b.startsAt <= nowS ? `Video date with ${first} now` : `Video date with ${first} at ${b.time}`) : b.startsAt <= nowS ? `Meeting ${first} now` : `Meeting ${first} at ${b.time}`}
@@ -96,7 +96,7 @@ export default function Overview() {
       {waiting.slice(0, 3).map((r) => (
         <Box key={r.id} shadow={4} style={card}>
           <Pressable accessibilityRole="button" accessibilityLabel={t(`Request from ${r.who}`)} onPress={() => router.navigate('/companion/requests')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Initial who={r.who} hue={hueOf(r.customerId)} url={r.avatarUrl} />
+            <Initial who={r.who} hue={hueOf(r.customerId)} url={r.verifiedPhotoUrl ?? r.avatarUrl} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt size={12} weight={700} color={colors.roseDeep}>New request</Txt>
               <Txt size={16} weight={700} numberOfLines={2}>{r.who}</Txt>
@@ -138,7 +138,7 @@ export default function Overview() {
         <PressBox shadow={4} fx="push" onPress={() => router.navigate('/companion/calendar')} accessibilityLabel={t('Next up')} style={card}>
           <Txt size={13} weight={600} color={colors.gray600}>Next up</Txt>
           <Row style={{ gap: 12 }}>
-            <Initial who={next.who} hue={hueOf(next.customerId)} url={next.avatarUrl} />
+            <Initial who={next.who} hue={hueOf(next.customerId)} url={next.verifiedPhotoUrl ?? next.avatarUrl} />
             <View style={{ flex: 1 }}>
               <Txt size={16} weight={700}>{next.who} · {AM[next.act].label}</Txt>
               <Txt size={13} color={colors.gray600}>{next.day} · {next.time}–{next.end} · {hours(next.dur)}</Txt>

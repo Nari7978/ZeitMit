@@ -3,18 +3,23 @@ import type { AppEnv } from '../types';
 import { requireAuth, verifySession } from '../lib/auth';
 import { fail, newId } from '../lib/util';
 import { propose, waitingOf } from '../lib/profileChanges';
+import { signatureOk } from '../lib/photoLinks';
 
 const MAX_B64 = 700_000; // ≈ 500 KB image; the app sends ~100 KB JPEGs
-const KINDS = ['avatar', 'companion', 'gallery', 'id'] as const;
+const KINDS = ['avatar', 'companion', 'gallery', 'id', 'face', 'arrival'] as const;
+/** Never public: the ID check's photos, the verified face photo and "I'm here" selfies. */
+const PRIVATE = new Set(['id', 'face', 'arrival']);
 
 export const photos = new Hono<AppEnv>();
 
 /**
- * Upload a photo. Body: { kind: 'avatar' | 'companion' | 'gallery' | 'id', data: base64, mime? }
+ * Upload a photo. Body: { kind: 'avatar' | 'companion' | 'gallery' | 'id' | 'face' | 'arrival', data: base64, mime? }
  * avatar → becomes the user's picture; companion → the companion listing photo (if a listing exists; on an approved
  * listing it waits for review first: `review: true`);
  * gallery → one of a companion's extra photos (attached with the application or PUT /companion/gallery);
- * id → kept private for the admin review and deleted after the decision.
+ * id → the ID document (or, from older apps, a selfie holding it): kept private for the admin review and deleted after
+ * the decision; face → the ID check's selfie of just the face: private, kept as the verified photo once approved;
+ * arrival → an "I'm here" selfie at a meet-up: private (owner and admins), deleted after a week.
  */
 photos.post('/', requireAuth, async (c) => {
   const u = c.get('user');
@@ -49,12 +54,17 @@ photos.post('/', requireAuth, async (c) => {
   return c.json({ id, url: `/photos/${id}` }, 201);
 });
 
-/** Serve a photo. Profile photos are public; ID photos only to their owner and admins. */
+/**
+ * Serve a photo. Profile photos are public. Private ones only to their owner and admins, and a verified face photo
+ * also through a signed link that runs out (given to companions the customer booked: lib/photoLinks.ts).
+ */
 photos.get('/:id', async (c) => {
-  const p = await c.env.DB.prepare('SELECT owner_id, kind, mime, data FROM photos WHERE id = ?').bind(c.req.param('id'))
+  const id = c.req.param('id');
+  const p = await c.env.DB.prepare('SELECT owner_id, kind, mime, data FROM photos WHERE id = ?').bind(id)
     .first<{ owner_id: string; kind: string; mime: string; data: string }>();
   if (!p) fail(404, 'Photo not found.');
-  if (p!.kind === 'id') {
+  const priv = PRIVATE.has(p!.kind);
+  if (priv && !(p!.kind === 'face' && (await signatureOk(c.env, id, c.req.query('exp'), c.req.query('sig'))))) {
     const h = c.req.header('Authorization') ?? '';
     const token = h.startsWith('Bearer ') ? h.slice(7) : c.req.query('token') ?? '';
     const viewer = token ? await verifySession(token, c.env.JWT_SECRET) : null;
@@ -64,7 +74,8 @@ photos.get('/:id', async (c) => {
   return new Response(bytes, {
     headers: {
       'Content-Type': p!.mime,
-      'Cache-Control': p!.kind === 'id' ? 'private, no-store' : 'public, max-age=31536000, immutable',
+      // A verified photo may be cached on the phone for a day (its signed link changes daily); other private ones never.
+      'Cache-Control': p!.kind === 'face' ? 'private, max-age=86400' : priv ? 'private, no-store' : 'public, max-age=31536000, immutable',
       'Access-Control-Allow-Origin': '*',
     },
   });

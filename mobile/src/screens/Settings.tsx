@@ -362,7 +362,7 @@ function Terms() {
       <Head>Terms of use</Head>
       <Para>ZeitMit connects adults who want company with companions who offer their time for public, non-sexual activities. Companions are independent and set their own rates, activities and boundaries. Bookings are paid through ZeitMit, which holds payments until the meet code is shared or the video date ends. ZeitMit charges a 10% service fee on each booking, which isn’t refundable once the companion accepts.</Para>
       <Head>Privacy</Head>
-      <Para>We store your email, name, profile, bookings and messages to run the service, on servers in the EU. ID photos for companion checks are deleted as soon as the check is done. We never sell your data. You can request a copy of your data or delete your account at any time in Privacy controls.</Para>
+      <Para>We store your email, name, profile, bookings and messages to run the service, on servers in the EU. ID photos are deleted as soon as the check is done. The selfie from a customer’s check stays as their verified photo, which companions they book see. “I’m here” selfies and locations are only for our safety team and are deleted after 7 days (30 days while a problem is being sorted out). We never sell your data. You can request a copy of your data or delete your account at any time in Privacy controls.</Para>
       <Head>Contact</Head>
       <Para>{SUPPORT_EMAIL}</Para>
     </>

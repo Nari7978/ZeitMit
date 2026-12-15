@@ -6,7 +6,7 @@ import { notify } from '../lib/notify';
 import { berlinWhen, euros, fail, now, parseJson } from '../lib/util';
 import { ACT_LABEL, VIDEO_ACT, type Env } from '../types';
 import { balanceOf, groupIban, maskIban, owesPayout } from './payouts';
-import { refundBooking, waitSeconds } from './bookings';
+import { ARRIVAL_KEEP_DAYS, ARRIVAL_KEEP_OPEN_DAYS, refundBooking, releaseBySupport, waitSeconds } from './bookings';
 import { refundPayment, stripeOn } from '../lib/stripe';
 import { freeNowSwitchedOn } from '../lib/hours';
 import { dateIn, DEFAULT_TZ, localToUnix } from '../lib/time';
@@ -205,12 +205,16 @@ admin.post('/profile-changes/:id', async (c) => {
 admin.get('/verifications', async (c) => {
   const status = c.req.query('status') ?? 'pending';
   const r = await c.env.DB.prepare(
-    'SELECT id, email, name, id_status, id_doc_photo_id, id_selfie_photo_id, id_submitted_at, id_note, created_at FROM users WHERE id_status = ? ORDER BY id_submitted_at LIMIT 200',
-  ).bind(status).all<{ id: string; email: string; name: string; id_status: string; id_doc_photo_id: string | null; id_selfie_photo_id: string | null; id_submitted_at: number | null; id_note: string | null; created_at: number }>();
+    `SELECT id, email, name, id_status, id_doc_photo_id, id_selfie_photo_id, id_submitted_at, id_note, created_at,
+       (SELECT kind FROM photos p WHERE p.id = users.id_selfie_photo_id) AS selfie_kind
+     FROM users WHERE id_status = ? ORDER BY id_submitted_at LIMIT 200`,
+  ).bind(status).all<{ id: string; email: string; name: string; id_status: string; id_doc_photo_id: string | null; id_selfie_photo_id: string | null; id_submitted_at: number | null; id_note: string | null; created_at: number; selfie_kind: string | null }>();
   return c.json(r.results.map((x) => ({
     id: x.id, email: x.email, name: x.name, status: x.id_status, submittedAt: x.id_submitted_at, note: x.id_note, createdAt: x.created_at,
     idPhotoUrl: x.id_doc_photo_id ? `/photos/${x.id_doc_photo_id}` : null,
     selfieUrl: x.id_selfie_photo_id ? `/photos/${x.id_selfie_photo_id}` : null,
+    // 'face': a selfie of just the face, kept as their verified photo when approved. 'id': a selfie holding the ID (older apps).
+    selfieKind: x.selfie_kind === 'face' ? 'face' : x.id_selfie_photo_id ? 'id' : null,
   })));
 });
 
@@ -219,15 +223,21 @@ admin.post('/verifications/:id/:decision', async (c) => {
   if (decision !== 'approve' && decision !== 'reject') fail(400, 'Use approve or reject.');
   const id = c.req.param('id');
   const { reason } = await c.req.json<{ reason?: string }>().catch(() => ({}) as { reason?: string });
-  const row = await c.env.DB.prepare('SELECT id_doc_photo_id, id_selfie_photo_id FROM users WHERE id = ?').bind(id)
-    .first<{ id_doc_photo_id: string | null; id_selfie_photo_id: string | null }>();
+  const row = await c.env.DB.prepare(
+    'SELECT id_doc_photo_id, id_selfie_photo_id, verified_photo_id, (SELECT kind FROM photos p WHERE p.id = users.id_selfie_photo_id) AS selfie_kind FROM users WHERE id = ?',
+  ).bind(id).first<{ id_doc_photo_id: string | null; id_selfie_photo_id: string | null; verified_photo_id: string | null; selfie_kind: string | null }>();
   if (!row) fail(404, 'User not found.');
   const note = decision === 'reject' ? (reason?.trim().slice(0, 200) || 'The photos weren’t clear enough to verify you.') : null;
-  // The photos are only needed for this decision: delete them right away (GDPR data minimisation).
+  // An approved selfie of just the face stays as their verified photo (companions they book see it). Everything else
+  // is only needed for this decision and is deleted right away (GDPR data minimisation): the ID document, a selfie
+  // holding the ID, and a verified photo this one replaces.
+  const keep = decision === 'approve' && row!.selfie_kind === 'face' ? row!.id_selfie_photo_id : null;
+  const gone = [row!.id_doc_photo_id, keep ? null : row!.id_selfie_photo_id, keep && row!.verified_photo_id !== keep ? row!.verified_photo_id : null]
+    .filter((x): x is string => !!x);
   await c.env.DB.batch([
-    c.env.DB.prepare('UPDATE users SET id_status = ?, id_note = ?, id_doc_photo_id = NULL, id_selfie_photo_id = NULL WHERE id = ?')
-      .bind(decision === 'approve' ? 'approved' : 'rejected', note, id),
-    c.env.DB.prepare('DELETE FROM photos WHERE id IN (?, ?)').bind(row!.id_doc_photo_id ?? '', row!.id_selfie_photo_id ?? ''),
+    c.env.DB.prepare('UPDATE users SET id_status = ?, id_note = ?, id_doc_photo_id = NULL, id_selfie_photo_id = NULL, verified_photo_id = COALESCE(?, verified_photo_id) WHERE id = ?')
+      .bind(decision === 'approve' ? 'approved' : 'rejected', note, keep, id),
+    ...gone.map((x) => c.env.DB.prepare('DELETE FROM photos WHERE id = ?').bind(x)),
   ]);
   await notify(c.env, id, decision === 'approve'
     ? { icon: 'badge-check', tone: 'success', title: 'You’re verified', body: 'Your ID check is done. You can book companions now.', go: 'home' }
@@ -252,7 +262,10 @@ admin.get('/bookings', async (c) => {
   const [r, counts] = await Promise.all([
     c.env.DB.prepare(
       `SELECT b.id, b.status, b.kind, b.pay_status, b.activity, b.starts_at, b.ends_at, b.created_at, b.expires_at, b.decided_at, b.conflict_with,
-         b.total, b.fee, b.subtotal, b.topup, b.refunded, b.billed_minutes, b.cancel_note, b.cancelled_by, b.cancel_reason, u.email AS customer, cp.display_name AS companion, cp.timezone AS companion_tz
+         b.total, b.fee, b.subtotal, b.topup, b.refunded, b.billed_minutes, b.cancel_note, b.cancelled_by, b.cancel_reason, u.email AS customer, cp.display_name AS companion, cp.timezone AS companion_tz,
+         (SELECT a.at FROM arrivals a WHERE a.booking_id = b.id AND a.side = 'customer') AS arr_customer,
+         (SELECT a.at FROM arrivals a WHERE a.booking_id = b.id AND a.side = 'companion') AS arr_companion,
+         (SELECT COUNT(*) FROM reports r WHERE r.booking_id = b.id) AS meet_reports
        FROM bookings b JOIN users u ON u.id = b.customer_id JOIN companions cp ON cp.user_id = b.companion_id
        WHERE ${where.join(' AND ')} ORDER BY b.created_at DESC LIMIT 200`,
     ).bind(...args).all(),
@@ -260,6 +273,57 @@ admin.get('/bookings', async (c) => {
   ]);
   return c.json({ bookings: r.results, counts: Object.fromEntries(counts.results.map((x) => [x.status, x.n])) });
 });
+
+/** Metres between two points (haversine), for how far apart two "I'm here" locations were. */
+const metresBetween = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+  const r = Math.PI / 180;
+  const h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lng - a.lng) * r) / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(h)));
+};
+
+/**
+ * How an in-person meet-up started, to decide a report or a payment that still waits: both "I'm here" selfies (with
+ * time and place) next to the photos to compare them with: the customer's verified photo and the companion's profile
+ * photo. Selfies and locations are deleted after ARRIVAL_KEEP_DAYS (ARRIVAL_KEEP_OPEN_DAYS while something is open).
+ */
+admin.get('/bookings/:id/meet', async (c) => {
+  const b = await c.env.DB.prepare(
+    `SELECT b.id, b.activity, b.starts_at, b.ends_at, b.place, b.status, b.pay_status, b.total, b.subtotal, b.code_attempts,
+       u.name AS customer_name, u.email AS customer_email, u.verified_photo_id, cp.display_name AS companion_name, cp.photo_id, cu.email AS companion_email
+     FROM bookings b JOIN users u ON u.id = b.customer_id JOIN companions cp ON cp.user_id = b.companion_id JOIN users cu ON cu.id = b.companion_id
+     WHERE b.id = ?`,
+  ).bind(c.req.param('id')).first<{
+    id: string; activity: keyof typeof ACT_LABEL; starts_at: number; ends_at: number; place: string; status: string; pay_status: string; total: number; subtotal: number; code_attempts: number;
+    customer_name: string; customer_email: string; verified_photo_id: string | null; companion_name: string; photo_id: string | null; companion_email: string;
+  }>();
+  if (!b) fail(404, 'Booking not found.');
+  const [arr, reps] = await Promise.all([
+    c.env.DB.prepare('SELECT side, at, photo_id, skipped, lat, lng, accuracy, cleared_at FROM arrivals WHERE booking_id = ?').bind(b!.id)
+      .all<{ side: string; at: number; photo_id: string | null; skipped: string | null; lat: number | null; lng: number | null; accuracy: number | null; cleared_at: number | null }>(),
+    c.env.DB.prepare('SELECT r.id, r.reason, r.status, r.created_at, a.email AS reporter FROM reports r JOIN users a ON a.id = r.reporter_id WHERE r.booking_id = ? ORDER BY r.created_at')
+      .bind(b!.id).all(),
+  ]);
+  const arrival = (side: string) => {
+    const a = arr.results.find((x) => x.side === side);
+    return a ? {
+      at: a.at, photoUrl: a.photo_id ? `/photos/${a.photo_id}` : null, skipped: a.skipped, cleared: !!a.cleared_at,
+      lat: a.lat, lng: a.lng, accuracy: a.accuracy !== null ? Math.round(a.accuracy) : null,
+    } : null;
+  };
+  const cu = arrival('customer'), co = arrival('companion');
+  return c.json({
+    id: b!.id, act: ACT_LABEL[b!.activity], when: berlinWhen(b!.starts_at).full, place: b!.place, status: b!.status, pay: b!.pay_status,
+    total: b!.total, subtotal: b!.subtotal, codeAttempts: b!.code_attempts, started: b!.starts_at <= now(),
+    customer: { name: b!.customer_name, email: b!.customer_email, verifiedPhotoUrl: b!.verified_photo_id ? `/photos/${b!.verified_photo_id}` : null, arrival: cu },
+    companion: { name: b!.companion_name, email: b!.companion_email, photoUrl: b!.photo_id ? `/photos/${b!.photo_id}` : null, arrival: co },
+    apartMetres: cu?.lat != null && co?.lat != null ? Math.round(metresBetween({ lat: cu.lat, lng: cu.lng! }, { lat: co.lat, lng: co.lng! })) : null,
+    reports: reps.results,
+    keepDays: reps.results.length || (b!.status === 'confirmed' && b!.pay_status === 'held') ? ARRIVAL_KEEP_OPEN_DAYS : ARRIVAL_KEEP_DAYS,
+  });
+});
+
+/** Pays the companion for an in-person meet-up whose code was never entered (the held payment is captured). */
+admin.post('/bookings/:id/release', async (c) => c.json({ ok: true, released: await releaseBySupport(c.env, c.req.param('id'), c.executionCtx) }));
 
 /**
  * Conflict checks: confirmed bookings of one companion that haven't ended yet and whose times overlap (there should
@@ -642,6 +706,8 @@ admin.delete('/users/:id', async (c) => {
   await c.env.DB.batch([
     c.env.DB.prepare('DELETE FROM conversations WHERE customer_id = ?1 OR companion_id = ?1').bind(id),
     c.env.DB.prepare(`DELETE FROM checkins WHERE user_id = ?1 OR booking_id IN ${mine}`).bind(id),
+    // "I'm here" records of their bookings (the other side's selfies go with the hourly clean-up: cleanArrivals).
+    c.env.DB.prepare(`DELETE FROM arrivals WHERE user_id = ?1 OR booking_id IN ${mine}`).bind(id),
     c.env.DB.prepare(`DELETE FROM reviews WHERE companion_id = ?1 OR booking_id IN ${mine}`).bind(id),
     c.env.DB.prepare(`DELETE FROM meet_feedback WHERE from_id = ?1 OR about_id = ?1 OR booking_id IN ${mine}`).bind(id),
     c.env.DB.prepare('DELETE FROM messages WHERE sender_id = ?1').bind(id),

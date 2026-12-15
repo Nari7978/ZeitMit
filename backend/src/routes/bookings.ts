@@ -11,6 +11,7 @@ import { inBackground, sendBookingConfirmation, sendBookingInvoice } from '../li
 import { dateIn, DEFAULT_TZ, localToUnix, minutes, realDate, whenIn } from '../lib/time';
 import { CONTACT_MSG, euros, fail, hasContactDetails, newId, now, parseJson, safeEqual } from '../lib/util';
 import { newMeetCode } from '../lib/meetCode';
+import { signedPhotos } from '../lib/photoLinks';
 import { cancelIntent, capture, captureAmount, createCheckout, expireSession, getSession, intentOf, stripeOn } from '../lib/stripe';
 import { earned, unpaidTime, type Presence } from '../lib/videoDate';
 import { balanceOf } from './payouts';
@@ -87,8 +88,20 @@ const freeUntilOf = (b: Pick<BookingRow, 'starts_at' | 'decided_at'>) =>
 /** What went back to the customer (bookings refunded before migration 0020 got their whole total back). */
 const refundedOf = (b: BookingRow) => b.refunded || (b.pay_status === 'refunded' ? b.total : 0);
 
+/** "I'm here" times of both sides and whether the viewer reported the other one (list queries add them: ARRIVAL_SQL). */
+type ArrivalInfo = { arr_customer?: number | null; arr_companion?: number | null; my_report?: number };
+/** In person, once accepted: when each side said they're here (null: not yet). */
+const arrivedOf = (b: BookingRow & ArrivalInfo, side: 'customer' | 'companion') =>
+  b.activity !== VIDEO_ACT && (b.status === 'confirmed' || b.status === 'completed')
+    ? side === 'customer' ? { me: b.arr_customer ?? null, other: b.arr_companion ?? null } : { me: b.arr_companion ?? null, other: b.arr_customer ?? null }
+    : undefined;
+/** Columns for arrivedOf and `reported` (?1 is the viewer). */
+const ARRIVAL_SQL = `(SELECT a.at FROM arrivals a WHERE a.booking_id = b.id AND a.side = 'customer') AS arr_customer,
+       (SELECT a.at FROM arrivals a WHERE a.booking_id = b.id AND a.side = 'companion') AS arr_companion,
+       EXISTS (SELECT 1 FROM reports r WHERE r.booking_id = b.id AND r.reporter_id = ?1) AS my_report`;
+
 /** Booking as the customer sees it (includes the meet code). */
-const forCustomer = (b: BookingRow & { companion_name?: string; hue?: number; photo_id?: string | null }, m: boolean, tz: string) => ({
+const forCustomer = (b: BookingRow & ArrivalInfo & { companion_name?: string; hue?: number; photo_id?: string | null }, m: boolean, tz: string) => ({
   id: b.id, cid: b.companion_id, companionName: b.companion_name, hue: b.hue, photoUrl: b.photo_id ? `/photos/${b.photo_id}` : null, act: b.activity, kind: b.kind,
   instant: b.instant ? true : undefined,
   ...timeOf(b, tz), place: b.place, note: b.cancel_note ?? undefined, status: shown(b.status, m),
@@ -102,12 +115,18 @@ const forCustomer = (b: BookingRow & { companion_name?: string; hue?: number; ph
   freeUntil: b.status === 'confirmed' ? freeUntilOf(b) : undefined,
   decidedAt: b.decided_at ?? undefined,
   feedback: !!(b as { my_feedback?: number }).my_feedback,
+  // "I'm here": the app shows the meet code once you've said you're here (older apps show it as before).
+  arrived: arrivedOf(b, 'customer'), reported: b.my_report ? true : undefined,
 });
 
 /** Booking as the companion sees it (never includes the meet code). */
-type CustomerInfo = { customer_name?: string; avatar_id?: string | null; customer_bio?: string | null; customer_id_status?: string; customer_since?: number };
-const forCompanion = (b: BookingRow & CustomerInfo, m: boolean, tz: string) => ({
+type CustomerInfo = { customer_name?: string; avatar_id?: string | null; customer_bio?: string | null; customer_id_status?: string; customer_since?: number; verified_photo_id?: string | null };
+/** `faces`: signed links to customers' verified photos (lib/photoLinks.ts), shown on requests and coming meet-ups only. */
+const forCompanion = (b: BookingRow & CustomerInfo & ArrivalInfo, m: boolean, tz: string, faces?: Map<string, string>) => ({
   id: b.id, who: b.customer_name || 'Customer', customerId: b.customer_id, avatarUrl: b.avatar_id ? `/photos/${b.avatar_id}` : null, act: b.activity, kind: b.kind,
+  // The customer's face, checked against their ID by ZeitMit, so you know who you're meeting.
+  verifiedPhotoUrl: (b.status === 'pending' || b.status === 'confirmed') && b.verified_photo_id ? faces?.get(b.verified_photo_id) ?? null : null,
+  arrived: arrivedOf(b, 'companion'), reported: b.my_report ? true : undefined,
   instant: b.instant ? true : undefined,
   // What a companion may know about who is booking: never the email or documents.
   customer: { bio: b.customer_bio ?? '', verified: b.customer_id_status === 'approved', since: b.customer_since ?? null },
@@ -477,10 +496,11 @@ bookings.get('/', async (c) => {
   await expirePending(c.env, { customer: u.id });
   await endVideoDates(c.env, u.id);
   const r = await c.env.DB.prepare(
-    `SELECT b.*, c.display_name AS companion_name, c.hue, c.photo_id, EXISTS (SELECT 1 FROM meet_feedback f WHERE f.booking_id = b.id AND f.from_id = ?1) AS my_feedback
+    `SELECT b.*, c.display_name AS companion_name, c.hue, c.photo_id, EXISTS (SELECT 1 FROM meet_feedback f WHERE f.booking_id = b.id AND f.from_id = ?1) AS my_feedback,
+       ${ARRIVAL_SQL}
      FROM bookings b JOIN companions c ON c.user_id = b.companion_id
      WHERE b.customer_id = ?1 AND b.paid = 1 ORDER BY b.starts_at DESC LIMIT 200`,
-  ).bind(u.id).all<BookingRow & { companion_name: string; hue: number }>();
+  ).bind(u.id).all<BookingRow & ArrivalInfo & { companion_name: string; hue: number }>();
   const m = modern(c);
   return c.json(r.results.map((b) => forCustomer(b, m, u.tz)));
 });
@@ -904,11 +924,12 @@ companionBookings.get('/', async (c) => {
   await expirePending(c.env, { companion: u.id });
   await endVideoDates(c.env, u.id);
   const rows = (where: string, order: string, limit: number) => c.env.DB.prepare(
-    `SELECT b.*, u.name AS customer_name, u.avatar_id, u.bio AS customer_bio, u.id_status AS customer_id_status, u.created_at AS customer_since,
-       EXISTS (SELECT 1 FROM meet_feedback f WHERE f.booking_id = b.id AND f.from_id = ?1) AS my_feedback
+    `SELECT b.*, u.name AS customer_name, u.avatar_id, u.bio AS customer_bio, u.id_status AS customer_id_status, u.created_at AS customer_since, u.verified_photo_id,
+       EXISTS (SELECT 1 FROM meet_feedback f WHERE f.booking_id = b.id AND f.from_id = ?1) AS my_feedback,
+       ${ARRIVAL_SQL}
      FROM bookings b JOIN users u ON u.id = b.customer_id
      WHERE b.companion_id = ?1 AND b.paid = 1 AND ${where} ORDER BY ${order} LIMIT ${limit}`,
-  ).bind(u.id).all<BookingRow & CustomerInfo>();
+  ).bind(u.id).all<BookingRow & CustomerInfo & ArrivalInfo>();
   const [open, met, closed, sums, balance] = await Promise.all([
     rows("b.status IN ('pending', 'confirmed')", 'b.starts_at', 500),
     rows("b.status = 'completed'", 'b.starts_at DESC', 100),
@@ -923,12 +944,13 @@ companionBookings.get('/', async (c) => {
   const m = modern(c);
   const pending = open.results.filter((b) => b.status === 'pending');
   const overlaps = (b: BookingRow) => pending.filter((o) => o.id !== b.id && o.starts_at < b.ends_at && o.ends_at > b.starts_at).length;
+  const faces = await signedPhotos(c.env, open.results.map((b) => b.verified_photo_id));
   const done = met.results.map((b) => forCompanion(b, m, u.tz));
   const history = [...done, ...closed.results.map((b) => forCompanion(b, m, u.tz))].sort((a, b) => b.startsAt - a.startsAt);
   return c.json({
-    requests: pending.map((b) => ({ ...forCompanion(b, m, u.tz), overlaps: overlaps(b) })),
+    requests: pending.map((b) => ({ ...forCompanion(b, m, u.tz, faces), overlaps: overlaps(b) })),
     // A video date that has ended is never still to come, even before it's settled (an in-person one waits for its code).
-    upcoming: open.results.filter((b) => b.status === 'confirmed' && !(b.activity === VIDEO_ACT && b.ends_at <= now())).map((b) => forCompanion(b, m, u.tz)),
+    upcoming: open.results.filter((b) => b.status === 'confirmed' && !(b.activity === VIDEO_ACT && b.ends_at <= now())).map((b) => forCompanion(b, m, u.tz, faces)),
     done,
     history,
     earnings: {
@@ -1074,6 +1096,175 @@ companionBookings.post('/:id/verify-code', async (c) => {
   await notify(c.env, b.customer_id, { icon: 'wallet', tone: 'success', title: 'Payment released to ' + p.companion, body: `Meet code confirmed. ${euros(b.total)} sent from ZeitMit.`, go: 'tab:completed' }, c.executionCtx);
   return c.json({ ok: true, released: b.subtotal });
 });
+
+// ---------------- "I'm here": a selfie when you arrive, and "not the same person" ----------------
+
+/**
+ * Each side says "I'm here" when they arrive at an in-person meet-up, with a selfie, before the app shows the meet
+ * code (customer) or lets them enter it (companion). The selfie and location are only for the ZeitMit team, after a
+ * report or when the code was never entered, and are deleted after a week (cleanArrivals). Nothing depends on it: the
+ * code works without it (older apps, no camera), it's a record of who came. Companions compare the customer with their
+ * verified photo, and customers the companion with their profile photos; "not the same person" tells the team.
+ */
+export const ARRIVE_FROM_S = 2 * 3600;
+/** How long "I'm here" selfies and locations are kept after the meet-up ends, and when there's something to decide. */
+export const ARRIVAL_KEEP_DAYS = 7;
+export const ARRIVAL_KEEP_OPEN_DAYS = 30;
+
+type Side = 'customer' | 'companion';
+type ArrivalBody = { photoId?: unknown; skipped?: unknown; lat?: unknown; lng?: unknown; accuracy?: unknown };
+
+/** Both sides' "I'm here" times for one booking. */
+async function arrivalsOf(env: Env, bookingId: string) {
+  const r = await env.DB.prepare('SELECT side, at FROM arrivals WHERE booking_id = ?').bind(bookingId).all<{ side: Side; at: number }>();
+  return Object.fromEntries(r.results.map((a) => [a.side, a.at])) as Partial<Record<Side, number>>;
+}
+
+async function arrive(c: { env: Env; req: { json<T>(): Promise<T> }; executionCtx: Ctx }, b: BookingRow, side: Side, uid: string) {
+  if (b.status !== 'confirmed') fail(409, 'This booking isn’t waiting for you to meet.');
+  if (b.activity === VIDEO_ACT) fail(409, 'Video dates happen in the app, so there’s nothing to check in for.');
+  if (b.starts_at - now() > ARRIVE_FROM_S) fail(409, 'You can say you’re here from 2 hours before the start.');
+  const body = await c.req.json<ArrivalBody>().catch(() => ({}) as ArrivalBody);
+  const photo = typeof body.photoId === 'string' && body.photoId ? body.photoId : null;
+  if (photo) {
+    const ok = await c.env.DB.prepare("SELECT 1 FROM photos WHERE id = ? AND owner_id = ? AND kind = 'arrival'").bind(photo, uid).first();
+    if (!ok) fail(400, 'Take the selfie again, please.');
+  }
+  const skipped = photo ? null : body.skipped === 'no-camera' ? 'no-camera' : 'declined';
+  const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+  const lat = num(body.lat), lng = num(body.lng), acc = num(body.accuracy);
+  const where = lat !== null && lng !== null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng, acc: acc !== null && acc >= 0 ? acc : null } : null;
+  const ins = await c.env.DB.prepare(
+    'INSERT INTO arrivals (booking_id, side, user_id, photo_id, skipped, lat, lng, accuracy) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (booking_id, side) DO NOTHING',
+  ).bind(b.id, side, uid, photo, skipped, where?.lat ?? null, where?.lng ?? null, where?.acc ?? null).run();
+  const first = ins.meta.changes > 0;
+  if (!first) {
+    // Said "I'm here" before: a selfie can replace a skipped one (never a taken one), and a location fills a missing one.
+    // (SQLite reads the old row in every SET expression.)
+    await c.env.DB.prepare(
+      `UPDATE arrivals SET photo_id = CASE WHEN photo_id IS NULL THEN ?1 ELSE photo_id END,
+         skipped = CASE WHEN photo_id IS NULL AND ?1 IS NOT NULL THEN NULL ELSE skipped END,
+         lat = COALESCE(lat, ?2), lng = COALESCE(lng, ?3), accuracy = CASE WHEN lat IS NULL THEN ?4 ELSE accuracy END
+       WHERE booking_id = ?5 AND side = ?6 AND cleared_at IS NULL`,
+    ).bind(photo, where?.lat ?? null, where?.lng ?? null, where?.acc ?? null, b.id, side).run();
+    const kept = await c.env.DB.prepare('SELECT photo_id FROM arrivals WHERE booking_id = ? AND side = ?').bind(b.id, side).first<{ photo_id: string | null }>();
+    if (photo && kept?.photo_id !== photo) await c.env.DB.prepare('DELETE FROM photos WHERE id = ? AND owner_id = ?').bind(photo, uid).run();
+  }
+  if (first) {
+    // The other side hears it once, so they know to look out for each other.
+    const p = await peopleOf(c.env, b);
+    if (side === 'customer') {
+      await notify(c.env, b.companion_id, { icon: 'map-pin', tone: 'success', title: `${p.customer} is here`, body: `When you meet, ask ${p.customer} for their 4-digit meet code and enter it to get paid.`, go: 'comp:overview' }, c.executionCtx);
+    } else {
+      await notify(c.env, b.customer_id, { icon: 'map-pin', tone: 'success', title: `${p.companion} is here`, body: `When you meet, show ${p.companion} your 4-digit meet code. You’ll find it on the booking.`, go: 'tab:upcoming' }, c.executionCtx);
+    }
+  }
+  const a = await arrivalsOf(c.env, b.id);
+  return { me: a[side] ?? now(), other: a[side === 'customer' ? 'companion' : 'customer'] ?? null };
+}
+
+/** "This isn't the person from the profile / booking": the team hears it straight away, with what they need to act. */
+async function notSamePerson(c: { env: Env; executionCtx: Ctx }, b: BookingRow, side: Side, uid: string) {
+  if (b.activity === VIDEO_ACT || (b.status !== 'confirmed' && b.status !== 'completed')) fail(409, 'You can report this at an in-person meet-up.');
+  if (b.starts_at - now() > ARRIVE_FROM_S) fail(409, 'You can report this when you meet.');
+  const done = await c.env.DB.prepare('SELECT 1 FROM reports WHERE booking_id = ? AND reporter_id = ?').bind(b.id, uid).first();
+  if (done) return { ok: true, already: true };
+  const target = side === 'customer' ? b.companion_id : b.customer_id;
+  const reason = side === 'customer' ? 'Not the person from the profile' : 'Not the person from the booking';
+  await c.env.DB.prepare('INSERT INTO reports (id, reporter_id, target_id, reason, booking_id) VALUES (?, ?, ?, ?, ?)')
+    .bind('rep_' + crypto.randomUUID(), uid, target, reason, b.id).run();
+  const p = await peopleOf(c.env, b);
+  const a = await arrivalsOf(c.env, b.id);
+  const e = await c.env.DB.prepare('SELECT (SELECT email FROM users WHERE id = ?) AS customer, (SELECT email FROM users WHERE id = ?) AS companion')
+    .bind(b.customer_id, b.companion_id).first<{ customer: string; companion: string }>();
+  const said = (s: Side) => (a[s] ? `said “I’m here” at ${whenIn(a[s]!).time}` : 'hasn’t said “I’m here”');
+  const [me, them] = side === 'customer' ? [p.customer, p.companion] : [p.companion, p.customer];
+  c.executionCtx.waitUntil(alertAdmins(c.env, `Not the same person: ${me} about ${them}`, [
+    `${me} (${side}) says the person they met isn’t ${them} from the ${side === 'customer' ? 'profile' : 'booking'}.`,
+    `Booking ${b.id}: ${ACT_LABEL[b.activity]}, ${whenIn(b.starts_at).full}${b.place ? `, at ${b.place}` : ''}.`,
+    `Customer ${p.customer} (${e?.customer}) ${said('customer')}. Companion ${p.companion} (${e?.companion}) ${said('companion')}.`,
+    `The payment (${euros(b.total)}) is ${b.pay_status === 'held' ? 'still held' : b.pay_status}.`,
+    'Compare the selfies under Reports in the admin panel. In an emergency call 112.',
+  ].join('\n')).catch(() => undefined));
+  return { ok: true };
+}
+
+/** Customer: "I'm here". Body: { photoId? (an 'arrival' photo), skipped?: 'no-camera' | 'declined', lat?, lng?, accuracy? }. */
+bookings.post('/:id/arrive', async (c) => {
+  const u = c.get('user');
+  const b = await load(c.env, c.req.param('id'));
+  if (b.customer_id !== u.id) fail(404, 'Booking not found.');
+  return c.json(await arrive(c, b, 'customer', u.id));
+});
+
+/** Customer: the person who came isn't the companion from the profile. */
+bookings.post('/:id/not-same-person', async (c) => {
+  const u = c.get('user');
+  const b = await load(c.env, c.req.param('id'));
+  if (b.customer_id !== u.id) fail(404, 'Booking not found.');
+  return c.json(await notSamePerson(c, b, 'customer', u.id));
+});
+
+/** Companion: "I'm here" (same body as the customer's). */
+companionBookings.post('/:id/arrive', async (c) => c.json(await arrive(c, await own(c, c.req.param('id')), 'companion', c.get('user').id)));
+
+/** Companion: the person who came isn't the customer from the booking (their verified photo). */
+companionBookings.post('/:id/not-same-person', async (c) => c.json(await notSamePerson(c, await own(c, c.req.param('id')), 'companion', c.get('user').id)));
+
+/**
+ * Support releases a held in-person payment to the companion without the meet code: the customer didn't come or
+ * didn't share the code, or someone reported a different person came and the team found the companion was right.
+ * Same steps as a matching code (verify-code); both sides are told.
+ */
+export async function releaseBySupport(env: Env, id: string, ctx?: Ctx) {
+  const b = await load(env, id);
+  if (b.activity === VIDEO_ACT) fail(409, 'Video dates are settled by the call, not here.');
+  if (b.status !== 'confirmed' || b.pay_status !== 'held') fail(409, 'This booking’s payment isn’t waiting any more.');
+  if (b.starts_at > now()) fail(409, 'This meet-up hasn’t started yet.');
+  if (b.payment_ref?.startsWith('pi_') && stripeOn(env)) {
+    try {
+      await capture(env, b.payment_ref);
+    } catch (e) {
+      console.error('Capture failed', b.id, e);
+      fail(409, 'The payment couldn’t be taken. Check it in Stripe.');
+    }
+  }
+  const res = await env.DB.prepare(`UPDATE bookings SET status = 'completed', pay_status = 'released', released_at = unixepoch(), ${NO_RESCHED}, updated_at = unixepoch() WHERE id = ? AND status = 'confirmed' AND pay_status = 'held'`)
+    .bind(b.id).run();
+  if (!res.meta.changes) fail(409, 'This booking was just updated. Reload and try again.');
+  await endCheckins(env, b.id);
+  await endThread(env, b.id, ctx);
+  const p = await peopleOf(env, b);
+  await notify(env, b.companion_id, { icon: 'wallet', tone: 'success', title: 'Payment released by ZeitMit', body: `${euros(b.subtotal)} for your meet-up with ${p.customer} is in your balance.`, go: 'payouts' }, ctx);
+  await notify(env, b.customer_id, { icon: 'wallet', tone: 'success', title: 'Payment released to ' + p.companion, body: `ZeitMit support released ${euros(b.total)} to ${p.companion}.`, go: 'tab:completed' }, ctx);
+  return b.subtotal;
+}
+
+/**
+ * Cron (hourly): deletes "I'm here" selfies and locations 7 days after the meet-up ended. Kept up to 30 days when
+ * someone reported a problem with the booking or its payment still waits (the meet code was never entered), so the
+ * team can decide. The times stay, as part of the booking. Also removes selfies that never became part of an arrival.
+ */
+export async function cleanArrivals(env: Env) {
+  const t = now();
+  const due = await env.DB.prepare(
+    `SELECT a.booking_id, a.side, a.photo_id FROM arrivals a JOIN bookings b ON b.id = a.booking_id
+     WHERE a.cleared_at IS NULL AND (a.photo_id IS NOT NULL OR a.lat IS NOT NULL)
+       AND b.ends_at < ?1 - 86400 * CASE
+         WHEN EXISTS (SELECT 1 FROM reports r WHERE r.booking_id = a.booking_id) OR (b.status = 'confirmed' AND b.pay_status = 'held') THEN ?3 ELSE ?2 END
+     LIMIT 200`,
+  ).bind(t, ARRIVAL_KEEP_DAYS, ARRIVAL_KEEP_OPEN_DAYS).all<{ booking_id: string; side: Side; photo_id: string | null }>();
+  if (due.results.length) {
+    await env.DB.batch(due.results.flatMap((a) => [
+      ...(a.photo_id ? [env.DB.prepare('DELETE FROM photos WHERE id = ?').bind(a.photo_id)] : []),
+      env.DB.prepare('UPDATE arrivals SET photo_id = NULL, lat = NULL, lng = NULL, accuracy = NULL, cleared_at = ? WHERE booking_id = ? AND side = ?').bind(t, a.booking_id, a.side),
+    ]));
+  }
+  // Uploaded but never sent with "I'm here" (the app was closed in between), or left after a booking was deleted.
+  await env.DB.prepare("DELETE FROM photos WHERE kind = 'arrival' AND created_at < ? AND id NOT IN (SELECT photo_id FROM arrivals WHERE photo_id IS NOT NULL)")
+    .bind(t - 86400).run();
+  return due.results.length;
+}
 
 /** How long someone waits for the other in a video date before they're covered (5 minutes; tests shorten it). */
 export const waitSeconds = (env: Env) => Math.max(1, Number(env.CALL_WAIT_SECONDS) || 300);

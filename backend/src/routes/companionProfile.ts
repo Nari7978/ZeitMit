@@ -7,6 +7,7 @@ import {
   type Range, type WeekRange,
 } from '../lib/hours';
 import { slotsChanged } from '../lib/live';
+import { signedPhotoUrl } from '../lib/photoLinks';
 import { addDays, clock, dateIn, DEFAULT_TZ, localToUnix, minutes, realDate, validTz, weekdayOf, whenIn } from '../lib/time';
 import { CONTACT_MSG, fail, hasContactDetails, newId, now, parseJson } from '../lib/util';
 import { dropUnusedGallery, propose, reviewState, waitingOf, withdrawAll, type Field } from '../lib/profileChanges';
@@ -526,15 +527,18 @@ companionProfile.delete('/dates/:date', async (c) => {
 companionProfile.get('/customers/:id', async (c) => {
   const id = c.req.param('id');
   const together = await c.env.DB.prepare(
-    'SELECT id, activity, starts_at, duration_h, status FROM bookings WHERE companion_id = ? AND customer_id = ? AND paid = 1 ORDER BY starts_at DESC LIMIT 20',
-  ).bind(c.get('user').id, id).all<{ id: string; activity: string; starts_at: number; duration_h: number; status: string }>();
+    'SELECT id, activity, starts_at, duration_h, ends_at, status FROM bookings WHERE companion_id = ? AND customer_id = ? AND paid = 1 ORDER BY starts_at DESC LIMIT 20',
+  ).bind(c.get('user').id, id).all<{ id: string; activity: string; starts_at: number; duration_h: number; ends_at: number; status: string }>();
   if (!together.results.length) fail(404, 'You can see someone’s profile once they’ve booked you.');
-  const u = await c.env.DB.prepare('SELECT name, bio, avatar_id, id_status, created_at, gender, age, languages, interests FROM users WHERE id = ?').bind(id)
-    .first<{ name: string; bio: string | null; avatar_id: string | null; id_status: string; created_at: number; gender: string | null; age: number | null; languages: string; interests: string }>();
+  const u = await c.env.DB.prepare('SELECT name, bio, avatar_id, id_status, created_at, gender, age, languages, interests, verified_photo_id FROM users WHERE id = ?').bind(id)
+    .first<{ name: string; bio: string | null; avatar_id: string | null; id_status: string; created_at: number; gender: string | null; age: number | null; languages: string; interests: string; verified_photo_id: string | null }>();
   if (!u) fail(404, 'This account no longer exists.');
+  // Their verified photo (checked against their ID): while a booking with you is open, and for 30 days after you met.
+  const current = together.results.some((b) => b.status === 'pending' || b.status === 'confirmed' || (b.status === 'completed' && b.ends_at > now() - 30 * 86400));
   const met = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM bookings WHERE customer_id = ? AND status = 'completed'").bind(id).first<{ n: number }>();
   return c.json({
     id, name: u!.name || 'Customer', bio: u!.bio ?? '', avatarUrl: u!.avatar_id ? `/photos/${u!.avatar_id}` : null,
+    verifiedPhotoUrl: current && u!.verified_photo_id ? await signedPhotoUrl(c.env, u!.verified_photo_id) : null,
     verified: u!.id_status === 'approved', since: u!.created_at, gender: u!.gender, age: u!.age,
     languages: parseJson<string[]>(u!.languages, []), interests: parseJson<string[]>(u!.interests, []),
     meetups: met?.n ?? 0,
