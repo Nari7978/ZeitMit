@@ -3,7 +3,7 @@
 //  - the app says it can ring by itself (`pushCalls` with the push token);
 //  - a free-now request's push carries who, how long, what the companion earns and until when it rings, with data only
 //    for phones that ring by themselves (with a title, Android shows it itself while the app is closed, and the app's
-//    ringer never sees it), and with its title for phones that can't;
+//    ringer never sees it); only those phones can be Free now (an older app can't switch it on);
 //  - "Test ringing" rings this phone the same way a few seconds later;
 //  - phones that ring by themselves get a silent push that stops the ringing when a request is declined, cancelled,
 //    runs out or can't happen, and when the one who rang hangs up before the other came (never on accept);
@@ -146,15 +146,22 @@ a1.send({ type: 'bye' });
 ok(await until(() => offs(v4).length === 1), 'Asha hangs up before Yuki came: a push stops the ringing');
 await call('POST', `/companion/bookings/${v4}/cancel`, Y.token, { reason: 'Something else' });
 
-// 6) Phones that can't ring by themselves: the request with its title, and no silent pushes
-await call('PATCH', '/me', Y.token, { pushToken: TOKEN });
-const pre6 = pushes.length;
+// 6) A phone that can't ring by itself (an older app): no Free now, so no requests; a video date ring comes with its
+// title (accepted while the ringer was there, then the app without it), and there's no silent push to stop it
 const v5 = (await now_(30)).data?.id;
-ok(await until(() => pushes.slice(pre6).some((p) => p.to === TOKEN && p.data?.kind === 'instant' && p.data.bookingId === v5 && p.title === 'Video date request from Asha' && p.sound === 'default')),
-  'without pushCalls: the request comes with its title and sound');
-await call('POST', `/companion/bookings/${v5}/decline`, Y.token);
+await call('POST', `/companion/bookings/${v5}/accept`, Y.token);
+await call('PATCH', '/me', Y.token, { pushToken: TOKEN });
+ok(comp().free_now_until === null, 'an app that can’t ring by itself: Free now goes off');
+r = await call('PUT', '/companion/free-now', Y.token, { hours: 2 });
+ok(r.status === 409 && /full screen/.test(r.data?.error ?? ''), `and can’t go on again (“${r.data?.error}”)`);
+const pre6 = pushes.length;
+const a5 = await join(v5, A);
+ok(await until(() => pushes.slice(pre6).some((p) => p.to === TOKEN && p.data?.kind === 'ring' && p.data.bookingId === v5 && p.title === 'Asha is waiting in your video date' && p.sound === 'default')),
+  'a video date ring comes with its title and sound for that phone');
+a5.send({ type: 'bye' });
 await sleep(800);
 ok(offs(v5).length === 0, 'without pushCalls: no silent push');
+await call('POST', `/companion/bookings/${v5}/cancel`, Y.token, { reason: 'Something else' });
 
 // 7) "Test ringing": a few seconds later, the same kind of push as a real request
 await call('PATCH', '/me', Y.token, { pushToken: TOKEN, pushCalls: true });

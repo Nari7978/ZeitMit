@@ -68,7 +68,8 @@ const open = (await call('GET', '/companion/bookings', Y.token)).data;
 for (const x of [...open.requests, ...open.upcoming]) await call('POST', `/companion/bookings/${x.id}/cancel`, Y.token, { reason: 'Something else' });
 sql(`UPDATE bookings SET starts_at = starts_at - 30 * 86400 WHERE companion_id = '${YID}' AND status IN ('completed', 'confirmed') AND starts_at > unixepoch() - 9 * 3600`);
 sql(`UPDATE companions SET free_now_until = NULL, free_now_seen = NULL, free_now_misses = 0, free_now_paused = NULL WHERE user_id IN ('${YID}', '${NID}')`);
-// English for the exact texts below (pushes go out in the language of the person's app)
+// English for the exact texts below (pushes go out in the language of the person's app). First from an app that can't
+// ring by itself (no pushCalls).
 await call('PATCH', '/me', Y.token, { pushToken: TOKEN, prefs: { pushBookings: false }, language: 'en' });
 
 // 1) Off by default; only with video dates; 1, 2 or 3 hours
@@ -79,6 +80,11 @@ let r = await call('PUT', '/companion/free-now', Y.token, { hours: 5 });
 ok(r.status === 400 && r.data?.error === 'Choose 1, 2 or 3 hours.', 'only 1, 2 or 3 hours');
 r = await call('PUT', '/companion/free-now', N.token, { hours: 2 });
 ok(r.status === 409 && r.data?.error === 'Add video dates to your activities first.', `not without video dates (Noah: ${r.data?.error})`);
+r = await call('PUT', '/companion/free-now', Y.token, { hours: 2 });
+ok(r.status === 409 && r.data?.error === 'Update ZeitMit and turn on notifications, so requests ring full screen with Accept and Decline.',
+  `not on a phone that can’t ring full screen by itself (${r.data?.error})`);
+// Yuki's phone rings by itself (the Android app with notifications on)
+await call('PATCH', '/me', Y.token, { pushToken: TOKEN, pushCalls: true });
 
 // 2) On for 2 hours: the list and the profile say so, with the longest video date that fits
 r = await call('PUT', '/companion/free-now', Y.token, { hours: 2 });
@@ -104,9 +110,10 @@ ok(r.status === 201 && r.data.status === 'pending' && r.data.instant === true, `
 ok(b1.instant === 1 && b1.expires_at === b1.created_at + 120 && r.data.expiresAt === b1.expires_at, '2 minutes to answer');
 ok(await until(() => rings().length === ringsBefore + 1), 'Yuki’s phone rings, though booking pushes are off');
 const ring = rings().at(-1);
-ok(ring?.title === 'Video date request from Asha' && ring.priority === 'high' && ring.sound === 'default' && ring.ttl > 100 && ring.ttl <= 120 && ring.data.bookingId === v1,
-  `“${ring?.title}”: high priority, with sound, gone when the time is up (ttl ${ring?.ttl} s)`);
-ok(/^45 minutes · You earn €[\d.]+ · Answer within 2 minutes\.$/.test(ring?.body ?? ''), `“${ring?.body}”`);
+ok(ring?.priority === 'high' && ring.title === undefined && ring.ttl > 100 && ring.ttl <= 120 && ring.data.bookingId === v1 && ring.data.minutes === 45 && ring.data.who === 'Asha',
+  `high priority, data only for the phone’s own call screen, gone when the time is up (ttl ${ring?.ttl} s)`);
+const yn = (await notes(Y.token)).find((n) => n.go === 'comp:requests' && n.title === 'Video date request from Asha');
+ok(/^45 minutes · You earn €[\d.]+ · Answer within 2 minutes\.$/.test(yn?.body ?? ''), `in Yuki’s notifications: “${yn?.body}”`);
 let yb = (await call('GET', '/companion/bookings', Y.token)).data;
 ok(yb.requests.some((x) => x.id === v1 && x.instant === true && x.expiresAt === b1.expires_at), 'it’s in Yuki’s requests, as a video date now');
 ok(!(await notes(A)).some((n) => n.title === 'Request sent to Yuki' && n.created_at >= b1.created_at), 'Asha isn’t sent a “Request sent” (the app shows her the wait)');
@@ -118,10 +125,12 @@ ok((await call('POST', `/bookings/${v1}/reschedule`, A, { startsAt: step(nowS() 
 // One at a time for the customer too (Noah with video dates and Free now, for a moment)
 const nAct = (await call('GET', '/companion', N.token)).data.acts;
 await call('PATCH', '/companion', N.token, { acts: [...nAct, 'call'] });
+await call('PATCH', '/me', N.token, { pushToken: 'ExponentPushToken[free-now-noah]', pushCalls: true });
 await call('PUT', '/companion/free-now', N.token, { hours: 1 });
 r = await now_(A, NID, 30);
 ok(r.status === 409 && r.data?.error === 'You already have a video date request waiting. Wait for the answer first.', `Asha can’t send a second one meanwhile (${r.data?.error})`);
 await call('DELETE', '/companion/free-now', N.token);
+await call('PATCH', '/me', N.token, { pushToken: null });
 await call('PATCH', '/companion', N.token, { acts: nAct });
 
 // 5) Yuki accepts: the video date starts now and can be joined at once
@@ -199,6 +208,15 @@ ok(prof.freeNow.until === null, 'the time is up: off by itself');
 await call('PUT', '/companion/free-now', Y.token, { hours: 3 });
 r = await call('DELETE', '/companion/free-now', Y.token);
 ok(r.status === 200 && r.data.until === null && (await listed())?.freeNow === null && comp(YID).free_now_until === null, 'Yuki switches it off');
+
+// 11) The phone can't ring any more (notifications off, logged out, an older app): Free now goes off
+await call('PUT', '/companion/free-now', Y.token, { hours: 1 });
+await call('PATCH', '/me', Y.token, { pushToken: TOKEN, pushCalls: false });
+ok(comp(YID).free_now_until === null && (await listed())?.freeNow === null, 'the app says it can’t ring by itself: off');
+await call('PATCH', '/me', Y.token, { pushToken: TOKEN, pushCalls: true });
+await call('PUT', '/companion/free-now', Y.token, { hours: 1 });
+await call('PATCH', '/me', Y.token, { pushToken: null });
+ok(comp(YID).free_now_until === null, 'no push token any more: off');
 
 // Back to how it was
 sql(`DELETE FROM hours_days WHERE companion_id = '${YID}'`);

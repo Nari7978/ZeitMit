@@ -65,7 +65,28 @@ internal object IncomingCalls {
     if (appVisible()) return false
     val until = untilOf(body)
     if (until <= now()) return true
+    if (!canRing(ctx)) {
+      // Notifications are switched off on this phone: nothing could ring. A free-now request is declined right away,
+      // so the customer can pick someone else, and Free now goes off until the companion turns it on again.
+      if (body.optString("kind") == "instant") {
+        Http.call(ctx, "POST", "/companion/bookings/${body.optString("bookingId")}/decline", "{}")
+        Http.call(ctx, "DELETE", "/companion/free-now")
+        FreeNow.stop(ctx)
+      }
+      return true
+    }
     show(ctx, body, until)
+    return true
+  }
+
+  /** ZeitMit's call notifications can show here: notifications are on and the incoming-call channel isn't switched off. */
+  private fun canRing(ctx: Context): Boolean {
+    if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      Channels.ensure(ctx)
+      val ch = ctx.getSystemService(NotificationManager::class.java)?.getNotificationChannel(Channels.INCOMING)
+      if (ch != null && ch.importance == NotificationManager.IMPORTANCE_NONE) return false
+    }
     return true
   }
 

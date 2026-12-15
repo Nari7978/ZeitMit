@@ -20,7 +20,7 @@ import { useFreeNowCheckIn } from '../lib/freeNow';
 import { useIncomingCalls } from '../lib/calls';
 import { followGo } from '../nav';
 import { nativeCalls } from '../../modules/zeitmit-calls';
-import { reachAsked, reachMissing, REACH_ASK_EVERY_MS } from '../lib/callAccess';
+import { reachAsked, reachMissing, REACH_ASK_EVERY_MS, ringMissing } from '../lib/callAccess';
 import { useRing } from '../lib/ring';
 
 const TAB_PATHS = ['/', '/search', '/bookings', '/messages', '/account', '/notifications'];
@@ -128,6 +128,12 @@ export default function RootLayout() {
       busy = true;
       try {
         if (nativeCalls.available && s.companionStatus === 'approved' && s.comp.acts.includes('call')) {
+          // Free now is on but something it needs was switched off since: ask every time, until requests can ring full
+          // screen with Accept and Decline again.
+          if ((s.comp.freeNow?.until ?? 0) > Date.now() / 1000 && (await ringMissing()).length) {
+            router.push('/allow-calls');
+            return;
+          }
           if (!(await reachMissing()) || Date.now() - (await reachAsked.load()) < REACH_ASK_EVERY_MS) return;
           await reachAsked.save();
           await pushAsked.save(); // it asks for notifications too

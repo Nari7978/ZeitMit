@@ -47,6 +47,18 @@ export function useReach() {
   return { access, allowed: allowedFrom(access, push), allow, brand: access ? STRICT_BRANDS[access.brand] ?? null : null };
 }
 
+/**
+ * What a request needs to ring full screen with Accept and Decline, also with ZeitMit closed: notifications, full-screen
+ * calls, and showing over other apps (while the phone is in use; not on Android Go, which can't allow it). Free now
+ * only switches on once these are allowed. Not limiting battery helps too, but phones without it still ring.
+ */
+export async function ringMissing(): Promise<ReachKey[]> {
+  const access = nativeCalls.access();
+  if (!access) return [];
+  const allowed = allowedFrom(access, await pushAccess());
+  return (['notifications', 'fullScreen', 'overlay'] as ReachKey[]).filter((k) => !allowed[k] && !(k === 'overlay' && access.lowRam));
+}
+
 /** Whether something is still missing on this phone (for deciding, as the app opens, whether to ask). */
 export async function reachMissing() {
   const access = nativeCalls.access();

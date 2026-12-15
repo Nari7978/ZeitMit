@@ -6,7 +6,8 @@ import { Platform } from 'react-native';
 import { requireOptionalNativeModule, type EventSubscription } from 'expo';
 
 /** What this phone allows, for "Make sure requests reach you". */
-export type CallAccess = { overlay: boolean; fullScreen: boolean; battery: boolean; pip: boolean; brand: string };
+/** `lowRam`: Android Go, where showing over other apps can't be allowed (1.3.15+; older builds don't say). */
+export type CallAccess = { overlay: boolean; fullScreen: boolean; battery: boolean; pip: boolean; brand: string; lowRam?: boolean };
 /** From the native side: the app was opened for an incoming call (take it), Decline / Hang up / Turn off, a call off. */
 export type CallAction = { type: 'launch' | 'decline' | 'hangUp' | 'freeNowOff' | 'callOff'; bookingId?: string; kind?: string };
 /** The incoming video date the app was opened for, from its push: `action` open (show it) or accept (answered). */

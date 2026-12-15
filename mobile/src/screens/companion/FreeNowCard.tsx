@@ -2,6 +2,7 @@
 // it switched itself off after missed requests.
 import { useState } from 'react';
 import { View } from 'react-native';
+import { router } from 'expo-router';
 import { colors } from '../../theme';
 import { useStore } from '../../store';
 import { timeOf } from '../../lib/avail';
@@ -9,7 +10,7 @@ import { Icon } from '../../ui/Icon';
 import { Box, Chip, Row, Toggle, Txt } from '../../ui/primitives';
 import { TextButton } from '../../ui/common';
 import { nativeCalls } from '../../../modules/zeitmit-calls';
-import { useReach, type ReachKey } from '../../lib/callAccess';
+import { ringMissing, useReach, type ReachKey } from '../../lib/callAccess';
 
 const hoursLabel = (h: number) => (h === 1 ? '1 hour' : `${h} hours`);
 
@@ -23,6 +24,13 @@ export function FreeNowCard() {
   const { setFreeNow, showToast } = useStore.getState();
   const turn = async (h: number | null) => {
     if (busy) return;
+    // Switching on: every request has to ring full screen with Accept and Decline, also with ZeitMit closed. Until the
+    // phone allows that, it opens the steps instead (the server also only allows phones that ring by themselves).
+    if (h && !on && (await ringMissing()).length) {
+      showToast('Allow these first, so requests ring full screen with Accept and Decline.');
+      router.push('/allow-calls');
+      return;
+    }
     setBusy(true);
     const ok = await setFreeNow(h);
     setBusy(false);

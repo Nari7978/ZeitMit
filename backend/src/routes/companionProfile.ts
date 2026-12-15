@@ -82,6 +82,9 @@ companionProfile.get('/', async (c) => {
  * Free now for video dates, as the companion sees it: on until when (null: off), when it switched itself off after
  * missed requests (for the notice), and the choices of how long.
  */
+/** Why Free now can't go on: this phone can't ring full screen by itself (an older app, or notifications off). */
+export const FREE_NOW_PHONE = 'Update ZeitMit and turn on notifications, so requests ring full screen with Accept and Decline.';
+
 const freeNowState = (row: Pick<CompanionRow, 'free_now_until' | 'free_now_paused'>) => ({
   until: row.free_now_until && row.free_now_until > now() ? row.free_now_until : null,
   paused: row.free_now_until && row.free_now_until > now() ? null : row.free_now_paused,
@@ -90,7 +93,9 @@ const freeNowState = (row: Pick<CompanionRow, 'free_now_until' | 'free_now_pause
 
 /**
  * Switches Free now on for video dates, for 1, 2 or 3 hours ({ hours }): customers can then start a video date with
- * you right away, and your phone rings. Only for an approved listing that offers video dates.
+ * you right away, and your phone rings. Only for an approved listing that offers video dates, on a phone that rings
+ * full screen with Accept and Decline by itself (the Android app 1.3.8+ with notifications on: `users.push_calls`), so
+ * every request rings like a call, also with the app closed. Older apps can't switch it on.
  */
 companionProfile.put('/free-now', async (c) => {
   const id = c.get('user').id;
@@ -100,6 +105,8 @@ companionProfile.put('/free-now', async (c) => {
   if (!row) fail(404, 'You don’t have a companion profile yet.');
   if (row!.status !== 'approved') fail(409, 'Your profile has to be approved first.');
   if (!parseJson<string[]>(row!.activities, []).includes(VIDEO_ACT)) fail(409, 'Add video dates to your activities first.');
+  const phone = await c.env.DB.prepare('SELECT push_token, push_calls FROM users WHERE id = ?').bind(id).first<{ push_token: string | null; push_calls: number }>();
+  if (!phone?.push_token || !phone.push_calls) fail(409, FREE_NOW_PHONE);
   await c.env.DB.prepare(
     'UPDATE companions SET free_now_until = unixepoch() + ?, free_now_seen = unixepoch(), free_now_bg = 0, free_now_misses = 0, free_now_paused = NULL WHERE user_id = ?',
   ).bind(hours! * 3600, id).run();

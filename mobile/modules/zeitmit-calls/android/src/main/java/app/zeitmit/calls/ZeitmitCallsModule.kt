@@ -1,5 +1,6 @@
 package app.zeitmit.calls
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -122,6 +123,8 @@ class ZeitmitCallsModule : Module() {
         "battery" to (pm?.isIgnoringBatteryOptimizations(context.packageName) ?: true),
         "pip" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && context.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)),
         "brand" to Build.MANUFACTURER.lowercase(),
+        // Android Go: "Display over other apps" can't be allowed there at all.
+        "lowRam" to (context.getSystemService(ActivityManager::class.java)?.isLowRamDevice ?: false),
       )
     }
 

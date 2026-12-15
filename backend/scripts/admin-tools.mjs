@@ -74,6 +74,7 @@ let r = await call('GET', '/admin/live', Cora.token);
 ok(r.status === 403, 'Live now, call logs and profile changes are for admins only');
 
 // ---------------------------------------------------------------- 2) Live now: Free now
+await call('PATCH', '/me', Y.token, { pushToken: 'ExponentPushToken[admin-tools]', pushCalls: true }); // Free now needs a phone that rings
 r = await call('PUT', '/companion/free-now', Y.token, { hours: 2 });
 const yukiLive = async () => (await admin('GET', '/live')).data.freeNow.find((f) => f.id === YID);
 let f = await yukiLive();
@@ -334,5 +335,6 @@ r = await call('PUT', '/companion/gallery', R.token, { ids: [g3.id, g5.id, g2.id
 ok(r.data.review.length === 0 && JSON.parse(comp().gallery).length === 3 && one(`SELECT COUNT(*) AS n FROM photos WHERE id = '${g6.id}'`).n === 0, 'removing one: at once, and the photo is deleted');
 
 for (const w of [cora, yuki2]) try { w.ws.close(); } catch { /* closed */ }
+await call('PATCH', '/me', Y.token, { pushToken: null }); // (also switches Free now off)
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll admin tools checks passed');
 process.exit(failures ? 1 : 0);

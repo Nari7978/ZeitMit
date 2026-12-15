@@ -4,6 +4,7 @@ import { LANGUAGES } from '../types';
 import { CONTACT_MSG, euros, fail, hasContactDetails, parseJson } from '../lib/util';
 import { validTz } from '../lib/time';
 import { signedPhotoUrl } from '../lib/photoLinks';
+import { slotsChanged } from '../lib/live';
 import { TEST_RING_DELAY_S, testRing } from '../lib/notify';
 import { owesPayout } from './payouts';
 
@@ -122,6 +123,12 @@ me.patch('/', async (c) => {
     // `pushCalls`: this phone's app rings incoming video dates full screen by itself (Android 1.3.8+); sent with the token.
   ).bind(b.name?.trim() ?? null, b.bio ?? null, b.ageConfirmed ? 1 : 0, b.pushToken !== undefined ? 1 : 0, b.pushToken ?? null,
     b.pushToken !== undefined ? 1 : 0, b.pushCalls === true && !!b.pushToken ? 1 : 0, u.id).run();
+  // A phone that can't ring by itself any more (notifications off, logged out, an app without the ringer): Free now
+  // goes off, so no customer's request waits on a phone that can't ring full screen.
+  if (b.pushToken !== undefined && !(b.pushCalls === true && b.pushToken)) {
+    const off = await c.env.DB.prepare('UPDATE companions SET free_now_until = NULL WHERE user_id = ? AND free_now_until > unixepoch()').bind(u.id).run();
+    if (off.meta.changes) void slotsChanged(c.env, u.id, c.executionCtx);
+  }
   return c.json({ ok: true });
 });
 
