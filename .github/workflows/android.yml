@@ -49,7 +49,7 @@ jobs:
           m=$(find app/build/intermediates -name AndroidManifest.xml -path "*merged_manifest*" -path "*elease*" | head -1)
           echo "Merged manifest: $m"
           for want in 'android:supportsPictureInPicture="true"' 'app.zeitmit.calls.CallMessagingService' 'app.zeitmit.calls.CallService' \
-            'app.zeitmit.calls.BootReceiver' 'android.permission.SYSTEM_ALERT_WINDOW' 'android.permission.USE_FULL_SCREEN_INTENT' \
+            'app.zeitmit.calls.BootReceiver' 'app.zeitmit.calls.IncomingCallActivity' 'android.permission.SYSTEM_ALERT_WINDOW' 'android.permission.USE_FULL_SCREEN_INTENT' \
             'android.permission.FOREGROUND_SERVICE_CAMERA' 'android.permission.RECEIVE_BOOT_COMPLETED'; do
             if grep -q "$want" "$m"; then echo "ok: $want"; else echo "::error::Missing from the app's manifest: $want"; exit 1; fi
           done
@@ -58,6 +58,7 @@ jobs:
             if grep -q "$gone" "$m"; then echo "::error::Still in the app's manifest: $gone"; exit 1; else echo "gone: $gone"; fi
           done
           grep -A6 "CallMessagingService" "$m"
+          grep -B2 -A12 "IncomingCallActivity" "$m"
       - name: Show the errors
         if: failure()
         working-directory: mobile/android

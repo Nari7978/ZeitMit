@@ -24,9 +24,9 @@ import org.json.JSONObject
  * An incoming video date while the app isn't on screen: a free-now request ("instant") or the other person waiting in
  * the call ("ring"), or "Test ringing" ("test"). These come as data-only pushes: one with a title would be shown by
  * Android itself while the app is in the background, without coming here. It rings like a phone call until it's
- * answered or runs out: full screen over the lock screen, a
- * call notification with Accept / Decline while the phone is in use, and the app itself on top of other apps when
- * "Display over other apps" is allowed (like a ride request).
+ * answered or runs out: its own screen with Accept / Decline over the lock screen (IncomingCallActivity, at once,
+ * without the app's splash screen), a call notification with Accept / Decline while the phone is in use, and that
+ * screen on top of other apps when "Display over other apps" is allowed (like a ride request).
  */
 internal object IncomingCalls {
   const val EXTRA_ACTION = "zeitmit.call.action"
@@ -40,9 +40,12 @@ internal object IncomingCalls {
 
   fun notifId(bookingId: String) = "incoming:$bookingId".hashCode()
 
-  /** The app is on screen (or in its floating window): it shows incoming video dates itself, and rings. */
+  /**
+   * The app is on screen (or in its floating window): it shows incoming video dates itself, and rings. The incoming
+   * video date screen alone doesn't count: another one still rings here.
+   */
   fun appVisible(): Boolean = try {
-    ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+    ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !IncomingCallActivity.inFront
   } catch (e: Exception) {
     false
   }
@@ -90,7 +93,8 @@ internal object IncomingCalls {
     return true
   }
 
-  private fun untilOf(body: JSONObject): Long =
+  /** Until when it rings (unix seconds). */
+  fun untilOf(body: JSONObject): Long =
     if (body.optString("kind") == "instant") body.optLong("expiresAt", now() + 120)
     else if (body.optString("kind") == "test") body.optLong("endsAt", now() + 20)
     else {
@@ -105,20 +109,23 @@ internal object IncomingCalls {
     val id = body.optString("bookingId")
     val who = body.optString("who").ifEmpty { "ZeitMit" }
     val n = notifId(id)
-    val open = PendingIntent.getActivity(ctx, n, launch(ctx, body, "open"), PI_FLAGS)
-    val answer = PendingIntent.getActivity(ctx, n + 1, launch(ctx, body, "accept"), PI_FLAGS)
+    val instant = kind == "instant"
+    val test = kind == "test"
+    // Its screen (no React Native, so no splash screen first). Answer: a free-now request is accepted there at once;
+    // joining a video date, or a test, opens the app.
+    val open = PendingIntent.getActivity(ctx, n, IncomingCallActivity.intent(ctx, body), PI_FLAGS)
+    val answer = if (instant) PendingIntent.getActivity(ctx, n + 1, IncomingCallActivity.intent(ctx, body, answer = true), PI_FLAGS)
+      else PendingIntent.getActivity(ctx, n + 1, launch(ctx, body, "accept"), PI_FLAGS)
     val decline = PendingIntent.getBroadcast(
       ctx, n + 2,
       Intent(ctx, ActionReceiver::class.java).setAction(ActionReceiver.DECLINE).putExtra("bookingId", id).putExtra("kind", kind),
       PI_FLAGS,
     )
-    val instant = kind == "instant"
-    val test = kind == "test"
     val title = if (instant) Texts.get(ctx, "instantTitle", "who" to who)
       else if (test) Texts.get(ctx, "testTitle")
       else Texts.get(ctx, if (body.optString("why") == "ping") "ringPingTitle" else "ringJoinTitle", "who" to who)
     val text = if (instant) {
-      Texts.get(ctx, "instantBody", "length" to Texts.length(ctx, body.optInt("minutes", 30)), "earn" to Texts.euros(body.optLong("earn", 0L)))
+      Texts.get(ctx, "instantBody", "length" to Texts.length(ctx, body.optInt("minutes", 30)), "earn" to Texts.money(ctx, body.optLong("earn", 0L)))
     } else if (test) Texts.get(ctx, "testBody") else Texts.get(ctx, "ringBody")
     val b = NotificationCompat.Builder(ctx, Channels.INCOMING)
       .setSmallIcon(R.drawable.zeitmit_call_small)
@@ -150,17 +157,24 @@ internal object IncomingCalls {
     } catch (e: Exception) {
       Log.w(TAG, "Couldn't show the incoming video date", e)
     }
-    // In use and allowed over other apps: the app opens on top, like a ride request. (Locked: the full-screen intent.)
+    // In use and allowed over other apps: its screen opens on top, like a ride request. (Locked: the full-screen intent.)
     if (canDrawOverlays(ctx) && screenUnlocked(ctx)) {
       try {
-        ctx.startActivity(launch(ctx, body, "open"))
+        ctx.startActivity(IncomingCallActivity.intent(ctx, body))
       } catch (e: Exception) {
         Log.w(TAG, "Couldn't open over other apps", e)
       }
     }
   }
 
+  /** It's over (answered, declined, called off, or shown in the app now): the ringing stops and its screen goes. */
   fun cancel(ctx: Context, bookingId: String) {
+    stopRinging(ctx, bookingId)
+    IncomingCallActivity.close(bookingId)
+  }
+
+  /** The ringing stops (its notification goes). */
+  fun stopRinging(ctx: Context, bookingId: String) {
     try {
       NotificationManagerCompat.from(ctx).cancel(NOTIF_TAG, notifId(bookingId))
     } catch (e: Exception) {
@@ -168,7 +182,23 @@ internal object IncomingCalls {
     }
   }
 
-  private fun launch(ctx: Context, body: JSONObject, action: String): Intent {
+  /**
+   * Decline / Not now, in the notification or on its screen: the ringing stops, and a free-now request is declined
+   * right here, without opening the app (a ring is just left). `done` once that's sent.
+   */
+  fun decline(ctx: Context, bookingId: String, kind: String, done: (() -> Unit)? = null) {
+    cancel(ctx, bookingId)
+    if (!CallService.running) Lock.clear(Pip.activity())
+    JsEvents.emit("onAction", mapOf("type" to "decline", "bookingId" to bookingId, "kind" to kind))
+    if (kind == "instant") {
+      Http.inBackground(ctx, "POST", "/companion/bookings/$bookingId/decline", "{}") { _, _ -> done?.invoke() }
+    } else {
+      done?.invoke()
+    }
+  }
+
+  /** The app, for this incoming video date: `action` open, accept (answer it), or accepted (answered: join it). */
+  fun launch(ctx: Context, body: JSONObject, action: String): Intent {
     val i = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName) ?: Intent()
     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     i.putExtra(EXTRA_ACTION, action)
@@ -187,7 +217,7 @@ internal object IncomingCalls {
     Lock.show(activity)
     body.put("action", action)
     Store.setPending(activity, body.toString())
-    if (action == "accept") cancel(activity, body.optString("bookingId"))
+    if (action == "accept" || action == "accepted") cancel(activity, body.optString("bookingId"))
     JsEvents.emit("onAction", mapOf("type" to "launch"))
   }
 

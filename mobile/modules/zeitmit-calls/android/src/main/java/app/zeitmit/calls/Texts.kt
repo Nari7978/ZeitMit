@@ -13,6 +13,21 @@ internal object Texts {
     "ringBody" to "Join your video date now",
     "testTitle" to "Test call from ZeitMit",
     "testBody" to "This is how video date requests ring.",
+    // The incoming video date screen (IncomingCallActivity), like the app's own.
+    "screenInstant" to "New video date request",
+    "screenAnswerIn" to "Answer within 2 minutes",
+    "screenVerified" to "ID verified",
+    "screenLength" to "Video date · {length}",
+    "screenStarts" to "Starts as soon as you accept",
+    "screenEarn" to "You earn",
+    "screenHeld" to "Already paid and held by ZeitMit",
+    "screenRings" to "Rings with sound and vibration until you answer",
+    "screenRing" to "Video date",
+    "screenWaiting" to "is waiting in your video date",
+    "screenPinging" to "is pinging you from your video date",
+    "screenConnecting" to "Connecting…",
+    "screenEnded" to "This request has ended.",
+    "screenLeft" to "{n} seconds left",
     "accept" to "Accept",
     "decline" to "Decline",
     "join" to "Join now",
@@ -48,7 +63,9 @@ internal object Texts {
     }
   }
 
-  /** "€25" or "€25.50", like the app. */
-  fun euros(cents: Long): String =
-    if (cents % 100 == 0L) "€${cents / 100}" else "€" + String.format(Locale.US, "%.2f", cents / 100.0)
+  /** "€25" or "€25.50", in German "25 €" or "25,50 €", like the app (it sends its language with the texts). */
+  fun money(ctx: Context, cents: Long): String {
+    val n = if (cents % 100 == 0L) "${cents / 100}" else String.format(Locale.US, "%.2f", cents / 100.0)
+    return if (Store.texts(ctx).optString("lang") == "de") n.replace('.', ',') + "\u00a0€" else "€$n"
+  }
 }

@@ -1,0 +1,7 @@
+<resources>
+  <!-- Android 12+ shows a starting screen with the app icon on launches: here it's just the dark background. -->
+  <style name="ZeitmitIncomingCall" parent="ZeitmitIncomingCallBase">
+    <item name="android:windowSplashScreenBackground">@color/zeitmit_call_night</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/zeitmit_blank</item>
+  </style>
+</resources>

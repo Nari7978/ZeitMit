@@ -13,13 +13,21 @@ import { syncCallTexts } from './callTexts';
 async function acceptFromNotification(id: string) {
   markInstantHandled(id);
   const ok = await useStore.getState().acceptRequest(id);
-  if (ok) router.push(`/call/${id}`);
+  // Accepted already after all (the phone's incoming screen sent it, and its answer got lost): the call is on.
+  const on = ok || useStore.getState().comp.upcoming.some((b) => b.id === id && b.status === 'confirmed');
+  if (on) router.push(`/call/${id}`);
   else nativeCalls.lockScreen(false);
 }
 
 function handleLaunch(c: LaunchedCall) {
   if (c.kind === 'instant') {
-    if (c.action === 'accept') void acceptFromNotification(c.bookingId);
+    if (c.action === 'accepted') {
+      // Accepted on the phone's own incoming screen: straight into the call.
+      markInstantHandled(c.bookingId);
+      router.push(`/call/${c.bookingId}`);
+      useStore.getState().showToast('Accepted. The video date starts now.');
+      void useStore.getState().loadCompanionSide();
+    } else if (c.action === 'accept') void acceptFromNotification(c.bookingId);
     else {
       // The request shows full screen, ringing in the app. Already over: back behind the lock screen.
       void useStore.getState().loadCompanionSide().then(() => {

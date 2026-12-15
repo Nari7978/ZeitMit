@@ -1,0 +1,13 @@
+<resources>
+  <color name="zeitmit_call_night">#FF101012</color>
+
+  <!-- The incoming video date screen: dark from the first frame, no splash screen (IncomingCallActivity). -->
+  <style name="ZeitmitIncomingCallBase" parent="android:Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/zeitmit_call_night</item>
+    <item name="android:colorBackground">@color/zeitmit_call_night</item>
+    <item name="android:statusBarColor">@color/zeitmit_call_night</item>
+    <item name="android:navigationBarColor">@color/zeitmit_call_night</item>
+    <item name="android:windowLightStatusBar">false</item>
+  </style>
+  <style name="ZeitmitIncomingCall" parent="ZeitmitIncomingCallBase" />
+</resources>

@@ -31,6 +31,19 @@
       android:name="app.zeitmit.calls.ActionReceiver"
       android:exported="false" />
 
+    <!-- An incoming video date's own screen: shows at once (no splash screen), over the lock screen. -->
+    <activity
+      android:name="app.zeitmit.calls.IncomingCallActivity"
+      android:exported="false"
+      android:launchMode="singleInstance"
+      android:taskAffinity="app.zeitmit.calls.incoming"
+      android:excludeFromRecents="true"
+      android:screenOrientation="portrait"
+      android:showWhenLocked="true"
+      android:turnScreenOn="true"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection"
+      android:theme="@style/ZeitmitIncomingCall" />
+
     <!-- Only the system sends these two (protected broadcasts). -->
     <receiver
       android:name="app.zeitmit.calls.BootReceiver"

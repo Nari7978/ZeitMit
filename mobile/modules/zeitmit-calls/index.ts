@@ -10,9 +10,12 @@ import { requireOptionalNativeModule, type EventSubscription } from 'expo';
 export type CallAccess = { overlay: boolean; fullScreen: boolean; battery: boolean; pip: boolean; brand: string; lowRam?: boolean };
 /** From the native side: the app was opened for an incoming call (take it), Decline / Hang up / Turn off, a call off. */
 export type CallAction = { type: 'launch' | 'decline' | 'hangUp' | 'freeNowOff' | 'callOff'; bookingId?: string; kind?: string };
-/** The incoming video date the app was opened for, from its push: `action` open (show it) or accept (answered). */
+/**
+ * The incoming video date the app was opened for, from its push: `action` open (show it), accept (answer it), or
+ * accepted (a free-now request accepted on the phone's own incoming screen already, 1.3.16+: join the call).
+ */
 export type LaunchedCall = {
-  action: 'open' | 'accept'; kind: 'instant' | 'ring' | 'test'; bookingId: string; who?: string; why?: 'join' | 'ping';
+  action: 'open' | 'accept' | 'accepted'; kind: 'instant' | 'ring' | 'test'; bookingId: string; who?: string; why?: 'join' | 'ping';
   at?: number; endsAt?: number; expiresAt?: number; minutes?: number; earn?: number;
 };
 

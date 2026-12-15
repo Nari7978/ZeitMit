@@ -775,6 +775,7 @@ const DE: Record<string, string> = {
   'Stay free for': 'Frei bleiben für', 'Your profile shows “Free now”': 'Dein Profil zeigt „Jetzt frei“',
   'New video date request': 'Neue Video-Date-Anfrage', 'Answer within 2 minutes': 'Antworte innerhalb von 2 Minuten', 'Starts as soon as you accept': 'Beginnt, sobald du annimmst',
   'You earn': 'Du verdienst', 'Already paid and held by ZeitMit': 'Schon bezahlt, ZeitMit hält das Geld', 'Rings with sound and vibration until you answer': 'Klingelt mit Ton und Vibration, bis du antwortest',
+  'Video date · {length}': 'Video-Date · {length}', 'This request has ended.': 'Diese Anfrage ist beendet.', '{n} seconds left': 'Noch {n} Sekunden',
   'See status': 'Status ansehen', 'Request cancelled': 'Anfrage storniert', 'Nothing was charged.': 'Es wurde nichts abgebucht.',
   'Free now for a video date': 'Jetzt frei für ein Video-Date', 'Find someone else': 'Jemand anderen finden',
   'You pay only for the minutes you’re both there.': 'Du zahlst nur die Minuten, in denen ihr beide da seid.',
