@@ -22,7 +22,9 @@ import org.json.JSONObject
 
 /**
  * An incoming video date while the app isn't on screen: a free-now request ("instant") or the other person waiting in
- * the call ("ring"). It rings like a phone call until it's answered or runs out: full screen over the lock screen, a
+ * the call ("ring"), or "Test ringing" ("test"). These come as data-only pushes: one with a title would be shown by
+ * Android itself while the app is in the background, without coming here. It rings like a phone call until it's
+ * answered or runs out: full screen over the lock screen, a
  * call notification with Accept / Decline while the phone is in use, and the app itself on top of other apps when
  * "Display over other apps" is allowed (like a ride request).
  */
@@ -57,7 +59,7 @@ internal object IncomingCalls {
         }
         return true
       }
-      "instant", "ring" -> Unit
+      "instant", "ring", "test" -> Unit
       else -> return false
     }
     if (appVisible()) return false
@@ -69,6 +71,7 @@ internal object IncomingCalls {
 
   private fun untilOf(body: JSONObject): Long =
     if (body.optString("kind") == "instant") body.optLong("expiresAt", now() + 120)
+    else if (body.optString("kind") == "test") body.optLong("endsAt", now() + 20)
     else {
       val at = body.optLong("at", now())
       minOf(at + RING_S, body.optLong("endsAt", at + RING_S))
@@ -89,11 +92,13 @@ internal object IncomingCalls {
       PI_FLAGS,
     )
     val instant = kind == "instant"
+    val test = kind == "test"
     val title = if (instant) Texts.get(ctx, "instantTitle", "who" to who)
+      else if (test) Texts.get(ctx, "testTitle")
       else Texts.get(ctx, if (body.optString("why") == "ping") "ringPingTitle" else "ringJoinTitle", "who" to who)
     val text = if (instant) {
       Texts.get(ctx, "instantBody", "length" to Texts.length(ctx, body.optInt("minutes", 30)), "earn" to Texts.euros(body.optLong("earn", 0L)))
-    } else Texts.get(ctx, "ringBody")
+    } else if (test) Texts.get(ctx, "testBody") else Texts.get(ctx, "ringBody")
     val b = NotificationCompat.Builder(ctx, Channels.INCOMING)
       .setSmallIcon(R.drawable.zeitmit_call_small)
       .setContentTitle(title)
@@ -114,8 +119,8 @@ internal object IncomingCalls {
       val person = Person.Builder().setName(who).setImportant(true).build()
       b.setStyle(NotificationCompat.CallStyle.forIncomingCall(person, decline, answer).setIsVideo(true))
     } else {
-      b.addAction(0, Texts.get(ctx, if (instant) "decline" else "notNow"), decline)
-      b.addAction(0, Texts.get(ctx, if (instant) "accept" else "join"), answer)
+      b.addAction(0, Texts.get(ctx, if (instant || test) "decline" else "notNow"), decline)
+      b.addAction(0, Texts.get(ctx, if (instant || test) "accept" else "join"), answer)
     }
     val notification = b.build()
     notification.flags = notification.flags or Notification.FLAG_INSISTENT

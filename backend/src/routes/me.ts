@@ -4,6 +4,7 @@ import { LANGUAGES } from '../types';
 import { CONTACT_MSG, euros, fail, hasContactDetails, parseJson } from '../lib/util';
 import { validTz } from '../lib/time';
 import { signedPhotoUrl } from '../lib/photoLinks';
+import { TEST_RING_DELAY_S, testRing } from '../lib/notify';
 import { owesPayout } from './payouts';
 
 export type Prefs = {
@@ -168,6 +169,13 @@ me.post('/notifications/read', async (c) => {
     await c.env.DB.prepare('UPDATE notifications SET read = 1 WHERE user_id = ?').bind(uid).run();
   }
   return c.json({ ok: true });
+});
+
+/** "Test ringing": this phone rings like a video date request in a few seconds (or 409 without a push token). */
+me.post('/test-ring', async (c) => {
+  const sent = await testRing(c.env, c.get('user').id, c.executionCtx);
+  if (!sent) fail(409, 'Turn on notifications first, so ZeitMit can ring this phone.');
+  return c.json({ inSeconds: TEST_RING_DELAY_S });
 });
 
 me.post('/reports', async (c) => {

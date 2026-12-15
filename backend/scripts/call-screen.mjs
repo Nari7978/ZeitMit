@@ -1,7 +1,10 @@
 // Android 1.3.8: incoming video dates ring full screen with the app closed, and Free now stays online in the
 // background. The server's part:
 //  - the app says it can ring by itself (`pushCalls` with the push token);
-//  - a free-now request's push carries who, how long, what the companion earns and until when it rings;
+//  - a free-now request's push carries who, how long, what the companion earns and until when it rings, with data only
+//    for phones that ring by themselves (with a title, Android shows it itself while the app is closed, and the app's
+//    ringer never sees it), and with its title for phones that can't;
+//  - "Test ringing" rings this phone the same way a few seconds later;
 //  - phones that ring by themselves get a silent push that stops the ringing when a request is declined, cancelled,
 //    runs out or can't happen, and when the one who rang hangs up before the other came (never on accept);
 //  - Free now check-ins from the background (`bg`) count for 30 minutes instead of 10.
@@ -112,7 +115,8 @@ const ring = pushes.slice(before).find((p) => p.data?.kind === 'instant' && p.da
 const b1 = row(v1);
 ok(ring.data.who === 'Asha' && ring.data.minutes === 30 && ring.data.earn === b1.subtotal && ring.data.expiresAt === b1.expires_at,
   `with who, how long and what she earns (${JSON.stringify({ who: ring.data.who, minutes: ring.data.minutes, earn: ring.data.earn })}), until ${ring.data.expiresAt}`);
-ok(ring.priority === 'high' && ring.title === 'Video date request from Asha', 'still a high-priority push with its title (for phones that can’t ring by themselves)');
+ok(ring.priority === 'high' && ring.ttl > 100 && ring.ttl <= 120 && ring.title === undefined && ring.body === undefined && ring.sound === undefined,
+  'a high-priority push with data only, so it reaches the phone’s own ringer with ZeitMit closed (a title would be shown by Android instead)');
 
 // 4) The ringing stops when it's declined, cancelled or runs out; not when it's accepted
 await call('POST', `/companion/bookings/${v1}/decline`, Y.token);
@@ -136,16 +140,39 @@ const pre = pushes.length;
 const a1 = await join(v4, A);
 ok(await until(() => a1.has('hello')), 'Asha joins the video date, Yuki isn’t there yet');
 ok(await until(() => pushes.slice(pre).some((p) => p.to === TOKEN && p.data?.kind === 'ring' && p.data.bookingId === v4)), 'Yuki’s phone rings');
+const rp = pushes.slice(pre).find((p) => p.to === TOKEN && p.data?.kind === 'ring' && p.data.bookingId === v4);
+ok(rp.priority === 'high' && rp.title === undefined && rp.data.who === 'Asha' && rp.data.at > 0 && rp.data.endsAt > rp.data.at, 'data only too, with who and until when');
 a1.send({ type: 'bye' });
 ok(await until(() => offs(v4).length === 1), 'Asha hangs up before Yuki came: a push stops the ringing');
 await call('POST', `/companion/bookings/${v4}/cancel`, Y.token, { reason: 'Something else' });
 
-// 6) Phones that can't ring by themselves don't get those silent pushes
+// 6) Phones that can't ring by themselves: the request with its title, and no silent pushes
 await call('PATCH', '/me', Y.token, { pushToken: TOKEN });
+const pre6 = pushes.length;
 const v5 = (await now_(30)).data?.id;
+ok(await until(() => pushes.slice(pre6).some((p) => p.to === TOKEN && p.data?.kind === 'instant' && p.data.bookingId === v5 && p.title === 'Video date request from Asha' && p.sound === 'default')),
+  'without pushCalls: the request comes with its title and sound');
 await call('POST', `/companion/bookings/${v5}/decline`, Y.token);
 await sleep(800);
 ok(offs(v5).length === 0, 'without pushCalls: no silent push');
+
+// 7) "Test ringing": a few seconds later, the same kind of push as a real request
+await call('PATCH', '/me', Y.token, { pushToken: TOKEN, pushCalls: true });
+const pre7 = pushes.length;
+r = await call('POST', '/me/test-ring', Y.token);
+ok(r.status === 200 && r.data.inSeconds === 10, `“Test ringing”: it rings in ${r.data?.inSeconds} seconds`);
+await sleep(4000);
+ok(!pushes.slice(pre7).some((p) => p.data?.kind === 'test'), 'not straight away (time to close ZeitMit or lock the phone)');
+ok(await until(() => pushes.slice(pre7).some((p) => p.to === TOKEN && p.data?.kind === 'test'), 12000), 'then it rings');
+const tp = pushes.slice(pre7).find((p) => p.data?.kind === 'test');
+ok(tp.priority === 'high' && tp.title === undefined && tp.data.endsAt > tp.data.at, 'data only, like a real request');
+await call('PATCH', '/me', Y.token, { pushToken: TOKEN });
+const pre7b = pushes.length;
+await call('POST', '/me/test-ring', Y.token);
+ok(await until(() => pushes.slice(pre7b).some((p) => p.to === TOKEN && p.data?.kind === 'test' && p.title === 'Test from ZeitMit'), 15000), 'a phone without the ringer gets a test notification with a title');
+await call('PATCH', '/me', Y.token, { pushToken: null });
+r = await call('POST', '/me/test-ring', Y.token);
+ok(r.status === 409 && /notifications/.test(r.data?.error ?? ''), `no push token: “${r.data?.error}”`);
 
 // Tidy up: Free now off, the test push token gone
 await call('DELETE', '/companion/free-now', Y.token);

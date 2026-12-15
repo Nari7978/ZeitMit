@@ -27,6 +27,15 @@ type Note = {
   data?: Record<string, string | number>;
 };
 
+/**
+ * Pushes that ring on the phone's own incoming-call screen (Android 1.3.8+, `users.push_calls`) are sent with data only.
+ * Expo sends a push with a title to Android with a notification part, and Android shows that itself while ZeitMit is
+ * in the background or closed: the app's ringer (CallMessagingService) would never see it, and nothing would ring.
+ * Data only, it reaches the ringer whether or not the app is running, which shows the call with the texts the app
+ * gave it. Phones without the ringer get the title and text as before.
+ */
+const RINGING = new Set(['instant']);
+
 /** Stores an in-app notification, refreshes the person's open apps and sends an Expo push if they have a push token. */
 export async function notify(env: Env, userId: string, n: Note, ctx?: { waitUntil(p: Promise<unknown>): void }) {
   await env.DB.prepare('INSERT INTO notifications (id, user_id, icon, tone, title, body, go) VALUES (?, ?, ?, ?, ?, ?, ?)')
@@ -34,8 +43,8 @@ export async function notify(env: Env, userId: string, n: Note, ctx?: { waitUnti
     .run();
   const live = userChanged(env, userId, n.go ?? '', ctx);
   if (!ctx) await live;
-  const row = await env.DB.prepare('SELECT push_token, prefs, language, ui_lang FROM users WHERE id = ?').bind(userId)
-    .first<{ push_token: string | null; prefs: string; language: string | null; ui_lang: string | null }>();
+  const row = await env.DB.prepare('SELECT push_token, push_calls, prefs, language, ui_lang FROM users WHERE id = ?').bind(userId)
+    .first<{ push_token: string | null; push_calls: number; prefs: string; language: string | null; ui_lang: string | null }>();
   if (!row?.push_token) return;
   // Safety alerts always go out; messages and booking updates follow the user's settings.
   const prefs = (() => { try { return JSON.parse(row.prefs || '{}'); } catch { return {}; } })() as { pushMessages?: boolean; pushBookings?: boolean };
@@ -46,7 +55,8 @@ export async function notify(env: Env, userId: string, n: Note, ctx?: { waitUnti
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
-      to: row.push_token, title: inLang(langOf(row), n.title), body: inLang(langOf(row), n.body), data: { ...n.data, go: n.go ?? '' }, sound: 'default',
+      to: row.push_token, data: { ...n.data, go: n.go ?? '' },
+      ...(row.push_calls && RINGING.has(String(n.data?.kind)) ? {} : { title: inLang(langOf(row), n.title), body: inLang(langOf(row), n.body), sound: 'default' }),
       ...(n.urgent ? { priority: 'high', ttl: Math.max(30, n.urgent.until - now()) } : {}),
     }),
   }).catch(() => undefined);
@@ -92,21 +102,50 @@ export async function ring(env: Env, userId: string, r: Ring) {
   // event and the push carry the same `at`, so a ring answered or dismissed on one doesn't show again from the other.
   const event = { bookingId: r.bookingId, who: r.who, why: r.why, at, endsAt: r.endsAt };
   await Promise.all([userChanged(env, userId, go), broadcast(env, `user:${userId}`, { type: 'ring', ...event })]);
-  const row = await env.DB.prepare('SELECT push_token, language, ui_lang FROM users WHERE id = ?').bind(userId)
-    .first<{ push_token: string | null; language: string | null; ui_lang: string | null }>();
+  const row = await env.DB.prepare('SELECT push_token, push_calls, language, ui_lang FROM users WHERE id = ?').bind(userId)
+    .first<{ push_token: string | null; push_calls: number; language: string | null; ui_lang: string | null }>();
   if (!row?.push_token) return;
   await fetch(env.EXPO_PUSH_URL ?? 'https://exp.host/--/api/v2/push/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
-      to: row.push_token, title: inLang(langOf(row), title), body: inLang(langOf(row), body), data: { go, kind: 'ring', ...event },
-      // No channelId: the default channel, which every app version creates (a push for a channel the installed app
-      // never made wouldn't show at all).
-      sound: 'default', priority: 'high',
+      to: row.push_token, data: { go, kind: 'ring', ...event },
+      // Data only for a phone that rings by itself (see RINGING). Otherwise no channelId: the default channel, which
+      // every app version creates (a push for a channel the installed app never made wouldn't show at all).
+      ...(row.push_calls ? {} : { title: inLang(langOf(row), title), body: inLang(langOf(row), body), sound: 'default' }),
+      priority: 'high',
       // A ring that can't be delivered within a few minutes is of no use (and never after the call has ended).
       ttl: Math.max(30, Math.min(r.endsAt - now(), 300)),
     }),
   }).catch(() => undefined);
+}
+
+/** How long after "Test ringing" the phone rings, so there's time to close ZeitMit or lock the phone. */
+export const TEST_RING_DELAY_S = 10;
+
+/**
+ * "Test ringing": TEST_RING_DELAY_S later, this phone rings like a video date request (a phone with the ringer, data
+ * only like a real one), or gets a plain test notification (a phone without it). False when it has no push token.
+ */
+export async function testRing(env: Env, userId: string, ctx: { waitUntil(p: Promise<unknown>): void }) {
+  const row = await env.DB.prepare('SELECT push_token, push_calls, language, ui_lang FROM users WHERE id = ?').bind(userId)
+    .first<{ push_token: string | null; push_calls: number; language: string | null; ui_lang: string | null }>();
+  if (!row?.push_token) return false;
+  const send = async () => {
+    await new Promise((r) => setTimeout(r, TEST_RING_DELAY_S * 1000));
+    const at = now();
+    await fetch(env.EXPO_PUSH_URL ?? 'https://exp.host/--/api/v2/push/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        to: row.push_token, data: { kind: 'test', bookingId: 'test', who: 'ZeitMit', at, endsAt: at + 20, go: '' },
+        ...(row.push_calls ? {} : { title: inLang(langOf(row), 'Test from ZeitMit'), body: inLang(langOf(row), 'Notifications reach this phone.'), sound: 'default' }),
+        priority: 'high', ttl: 60,
+      }),
+    }).catch(() => undefined);
+  };
+  ctx.waitUntil(send());
+  return true;
 }
 
 /** An HTML version and files (content in base64) to send along with the plain text; replyTo: where a reply goes. */

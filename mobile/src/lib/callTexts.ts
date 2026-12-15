@@ -10,6 +10,7 @@ const TEXTS: Record<string, string> = {
   ringJoinTitle: '{who} is waiting in your video date',
   ringPingTitle: '{who} is pinging you',
   ringBody: 'Join your video date now',
+  testTitle: 'Test call from ZeitMit', testBody: 'This is how video date requests ring.',
   accept: 'Accept', decline: 'Decline', join: 'Join now', notNow: 'Not now',
   channelIncoming: 'Incoming video dates', channelOngoing: 'Video date in progress',
   ongoingTitle: 'Video date with {who}', ongoingBody: 'Tap to go back to the call', hangUp: 'Hang up',

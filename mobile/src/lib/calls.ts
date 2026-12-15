@@ -27,6 +27,10 @@ function handleLaunch(c: LaunchedCall) {
         if (!open) nativeCalls.lockScreen(false);
       });
     }
+  } else if (c.kind === 'test') {
+    // "Test ringing" answered: it worked. Back behind the lock screen, the app just opens.
+    nativeCalls.lockScreen(false);
+    useStore.getState().showToast('Ringing works. Requests ring like this.');
   } else if (c.kind === 'ring') {
     if (c.action === 'accept') {
       endRing(c.bookingId, c.at);

@@ -274,6 +274,8 @@ type Actions = {
   arrive: (side: 'customer' | 'companion', bid: string, skip?: 'no-camera' | 'declined') => Promise<void>;
   /** "This isn't the person from the profile / booking": tells the ZeitMit team. */
   reportNotSame: (side: 'customer' | 'companion', bid: string) => Promise<boolean>;
+  /** "Test ringing": this phone rings like a video date request a few seconds later. */
+  testRing: () => Promise<void>;
   submitCompanion: (a: CompanionApplication) => Promise<boolean>;
   submitVerification: (idPhotoId: string, selfiePhotoId: string) => Promise<boolean>;
   setListing: (patch: { rate?: number; acts?: ActId[] }) => void;
@@ -835,6 +837,10 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
       if (ok === undefined) return false;
       get().showToast('Thanks. Our safety team is on it.');
       return true;
+    },
+    testRing: async () => {
+      const r = await attempt(() => api<{ inSeconds: number }>('POST', '/me/test-ring'));
+      if (r) get().showToast(`Close ZeitMit or lock your phone now. It rings in ${r.inSeconds} seconds.`);
     },
     submitCompanion: async (a) => {
       const ok = await attempt(() => api('POST', '/companion/apply', a));

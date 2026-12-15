@@ -11,7 +11,7 @@ export type CallAccess = { overlay: boolean; fullScreen: boolean; battery: boole
 export type CallAction = { type: 'launch' | 'decline' | 'hangUp' | 'freeNowOff' | 'callOff'; bookingId?: string; kind?: string };
 /** The incoming video date the app was opened for, from its push: `action` open (show it) or accept (answered). */
 export type LaunchedCall = {
-  action: 'open' | 'accept'; kind: 'instant' | 'ring'; bookingId: string; who?: string; why?: 'join' | 'ping';
+  action: 'open' | 'accept'; kind: 'instant' | 'ring' | 'test'; bookingId: string; who?: string; why?: 'join' | 'ping';
   at?: number; endsAt?: number; expiresAt?: number; minutes?: number; earn?: number;
 };
 

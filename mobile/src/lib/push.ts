@@ -14,6 +14,12 @@ if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({
     handleNotification: async (n) => {
       const d = (n.request.content.data ?? {}) as Record<string, unknown>;
+      // Rings come with data only to phones that ring by themselves (nothing to show here: the app shows them itself).
+      const dataOnly = !n.request.content.title && !n.request.content.body;
+      if (d.kind === 'test') {
+        useStore.getState().showToast('The test arrived while ZeitMit was open. Close it and test again to hear it ring.');
+        return { shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false };
+      }
       // A video date ringing while the app is open: the app shows the call full screen itself (IncomingRing), with its
       // own ringtone. Not at all while you're in that call already.
       if (d.kind === 'ring') {
@@ -24,7 +30,7 @@ if (Platform.OS !== 'web') {
       // A free-now request while the app is open: the app shows it full screen and rings itself.
       if (d.kind === 'instant') {
         useStore.getState().onLive('comp:requests');
-        return { shouldShowBanner: false, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false };
+        return { shouldShowBanner: false, shouldShowList: !dataOnly, shouldPlaySound: false, shouldSetBadge: false };
       }
       return { shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false };
     },
