@@ -10,7 +10,6 @@ const TEXTS: Record<string, string> = {
   ringJoinTitle: '{who} is waiting in your video date',
   ringPingTitle: '{who} is pinging you',
   ringBody: 'Join your video date now',
-  testTitle: 'Test call from ZeitMit', testBody: 'This is how video date requests ring.',
   // The phone's own incoming video date screen (1.3.16+), like InstantRequest and IncomingRing
   screenInstant: 'New video date request', screenAnswerIn: 'Answer within 2 minutes', screenVerified: 'ID verified',
   screenLength: 'Video date · {length}', screenStarts: 'Starts as soon as you accept', screenEarn: 'You earn',

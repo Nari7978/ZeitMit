@@ -15,7 +15,7 @@ export type CallAction = { type: 'launch' | 'decline' | 'hangUp' | 'freeNowOff' 
  * accepted (a free-now request accepted on the phone's own incoming screen already, 1.3.16+: join the call).
  */
 export type LaunchedCall = {
-  action: 'open' | 'accept' | 'accepted'; kind: 'instant' | 'ring' | 'test'; bookingId: string; who?: string; why?: 'join' | 'ping';
+  action: 'open' | 'accept' | 'accepted'; kind: 'instant' | 'ring'; bookingId: string; who?: string; why?: 'join' | 'ping';
   at?: number; endsAt?: number; expiresAt?: number; minutes?: number; earn?: number;
 };
 

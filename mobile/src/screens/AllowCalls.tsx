@@ -8,8 +8,7 @@ import { colors } from '../theme';
 import { goBack } from '../nav';
 import { Icon } from '../ui/Icon';
 import { H, Row, Txt } from '../ui/primitives';
-import { PrimaryButton, SecondaryButton, TextButton } from '../ui/common';
-import { useStore } from '../store';
+import { PrimaryButton, TextButton } from '../ui/common';
 import { useReach, type ReachKey } from '../lib/callAccess';
 import { useAppWidth } from '../ui/layout';
 
@@ -72,8 +71,6 @@ export default function AllowCalls() {
         ) : null}
       </ScrollView>
       <View style={{ paddingHorizontal: 20, paddingTop: 10, gap: 4 }}>
-        {/* All allowed: try it out (it rings a few seconds later, with ZeitMit closed or the phone locked). */}
-        {next ? null : <SecondaryButton label="Test ringing" icon="bell-ring" onPress={() => void useStore.getState().testRing()} style={{ marginBottom: 6 }} />}
         {next
           ? <PrimaryButton label={next.button} icon={next.icon} onPress={() => void allow(next.key)} />
           : <PrimaryButton label="Done" icon="check" onPress={goBack} />}

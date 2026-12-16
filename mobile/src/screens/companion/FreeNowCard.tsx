@@ -123,8 +123,6 @@ function ReachChecklist() {
           <TextButton label="Open settings" size={13} weight={700} onPress={() => void allow('app')} style={{ paddingVertical: 6 }} />
         </Row>
       ) : null}
-      {/* Try it: the phone rings a few seconds later, like a request (close ZeitMit or lock the phone meanwhile). */}
-      <TextButton label="Test ringing" icon="bell-ring" size={13} weight={700} onPress={() => void useStore.getState().testRing()} style={{ paddingVertical: 6 }} />
     </View>
   );
 }

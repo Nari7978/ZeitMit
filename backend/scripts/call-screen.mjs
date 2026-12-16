@@ -4,7 +4,6 @@
 //  - a free-now request's push carries who, how long, what the companion earns and until when it rings, with data only
 //    for phones that ring by themselves (with a title, Android shows it itself while the app is closed, and the app's
 //    ringer never sees it); only those phones can be Free now (an older app can't switch it on);
-//  - "Test ringing" rings this phone the same way a few seconds later;
 //  - phones that ring by themselves get a silent push that stops the ringing when a request is declined, cancelled,
 //    runs out or can't happen, and when the one who rang hangs up before the other came (never on accept);
 //  - Free now check-ins from the background (`bg`) count for 30 minutes instead of 10.
@@ -162,24 +161,6 @@ a5.send({ type: 'bye' });
 await sleep(800);
 ok(offs(v5).length === 0, 'without pushCalls: no silent push');
 await call('POST', `/companion/bookings/${v5}/cancel`, Y.token, { reason: 'Something else' });
-
-// 7) "Test ringing": a few seconds later, the same kind of push as a real request
-await call('PATCH', '/me', Y.token, { pushToken: TOKEN, pushCalls: true });
-const pre7 = pushes.length;
-r = await call('POST', '/me/test-ring', Y.token);
-ok(r.status === 200 && r.data.inSeconds === 10, `“Test ringing”: it rings in ${r.data?.inSeconds} seconds`);
-await sleep(4000);
-ok(!pushes.slice(pre7).some((p) => p.data?.kind === 'test'), 'not straight away (time to close ZeitMit or lock the phone)');
-ok(await until(() => pushes.slice(pre7).some((p) => p.to === TOKEN && p.data?.kind === 'test'), 12000), 'then it rings');
-const tp = pushes.slice(pre7).find((p) => p.data?.kind === 'test');
-ok(tp.priority === 'high' && tp.title === undefined && tp.data.endsAt > tp.data.at, 'data only, like a real request');
-await call('PATCH', '/me', Y.token, { pushToken: TOKEN });
-const pre7b = pushes.length;
-await call('POST', '/me/test-ring', Y.token);
-ok(await until(() => pushes.slice(pre7b).some((p) => p.to === TOKEN && p.data?.kind === 'test' && p.title === 'Test from ZeitMit'), 15000), 'a phone without the ringer gets a test notification with a title');
-await call('PATCH', '/me', Y.token, { pushToken: null });
-r = await call('POST', '/me/test-ring', Y.token);
-ok(r.status === 409 && /notifications/.test(r.data?.error ?? ''), `no push token: “${r.data?.error}”`);
 
 // Tidy up: Free now off, the test push token gone
 await call('DELETE', '/companion/free-now', Y.token);

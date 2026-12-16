@@ -845,12 +845,6 @@ const DE: Record<string, string> = {
   'You can report this at an in-person meet-up.': 'Das kannst du bei einem persönlichen Treffen melden.',
   'You can report this when you meet.': 'Das kannst du melden, wenn ihr euch trefft.',
   'Payment released by ZeitMit': 'Zahlung von ZeitMit freigegeben',
-  // "Test ringing": the phone rings like a video date request a few seconds later
-  'Test ringing': 'Klingeln testen', 'Test call from ZeitMit': 'Testanruf von ZeitMit', 'This is how video date requests ring.': 'So klingeln Video-Date-Anfragen.',
-  'Ringing works. Requests ring like this.': 'Das Klingeln funktioniert. So klingeln Anfragen.',
-  'The test arrived while ZeitMit was open. Close it and test again to hear it ring.': 'Der Test kam an, während ZeitMit offen war. Schließ die App und teste noch einmal, um es klingeln zu hören.',
-  'Turn on notifications first, so ZeitMit can ring this phone.': 'Schalte zuerst die Benachrichtigungen ein, damit ZeitMit dieses Handy klingeln lassen kann.',
-  'Test from ZeitMit': 'Test von ZeitMit', 'Notifications reach this phone.': 'Benachrichtigungen kommen auf diesem Handy an.',
   'Allow these first, so requests ring full screen with Accept and Decline.': 'Erlaube zuerst Folgendes, damit Anfragen im Vollbild mit Annehmen und Ablehnen klingeln.',
   'Update ZeitMit and turn on notifications, so requests ring full screen with Accept and Decline.': 'Aktualisiere ZeitMit und schalte die Benachrichtigungen ein, damit Anfragen im Vollbild mit Annehmen und Ablehnen klingeln.',
   'We store your email, name, profile, bookings and messages to run the service, on servers in the EU. ID photos are deleted as soon as the check is done. The selfie from a customer’s check stays as their verified photo, which companions they book see. “I’m here” selfies and locations are only for our safety team and are deleted after 7 days (30 days while a problem is being sorted out). We never sell your data. You can request a copy of your data or delete your account at any time in Privacy controls.': 'Wir speichern deine E-Mail, deinen Namen, dein Profil, deine Buchungen und Nachrichten, um den Dienst zu betreiben, auf Servern in der EU. Ausweisfotos werden gelöscht, sobald die Prüfung abgeschlossen ist. Das Selfie aus der Prüfung von Kund*innen bleibt als verifiziertes Foto, das gebuchte Begleitpersonen sehen. Selfies und Standorte von „Ich bin da“ sind nur für unser Sicherheitsteam und werden nach 7 Tagen gelöscht (nach 30 Tagen, solange ein Problem geklärt wird). Wir verkaufen deine Daten nie. Du kannst jederzeit unter Datenschutz eine Kopie deiner Daten anfordern oder dein Konto löschen.',
@@ -1317,7 +1311,6 @@ const PATTERNS: [RegExp, string][] = [
   [/^Don’t enter a code\. You can leave: if our team finds it wasn’t (.+), you’re paid for the booking\. In an emergency, call 112\.$/, 'Gib keinen Code ein. Du kannst gehen: Wenn unser Team feststellt, dass es nicht $1 war, wirst du für die Buchung bezahlt. Im Notfall ruf 112 an.'],
   [/^(€[\d.,]+) for your meet-up with (.+) is in your balance\.$/, '$1 für dein Treffen mit $2 ist in deinem Guthaben.'],
   [/^ZeitMit support released (€[\d.,]+) to (.+)\.$/, 'Der ZeitMit-Support hat $1 an $2 freigegeben.'],
-  [/^Close ZeitMit or lock your phone now\. It rings in (\d+) seconds\.$/, 'Schließ ZeitMit jetzt oder sperr dein Handy. Es klingelt in $1 Sekunden.'],
 ];
 
 /** Translates one string (whitespace around it is kept). */

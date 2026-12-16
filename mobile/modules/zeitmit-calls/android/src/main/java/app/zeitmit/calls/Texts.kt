@@ -11,8 +11,6 @@ internal object Texts {
     "ringJoinTitle" to "{who} is waiting in your video date",
     "ringPingTitle" to "{who} is pinging you",
     "ringBody" to "Join your video date now",
-    "testTitle" to "Test call from ZeitMit",
-    "testBody" to "This is how video date requests ring.",
     // The incoming video date screen (IncomingCallActivity), like the app's own.
     "screenInstant" to "New video date request",
     "screenAnswerIn" to "Answer within 2 minutes",

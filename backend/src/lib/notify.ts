@@ -120,34 +120,6 @@ export async function ring(env: Env, userId: string, r: Ring) {
   }).catch(() => undefined);
 }
 
-/** How long after "Test ringing" the phone rings, so there's time to close ZeitMit or lock the phone. */
-export const TEST_RING_DELAY_S = 10;
-
-/**
- * "Test ringing": TEST_RING_DELAY_S later, this phone rings like a video date request (a phone with the ringer, data
- * only like a real one), or gets a plain test notification (a phone without it). False when it has no push token.
- */
-export async function testRing(env: Env, userId: string, ctx: { waitUntil(p: Promise<unknown>): void }) {
-  const row = await env.DB.prepare('SELECT push_token, push_calls, language, ui_lang FROM users WHERE id = ?').bind(userId)
-    .first<{ push_token: string | null; push_calls: number; language: string | null; ui_lang: string | null }>();
-  if (!row?.push_token) return false;
-  const send = async () => {
-    await new Promise((r) => setTimeout(r, TEST_RING_DELAY_S * 1000));
-    const at = now();
-    await fetch(env.EXPO_PUSH_URL ?? 'https://exp.host/--/api/v2/push/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({
-        to: row.push_token, data: { kind: 'test', bookingId: 'test', who: 'ZeitMit', at, endsAt: at + 20, go: '' },
-        ...(row.push_calls ? {} : { title: inLang(langOf(row), 'Test from ZeitMit'), body: inLang(langOf(row), 'Notifications reach this phone.'), sound: 'default' }),
-        priority: 'high', ttl: 60,
-      }),
-    }).catch(() => undefined);
-  };
-  ctx.waitUntil(send());
-  return true;
-}
-
 /** An HTML version and files (content in base64) to send along with the plain text; replyTo: where a reply goes. */
 export type MailExtras = { html?: string; attachments?: { name: string; content: string }[]; replyTo?: string };
 

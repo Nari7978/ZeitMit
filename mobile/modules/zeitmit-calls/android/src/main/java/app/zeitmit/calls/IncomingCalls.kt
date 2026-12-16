@@ -22,7 +22,7 @@ import org.json.JSONObject
 
 /**
  * An incoming video date while the app isn't on screen: a free-now request ("instant") or the other person waiting in
- * the call ("ring"), or "Test ringing" ("test"). These come as data-only pushes: one with a title would be shown by
+ * the call ("ring"). These come as data-only pushes: one with a title would be shown by
  * Android itself while the app is in the background, without coming here. It rings like a phone call until it's
  * answered or runs out: its own screen with Accept / Decline over the lock screen (IncomingCallActivity, at once,
  * without the app's splash screen), a call notification with Accept / Decline while the phone is in use, and that
@@ -62,7 +62,7 @@ internal object IncomingCalls {
         }
         return true
       }
-      "instant", "ring", "test" -> Unit
+      "instant", "ring" -> Unit
       else -> return false
     }
     if (appVisible()) return false
@@ -96,7 +96,6 @@ internal object IncomingCalls {
   /** Until when it rings (unix seconds). */
   fun untilOf(body: JSONObject): Long =
     if (body.optString("kind") == "instant") body.optLong("expiresAt", now() + 120)
-    else if (body.optString("kind") == "test") body.optLong("endsAt", now() + 20)
     else {
       val at = body.optLong("at", now())
       minOf(at + RING_S, body.optLong("endsAt", at + RING_S))
@@ -110,9 +109,8 @@ internal object IncomingCalls {
     val who = body.optString("who").ifEmpty { "ZeitMit" }
     val n = notifId(id)
     val instant = kind == "instant"
-    val test = kind == "test"
     // Its screen (no React Native, so no splash screen first). Answer: a free-now request is accepted there at once;
-    // joining a video date, or a test, opens the app.
+    // joining a video date opens the app.
     val open = PendingIntent.getActivity(ctx, n, IncomingCallActivity.intent(ctx, body), PI_FLAGS)
     val answer = if (instant) PendingIntent.getActivity(ctx, n + 1, IncomingCallActivity.intent(ctx, body, answer = true), PI_FLAGS)
       else PendingIntent.getActivity(ctx, n + 1, launch(ctx, body, "accept"), PI_FLAGS)
@@ -122,11 +120,10 @@ internal object IncomingCalls {
       PI_FLAGS,
     )
     val title = if (instant) Texts.get(ctx, "instantTitle", "who" to who)
-      else if (test) Texts.get(ctx, "testTitle")
       else Texts.get(ctx, if (body.optString("why") == "ping") "ringPingTitle" else "ringJoinTitle", "who" to who)
     val text = if (instant) {
       Texts.get(ctx, "instantBody", "length" to Texts.length(ctx, body.optInt("minutes", 30)), "earn" to Texts.money(ctx, body.optLong("earn", 0L)))
-    } else if (test) Texts.get(ctx, "testBody") else Texts.get(ctx, "ringBody")
+    } else Texts.get(ctx, "ringBody")
     val b = NotificationCompat.Builder(ctx, Channels.INCOMING)
       .setSmallIcon(R.drawable.zeitmit_call_small)
       .setContentTitle(title)
@@ -147,8 +144,8 @@ internal object IncomingCalls {
       val person = Person.Builder().setName(who).setImportant(true).build()
       b.setStyle(NotificationCompat.CallStyle.forIncomingCall(person, decline, answer).setIsVideo(true))
     } else {
-      b.addAction(0, Texts.get(ctx, if (instant || test) "decline" else "notNow"), decline)
-      b.addAction(0, Texts.get(ctx, if (instant || test) "accept" else "join"), answer)
+      b.addAction(0, Texts.get(ctx, if (instant) "decline" else "notNow"), decline)
+      b.addAction(0, Texts.get(ctx, if (instant) "accept" else "join"), answer)
     }
     val notification = b.build()
     notification.flags = notification.flags or Notification.FLAG_INSISTENT

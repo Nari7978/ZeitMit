@@ -52,7 +52,7 @@ import kotlin.math.sin
  * and Decline show at once instead of after the app's splash screen. It looks like the app's own ring screens
  * (src/ui/InstantRequest.tsx, src/ui/IncomingRing.tsx), and the notification goes on ringing until it's answered.
  * Accept answers a free-now request right here, then opens the app in the call. Join (the other person is waiting in
- * the call) and "Test ringing" open the app, which takes it from there.
+ * the call) opens the app, which takes it from there.
  */
 class IncomingCallActivity : Activity() {
   companion object {
@@ -101,7 +101,6 @@ class IncomingCallActivity : Activity() {
   private var body = JSONObject()
   private var bookingId = ""
   private var kind = ""
-  private var from = 0L
   private var until = 0L
   /** Accept or Decline was tapped: the screen waits for that, Back included. */
   private var answering = false
@@ -179,12 +178,12 @@ class IncomingCallActivity : Activity() {
   private fun open(i: Intent, answer: Boolean): Boolean {
     val data = i.getStringExtra(IncomingCalls.EXTRA_CALL) ?: return false
     val b = try { JSONObject(data) } catch (e: Exception) { return false }
+    if (b.optString("kind") != "instant" && b.optString("kind") != "ring") return false
     val u = IncomingCalls.untilOf(b)
     if (u <= IncomingCalls.now()) return false
     body = b
     bookingId = b.optString("bookingId")
     kind = b.optString("kind")
-    from = b.optLong("at", IncomingCalls.now())
     until = u
     render()
     main.removeCallbacks(tick)
@@ -210,10 +209,7 @@ class IncomingCallActivity : Activity() {
     val s = ceil(leftS).toLong()
     clock?.text = "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
     clock?.contentDescription = leftText.replace("{n}", "$s")
-    if (kind != "ring") {
-      val total = if (kind == "instant") REPLY_S else max(1.0, (until - from).toDouble())
-      ring?.share = min(1.0, leftS / total).toFloat()
-    }
+    if (kind == "instant") ring?.share = min(1.0, leftS / REPLY_S).toFloat()
     return true
   }
 
@@ -222,7 +218,7 @@ class IncomingCallActivity : Activity() {
     answering = true
     IncomingCalls.stopRinging(this, bookingId)
     if (kind != "instant") {
-      // Join the video date, or "Test ringing" answered: the app takes it from here.
+      // Join the video date: the app takes it from here.
       openApp("accept")
       return
     }
@@ -319,12 +315,7 @@ class IncomingCallActivity : Activity() {
     pill.background = shape(SUN, 999f)
     pill.setPadding(px(16), px(8), px(16), px(8))
     pill.addView(icon(if (joining) R.drawable.zeitmit_ic_video else R.drawable.zeitmit_ic_bell_ring, 16, INK))
-    val what = when (kind) {
-      "instant" -> tx("screenInstant")
-      "test" -> tx("testTitle")
-      else -> tx("screenRing")
-    }
-    pill.addView(label(what, 14f, INK, bold = true), lp(start = 8))
+    pill.addView(label(tx(if (instant) "screenInstant" else "screenRing"), 14f, INK, bold = true), lp(start = 8))
     top.addView(pill, lp())
     if (instant) top.addView(label(tx("screenAnswerIn"), 13f, GRAY300), lp(top = 6))
     root.addView(top, lp(MATCH_PARENT))
@@ -403,8 +394,7 @@ class IncomingCallActivity : Activity() {
       card.addView(pay, lp(MATCH_PARENT, top = 12))
       mid.addView(card, lp(MATCH_PARENT, top = gap))
     } else {
-      val line = if (joining) tx(if (body.optString("why") == "ping") "screenPinging" else "screenWaiting") else tx("testBody")
-      val sub = label(line, 16f, GRAY300)
+      val sub = label(tx(if (body.optString("why") == "ping") "screenPinging" else "screenWaiting"), 16f, GRAY300)
       sub.gravity = Gravity.CENTER
       sub.setLineSpacing(0f, 1.2f)
       mid.addView(sub, lp(MATCH_PARENT, top = 6))
