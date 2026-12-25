@@ -4,19 +4,19 @@
   "url": "https://zeitmit.pages.dev",
   "api": "https://zeitmit-api.zeitmit.workers.dev",
   "company": {
-    "name": "",
+    "name": "Akula",
     "legalForm": "",
-    "street": "",
-    "postcode": "",
-    "city": "Berlin",
+    "street": "Königsteiner Straße 88",
+    "postcode": "65812",
+    "city": "Bad Soden am Taunus",
     "country": "Deutschland",
     "representedBy": "",
-    "email": "",
+    "email": "akula.vn53@gmail.com",
     "phone": "",
     "registerCourt": "",
     "registerNumber": "",
     "vatId": "",
-    "contentResponsible": ""
+    "contentResponsible": "Akula, Königsteiner Straße 88, 65812 Bad Soden am Taunus"
   },
   "emails": {
     "customers": "",
