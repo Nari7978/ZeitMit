@@ -33,7 +33,11 @@
     }, 2400);
   });
 
-  // Contact topics: "Write to us below" picks that topic in the form
+  // Contact topics: "Write to us below" picks that topic in the form; so does ?topic=… in the address (e.g. from the
+  // account deletion page).
+  var wanted = new URLSearchParams(location.search).get('topic');
+  var topicSel = document.getElementById('c-topic');
+  if (wanted && topicSel && topicSel.querySelector('option[value="' + wanted.replace(/[^a-z]/g, '') + '"]')) topicSel.value = wanted;
   document.querySelectorAll('[data-topic]').forEach(function (a) {
     a.addEventListener('click', function () { var sel = document.getElementById('c-topic'); if (sel) sel.value = a.getAttribute('data-topic'); });
   });

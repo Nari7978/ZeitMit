@@ -200,6 +200,27 @@
   "nav": "guidelines"
  },
  {
+  "id": "delete-account",
+  "template": "legal",
+  "doc": "delete-account",
+  "paths": {
+   "de": "/konto-loeschen/",
+   "en": "/en/delete-account/"
+  },
+  "title": {
+   "de": "Konto löschen · ZeitMit",
+   "en": "Delete your account · ZeitMit"
+  },
+  "desc": {
+   "de": "So löschst du dein ZeitMit-Konto und deine Daten, mit oder ohne App.",
+   "en": "How to delete your ZeitMit account and data, with or without the app."
+  },
+  "heading": {
+   "de": "Konto löschen",
+   "en": "Delete your account"
+  }
+ },
+ {
   "id": "notfound",
   "template": "notfound",
   "paths": {
