@@ -209,11 +209,11 @@ export function SectionHead({ title, onSeeAll, style, dot }: { title: string; on
     <Row style={[{ justifyContent: 'space-between', alignItems: 'flex-end', paddingHorizontal: 20 }, style]}>
       <Row style={{ gap: 8 }}>
         {dot ? (
-          <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: 'rgba(23,138,96,.15)', alignItems: 'center', justifyContent: 'center' }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.green }} />
+          <View style={{ width: 16, height: 16, borderRadius: 999, backgroundColor: 'rgba(23,138,96,.15)', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: colors.green }} />
           </View>
         ) : null}
-        <Txt kind="display" weight={700} size={21} ls={-0.02} numberOfLines={1}>{title}</Txt>
+        <Txt kind="display" weight={700} size={22} ls={-0.02} numberOfLines={1}>{title}</Txt>
       </Row>
       {onSeeAll ? <TextButton label="See all" onPress={onSeeAll} /> : null}
     </Row>
@@ -242,7 +242,7 @@ export function EmptyState({ icon, title, body, tilt, action }: { icon: string; 
 export function Pill({ label, bg, fg, dot, height = 26, size = 12, style, icon }: { label: string; bg: string; fg: string; dot?: string; height?: number; size?: number; style?: StyleProp<ViewStyle>; icon?: string }) {
   return (
     <Row style={[{ height, paddingHorizontal: 10, borderRadius: 999, backgroundColor: bg, gap: 6 }, style]}>
-      {dot ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: dot }} /> : null}
+      {dot ? <View style={{ width: 6, height: 6, borderRadius: 999, backgroundColor: dot }} /> : null}
       {icon ? <Icon name={icon} size={size + 1} color={fg} /> : null}
       <Txt size={size} weight={600} color={fg} numberOfLines={1} maxFontSizeMultiplier={1.3}>{label}</Txt>
     </Row>

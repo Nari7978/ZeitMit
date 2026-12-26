@@ -176,7 +176,7 @@ export default function BookingFlow() {
         <View style={{ width: 100, height: 100, marginBottom: 16, alignItems: 'center', justifyContent: 'center' }}>
           <Ring size={100} color={colors.pink} />
           <Confetti />
-          <Enter kind="pop" style={{ width: 100, height: 100, borderRadius: 50, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+          <Enter kind="pop" style={{ width: 100, height: 100, borderRadius: 999, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
             <Enter kind="pop" delay={260}>
               <Icon name="check" size={48} color={colors.sun} />
             </Enter>
@@ -215,7 +215,7 @@ export default function BookingFlow() {
   const zoneNote = zone ? (
     <Row style={{ gap: 6, marginTop: 10, alignItems: 'flex-start' }}>
       <Icon name="globe" size={14} color={colors.gray600} style={{ marginTop: 2 }} />
-      <Txt size={12.5} lh={1.45} color={colors.gray600} style={{ flex: 1 }}>{`Times are in your time zone. ${c.name}’s hours are set in ${cityOf(zone)} time.`}</Txt>
+      <Txt size={13} lh={1.45} color={colors.gray600} style={{ flex: 1 }}>{`Times are in your time zone. ${c.name}’s hours are set in ${cityOf(zone)} time.`}</Txt>
     </Row>
   ) : null;
 
@@ -234,7 +234,7 @@ export default function BookingFlow() {
       </Row>
       {!quick ? (
         <Row style={{ gap: 4, paddingTop: 16, paddingHorizontal: 20 }}>
-          {order.map((n, i) => <View key={n} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= at ? colors.ink : colors.track }} />)}
+          {order.map((n, i) => <View key={n} style={{ flex: 1, height: 4, borderRadius: 999, backgroundColor: i <= at ? colors.ink : colors.track }} />)}
         </Row>
       ) : null}
 
@@ -243,7 +243,7 @@ export default function BookingFlow() {
           <>
             <Box shadow={4} shadowColor={colors.greenDeep} style={{ padding: 18, borderRadius: 20, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.mintSoft, gap: 4 }}>
               <Row style={{ gap: 7 }}>
-                <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: b.start !== null ? colors.green : colors.gray400 }} />
+                <View style={{ width: 9, height: 9, borderRadius: 999, backgroundColor: b.start !== null ? colors.green : colors.gray400 }} />
                 <Txt size={13} weight={600} color={colors.gray800}>{b.start !== null ? (kind === 'video' ? 'Next free video date' : 'Next free') : !a ? 'Checking…' : 'Nothing free this week'}</Txt>
               </Row>
               {b.start !== null ? <H size={26} ls={-0.02}>{whenAt(b.start)}</H> : null}
@@ -314,7 +314,7 @@ export default function BookingFlow() {
                       <Txt size={16} weight={600}>{AM[x].label}</Txt>
                       <Txt size={13} color={colors.gray600} style={{ marginTop: 2 }}>{AM[x].desc}</Txt>
                     </View>
-                    <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: on ? 6 : 2, borderColor: colors.ink }} />
+                    <View style={{ width: 22, height: 22, borderRadius: 999, borderWidth: on ? 6 : 2, borderColor: colors.ink }} />
                   </Pressable>
                 );
               })}
@@ -418,7 +418,7 @@ export default function BookingFlow() {
 
         {!quick && step === 6 && (
           <>
-            <H size={25} ls={-0.03} style={{ marginBottom: 18 }}>Review your request</H>
+            <H size={24} ls={-0.03} style={{ marginBottom: 18 }}>Review your request</H>
             <Box shadow={4} style={{ backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, borderRadius: 20, paddingVertical: 4, paddingHorizontal: 16 }}>
               <ReviewRow icon="sparkles" label="Activity" value={actLabel} onEdit={() => setStep(1)} />
               <ReviewRow icon="calendar" label="When" value={`${dayLabel} · ${when}`} onEdit={() => setStep(2)} />
@@ -481,7 +481,7 @@ export default function BookingFlow() {
         {/* The total keeps room for itself; on small phones a long button label (German) wraps instead. */}
         <View style={{ flex: 1, minWidth: 84 }}>
           <Txt size={12} color={colors.gray600}>{b.minutes ? 'Total incl. fees' : 'Select a duration'}</Txt>
-          <H size={21} ls={-0.02}>{total}</H>
+          <H size={22} ls={-0.02}>{total}</H>
         </View>
         <PrimaryButton label={quick || step === 6 ? (busy ? 'Sending…' : 'Pay & send request') : step === 4 && !b.place.trim() && !b.note.trim() ? 'Skip for now' : 'Continue'} dim={!valid || busy} onPress={go} style={{ paddingHorizontal: 16, flexShrink: 1 }} />
       </Row>
@@ -519,7 +519,7 @@ function Boundaries({ c, kind, agree, onToggle }: { c: { name: string; ok: strin
         {bd.no.map((o) => <BoundaryChip key={o} label={o} icon="x" color={colors.redDeep} />)}
       </View>
       <Pressable accessibilityRole="checkbox" aria-checked={agree} onPress={onToggle} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 4 }}>
-        <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: agree ? colors.roseDeep : colors.ink, backgroundColor: agree ? colors.roseDeep : colors.white, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 22, height: 22, borderRadius: 8, borderWidth: 1.5, borderColor: agree ? colors.roseDeep : colors.ink, backgroundColor: agree ? colors.roseDeep : colors.white, alignItems: 'center', justifyContent: 'center' }}>
           {agree ? <Icon name="check" size={14} color={colors.white} /> : null}
         </View>
         <Txt size={13} weight={600}>I’ll respect these boundaries</Txt>
@@ -531,7 +531,7 @@ function Boundaries({ c, kind, agree, onToggle }: { c: { name: string; ok: strin
 export function StepTitle({ title, sub }: { title: string; sub?: string }) {
   return (
     <>
-      <H size={25} ls={-0.03} style={{ marginBottom: sub ? 6 : 18 }}>{title}</H>
+      <H size={24} ls={-0.03} style={{ marginBottom: sub ? 6 : 18 }}>{title}</H>
       {sub ? <Txt size={14} color={colors.gray600} style={{ marginBottom: 18 }}>{sub}</Txt> : null}
     </>
   );
@@ -560,7 +560,7 @@ const PriceRow = ({ l, r }: { l: string; r: string }) => (
 
 // Long labels (German, small phones) wrap inside the chip instead of running past the card.
 const BoundaryChip = ({ label, icon, color }: { label: string; icon: string; color: string }) => (
-  <Row style={{ minHeight: 26, maxWidth: '100%', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 13, backgroundColor: colors.white, gap: 4 }}>
+  <Row style={{ minHeight: 26, maxWidth: '100%', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.white, gap: 4 }}>
     <Icon name={icon} size={12} color={color} />
     <Txt size={12} color={color} style={{ flexShrink: 1 }}>{label}</Txt>
   </Row>

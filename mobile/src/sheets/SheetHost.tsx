@@ -56,7 +56,7 @@ export function SheetHost() {
           }}
         >
           <View style={{ alignItems: 'center', paddingTop: 10, paddingBottom: 4 }}>
-            <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: colors.gray300 }} />
+            <View style={{ width: 40, height: 5, borderRadius: 999, backgroundColor: colors.gray300 }} />
           </View>
           <SheetBody kind={sheet} />
         </Animated.View>
@@ -149,8 +149,8 @@ function BookKindSheet() {
               </View>
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <Txt size={16} weight={700}>{o.label}</Txt>
-                {o.sub ? <Txt size={12.5} lh={1.4} color={colors.gray600} numberOfLines={2}>{o.sub}</Txt> : null}
-                <Txt size={12.5} lh={1.4} weight={600} color={f !== null ? colors.greenDeep : colors.gray600}>{f !== null ? `Next free: ${whenAt(f)}` : o.none}</Txt>
+                {o.sub ? <Txt size={13} lh={1.4} color={colors.gray600} numberOfLines={2}>{o.sub}</Txt> : null}
+                <Txt size={13} lh={1.4} weight={600} color={f !== null ? colors.greenDeep : colors.gray600}>{f !== null ? `Next free: ${whenAt(f)}` : o.none}</Txt>
               </View>
               {f !== null ? <Icon name="chevron-right" size={20} /> : null}
             </PressBox>
@@ -208,10 +208,10 @@ function InstantSheet() {
         })}
       </View>
       {c.okVideo?.length ? (
-        <Txt size={12.5} lh={1.45} color={colors.gray600} style={{ marginTop: 12 }}>{`${c.name} is fine with: ${c.okVideo.map((x) => t(x)).join(', ')}.`}</Txt>
+        <Txt size={13} lh={1.45} color={colors.gray600} style={{ marginTop: 12 }}>{`${c.name} is fine with: ${c.okVideo.map((x) => t(x)).join(', ')}.`}</Txt>
       ) : null}
       <Pressable accessibilityRole="checkbox" aria-checked={ask.agree} onPress={() => set({ agree: !ask.agree })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 }}>
-        <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: ask.agree ? colors.ink : colors.ink, backgroundColor: ask.agree ? colors.ink : colors.white, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 24, height: 24, borderRadius: 8, borderWidth: 1.5, borderColor: ask.agree ? colors.ink : colors.ink, backgroundColor: ask.agree ? colors.ink : colors.white, alignItems: 'center', justifyContent: 'center' }}>
           {ask.agree ? <Icon name="check" size={15} color={colors.white} /> : null}
         </View>
         <Txt size={14} style={{ flex: 1 }}>{`I’ll respect ${c.name}’s boundaries`}</Txt>
@@ -708,7 +708,7 @@ const DateStrip = memo(function DateStrip({ today, selected, marked, onPick }: {
           >
             <Txt size={11} weight={600} color={on ? colors.sun : colors.gray600} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.9} maxFontSizeMultiplier={1.3}>{top}</Txt>
             <Txt size={18} weight={700} color={on ? colors.white : colors.ink}>{num}</Txt>
-            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: has.has(d) ? colors.pink : 'transparent' }} />
+            <View style={{ width: 6, height: 6, borderRadius: 999, backgroundColor: has.has(d) ? colors.pink : 'transparent' }} />
           </Pressable>
         );
       })}
@@ -789,7 +789,7 @@ function ReviewSheet() {
       <Row style={{ gap: 6, justifyContent: 'center', marginBottom: 16 }}>
         {[1, 2, 3, 4, 5].map((n) => (
           <Pressable key={n} accessibilityRole="button" accessibilityLabel={t(n === 1 ? '1 star' : `${n} stars`)} onPress={() => set({ stars: n })} style={{ padding: 2 }}>
-            <Txt size={36} lh={40} color={n <= review.stars ? colors.amber : colors.gray300}>★</Txt>
+            <Txt size={34} lh={40} color={n <= review.stars ? colors.amber : colors.gray300}>★</Txt>
           </Pressable>
         ))}
       </Row>
@@ -873,7 +873,7 @@ function DeleteSheet() {
       <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.redSoft, alignItems: 'center', justifyContent: 'center', marginTop: 8, marginBottom: 14 }}>
         <Icon name="triangle-alert" size={22} color={colors.red} />
       </View>
-      <Txt size={19} weight={700} style={{ marginBottom: 6 }}>Delete your account?</Txt>
+      <Txt size={20} weight={700} style={{ marginBottom: 6 }}>Delete your account?</Txt>
       <Txt size={14} lh={1.55} color={colors.gray800}>Your profile, messages and booking history are permanently removed after 30 days. Active bookings need to be completed or cancelled first.</Txt>
       <Row style={{ gap: 8, marginTop: 20 }}>
         <SecondaryButton label="Keep account" height={50} size={15} style={{ flex: 1 }} onPress={closeSheet} />
@@ -976,7 +976,7 @@ function SafetySheet() {
       <Txt size={14} lh={1.5} color={colors.gray600} style={{ marginTop: 8, marginBottom: 16 }}>We’ll ask if you’re OK during your time with {name}. You send your trusted contact a private live link on WhatsApp, and SOS alerts them and the ZeitMit team.</Txt>
       <View style={{ gap: 10, padding: 14, borderRadius: 16, borderWidth: 2, borderColor: colors.ink }}>
         <Row style={{ gap: 12 }}>
-          <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.blush, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 38, height: 38, borderRadius: 999, backgroundColor: colors.blush, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
             <Txt size={15} weight={800}>{(safety.contactName.trim()[0] ?? '?').toUpperCase()}</Txt>
           </View>
           <View style={{ flex: 1 }}>
@@ -997,7 +997,7 @@ function SafetySheet() {
       <Txt size={14} weight={700} style={{ marginTop: 18, marginBottom: 8 }}>Check in</Txt>
       <Row style={{ gap: 8 }}>
         {([[30, 'Every 30 min'], [60, 'Every hour'], [0, 'Start & end']] as const).map(([v, l]) => (
-          <Chip key={v} label={l} on={safety.every === v} height={44} radius={12} size={12.5} weight={700} padL={4} padR={4} style={{ flex: 1, borderWidth: 2 }} onPress={() => set({ every: v })} />
+          <Chip key={v} label={l} on={safety.every === v} height={44} radius={12} size={13} weight={700} padL={4} padR={4} style={{ flex: 1, borderWidth: 2 }} onPress={() => set({ every: v })} />
         ))}
       </Row>
       <PrimaryButton label="Start check-in" weight={700} shadowColor={colors.mint} dim={!safety.contactName.trim() || !safety.contactPhone.trim()} style={{ marginTop: 18 }} onPress={() => void useStore.getState().startCheckin()} />
@@ -1189,7 +1189,7 @@ function OtpSheet() {
           <Row style={{ gap: 10 }} >
             {(ob.otp || '0000').split('').map((d, i) => (
               <Box key={i} shadow={4} style={{ flex: 1, height: 76, borderRadius: 18, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: colors.sun, alignItems: 'center', justifyContent: 'center' }}>
-                <H size={40}>{d}</H>
+                <H size={38}>{d}</H>
               </Box>
             ))}
           </Row>
@@ -1206,7 +1206,7 @@ function OtpSheet() {
         {steps.map(([icon, t, done], i) => (
           <Row key={t} style={{ gap: 12, alignItems: 'flex-start' }}>
             <View style={{ alignItems: 'center' }}>
-              <View style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: colors.ink, backgroundColor: done ? colors.mint : colors.white, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 32, height: 32, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, backgroundColor: done ? colors.mint : colors.white, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name={icon} size={15} />
               </View>
               {i < 3 ? <View style={{ width: 2, height: 14, backgroundColor: colors.ink }} /> : null}
@@ -1278,7 +1278,7 @@ function OtpInSheet() {
         <Row style={{ gap: 10 }}>
           {[0, 1, 2, 3].map((i) => (
             <Box key={i} shadow={4} style={{ flex: 1, height: 72, borderRadius: 18, borderWidth: 2.5, borderColor: otpIn.err ? colors.rose : i === v.length ? colors.violet : colors.ink, backgroundColor: v[i] ? colors.butter : colors.white, alignItems: 'center', justifyContent: 'center' }}>
-              <H size={36}>{v[i] || ''}</H>
+              <H size={34}>{v[i] || ''}</H>
             </Box>
           ))}
         </Row>

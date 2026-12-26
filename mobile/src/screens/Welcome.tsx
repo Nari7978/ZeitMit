@@ -105,7 +105,7 @@ export default function Welcome() {
       <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 18, gap: 16 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {Array.from({ length: PAGES }, (_, i) => (
-            <View key={i} style={{ width: i === page ? 22 : 8, height: 8, borderRadius: 4, backgroundColor: i === page ? colors.ink : 'rgba(17,17,17,.25)' }} />
+            <View key={i} style={{ width: i === page ? 22 : 8, height: 8, borderRadius: 999, backgroundColor: i === page ? colors.ink : 'rgba(17,17,17,.25)' }} />
           ))}
         </View>
         <PrimaryButton label={last ? 'Get started' : 'Next'} icon={last ? 'arrow-right' : undefined} onPress={next} />
@@ -131,7 +131,7 @@ export function Point({ icon, title, body }: { icon: string; title: string; body
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Txt size={15} weight={700}>{title}</Txt>
-        <Txt size={13.5} lh={1.45} color={colors.gray800}>{body}</Txt>
+        <Txt size={14} lh={1.45} color={colors.gray800}>{body}</Txt>
       </View>
     </Row>
   );

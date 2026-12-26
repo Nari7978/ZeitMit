@@ -114,7 +114,7 @@ export default function Payouts() {
           <Card>
             <View style={{ padding: 18, gap: 4 }}>
               <Txt size={13} weight={600} color={colors.gray600}>Available to withdraw</Txt>
-              <H size={40} ls={-0.03}>{euros(Math.max(0, b.available))}</H>
+              <H size={38} ls={-0.03}>{euros(Math.max(0, b.available))}</H>
               {b.available < 0 ? (
                 <Txt size={13} lh={1.45} color="#B37112">A refund left {euros(-b.available)} to make up. It comes off your next earnings.</Txt>
               ) : null}

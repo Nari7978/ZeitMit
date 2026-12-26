@@ -36,7 +36,7 @@ export function PhotoGrid({ photos, adding, error, review, onAdd, onRemove }: {
           {review?.includes(p.id) ? <InReview /> : null}
           <Pressable
             accessibilityRole="button" accessibilityLabel={t(`Remove photo ${i + 1}`)} hitSlop={8} onPress={() => onRemove(p.id)}
-            style={{ position: 'absolute', top: 6, right: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(17,17,17,.78)', alignItems: 'center', justifyContent: 'center' }}
+            style={{ position: 'absolute', top: 6, right: 6, width: 26, height: 26, borderRadius: 999, backgroundColor: 'rgba(17,17,17,.78)', alignItems: 'center', justifyContent: 'center' }}
           >
             <Icon name="x" size={14} color={colors.white} strokeWidth={2.5} />
           </Pressable>

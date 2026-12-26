@@ -39,17 +39,17 @@ export default function Notifications() {
               <Txt size={13} weight={600} color={colors.gray600} style={{ paddingTop: 18, paddingHorizontal: 20, paddingBottom: 6 }}>{g}</Txt>
               {items.map((n) => (
                 <Pressable key={n.id} accessibilityRole="button" onPress={() => fire(n)} style={{ flexDirection: 'row', gap: 14, alignItems: 'flex-start', paddingVertical: 14, paddingHorizontal: 20, backgroundColor: n.read ? 'transparent' : colors.butter }}>
-                  <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: TONE[n.tone][0], alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: TONE[n.tone][0], alignItems: 'center', justifyContent: 'center' }}>
                     <Icon name={n.icon} size={18} color={TONE[n.tone][1]} />
                   </View>
                   <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
                     <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                      <Txt size={14.5} weight={n.read ? 500 : 600} style={{ flex: 1 }}>{n.title}</Txt>
+                      <Txt size={15} weight={n.read ? 500 : 600} style={{ flex: 1 }}>{n.title}</Txt>
                       <Txt size={12} color={colors.gray600}>{n.time}</Txt>
                     </Row>
                     <Txt size={13} lh={1.45} color={colors.gray600}>{n.body}</Txt>
                   </View>
-                  {!n.read ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.ink, marginTop: 6 }} /> : null}
+                  {!n.read ? <View style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: colors.ink, marginTop: 6 }} /> : null}
                 </Pressable>
               ))}
             </View>

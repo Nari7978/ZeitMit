@@ -36,7 +36,7 @@ export function NavBar({ state, navigateToTab, items }: BottomTabBarProps & { it
           <Pressable
             key={it.name}
             accessibilityRole="tab"
-            accessibilityLabel={t(it.label)}
+            // Named by what it shows: the label, and the badge count when there is one ("1 Requests").
             aria-selected={on}
             onPress={() => {
               useStore.getState().closeSheet();
@@ -47,7 +47,7 @@ export function NavBar({ state, navigateToTab, items }: BottomTabBarProps & { it
             <View style={{ width: 56, height: 30, alignItems: 'center', justifyContent: 'center' }}>
               {/* The highlight keeps its colour and only shows or hides: Android drops the rounded corners of a
                   background that was transparent when the tab first rendered. */}
-              <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 15, backgroundColor: 'rgba(255,233,77,.14)', opacity: on ? 1 : 0 }} />
+              <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 999, backgroundColor: 'rgba(255,233,77,.14)', opacity: on ? 1 : 0 }} />
               <Icon name={it.icon} size={21} color={color} />
               {it.badge ? (
                 <View style={{ position: 'absolute', top: -2, right: 8, minWidth: 17, height: 17, paddingHorizontal: 4, borderRadius: 999, backgroundColor: colors.red, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
@@ -162,7 +162,7 @@ export function Toast({ bottom }: { bottom: number }) {
           shadowColor: 'rgb(18,14,38)', shadowOpacity: 0.5, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 10,
         }}
       >
-        <Txt size={13.5} lh={1.4} color={colors.white}>{msg}</Txt>
+        <Txt size={14} lh={1.4} color={colors.white}>{msg}</Txt>
       </Animated.View>
     </View>
   );

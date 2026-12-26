@@ -109,7 +109,7 @@ export default function InstantWait() {
       <View style={{ flex: 1, backgroundColor: colors.sun }}>
         {top}
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 12 }}>
-          <View style={{ width: 112, height: 112, borderRadius: 56, backgroundColor: colors.mint, borderWidth: 3, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 112, height: 112, borderRadius: 999, backgroundColor: colors.mint, borderWidth: 3, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="check" size={54} strokeWidth={3} />
           </View>
           <H size={34} align="center" style={{ marginTop: 10 }}>{`${name} accepted!`}</H>
@@ -138,7 +138,7 @@ export default function InstantWait() {
       {top}
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 30, paddingBottom: insets.bottom + 30, gap: 12 }}>
         <View style={{ alignItems: 'center', gap: 10 }}>
-          <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: colors.white, borderWidth: 3, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 96, height: 96, borderRadius: 999, backgroundColor: colors.white, borderWidth: 3, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="hourglass" size={40} strokeWidth={2.4} />
           </View>
           <H size={28} align="center">{title}</H>

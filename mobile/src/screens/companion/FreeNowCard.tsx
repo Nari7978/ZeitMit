@@ -72,7 +72,7 @@ export function FreeNowCard() {
         </Row>
         {on ? (
           <Row style={{ gap: 8 }}>
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.green }} />
+            <View style={{ width: 10, height: 10, borderRadius: 999, backgroundColor: colors.green }} />
             <Txt size={13} weight={600} color={colors.greenDeep}>Your profile shows “Free now”</Txt>
           </Row>
         ) : null}
@@ -101,7 +101,7 @@ function ReachChecklist() {
       {items.length ? (
         <>
           <Txt size={13} weight={700}>Make sure requests reach you</Txt>
-          <Txt size={12.5} lh={1.45} color={colors.gray600}>So your phone rings even when ZeitMit is closed, allow this:</Txt>
+          <Txt size={13} lh={1.45} color={colors.gray600}>So your phone rings even when ZeitMit is closed, allow this:</Txt>
           {items.map((it) => (
             <Row key={it.key} style={{ gap: 10, alignItems: 'center' }}>
               <Icon name="circle-alert" size={16} color={colors.amberDeep} />
@@ -119,7 +119,7 @@ function ReachChecklist() {
       {brand ? (
         <Row style={{ gap: 10, alignItems: 'center' }}>
           <Icon name="info" size={16} color={colors.gray600} />
-          <Txt size={12.5} lh={1.45} color={colors.gray600} style={{ flex: 1 }}>{`On ${brand} phones, also allow Autostart for ZeitMit.`}</Txt>
+          <Txt size={13} lh={1.45} color={colors.gray600} style={{ flex: 1 }}>{`On ${brand} phones, also allow Autostart for ZeitMit.`}</Txt>
           <TextButton label="Open settings" size={13} weight={700} onPress={() => void allow('app')} style={{ paddingVertical: 6 }} />
         </Row>
       ) : null}

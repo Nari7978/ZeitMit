@@ -31,7 +31,7 @@ export function ConvoRow({ x }: { x: Convo }) {
           <Txt size={12} color={colors.gray600}>{x.last ? msgTime(x.lastAt) : ''}</Txt>
         </Row>
         <Row style={{ gap: 6 }}>
-          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: st ? st.dot : colors.gray400 }} />
+          <View style={{ width: 6, height: 6, borderRadius: 999, backgroundColor: st ? st.dot : colors.gray400 }} />
           <Txt size={12} color={colors.gray800} numberOfLines={1} style={{ flexShrink: 1 }}>{convoContext(x)}</Txt>
           {!x.canSend ? (
             <View style={{ height: 18, paddingHorizontal: 7, borderRadius: 999, backgroundColor: colors.track, justifyContent: 'center' }}>

@@ -75,7 +75,7 @@ export default function SupportNew() {
                 <Icon name={x.icon} size={19} color={x.k === 'safety' ? colors.redDeep : colors.ink} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Txt size={15} weight={600}>{x.label}</Txt>
-                  <Txt size={12.5} lh={1.4} color={colors.gray600}>{x.sub}</Txt>
+                  <Txt size={13} lh={1.4} color={colors.gray600}>{x.sub}</Txt>
                 </View>
                 <Icon name={topic === x.k ? 'circle-check' : 'circle'} size={20} color={topic === x.k ? colors.ink : colors.gray400} />
               </Pressable>
@@ -98,7 +98,7 @@ export default function SupportNew() {
                     <Pressable key={b.id || 'none'} accessibilityRole="radio" aria-checked={on} onPress={() => setBooking(b.id || null)}
                       style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingVertical: 8, paddingHorizontal: 14, borderBottomWidth: i < all.length - 1 ? 1 : 0, borderBottomColor: colors.hairline }}>
                       <View style={{ flex: 1, gap: 1 }}>
-                        <Txt size={14.5} weight={on ? 600 : 400} numberOfLines={1} raw>{b.label}</Txt>
+                        <Txt size={15} weight={on ? 600 : 400} numberOfLines={1} raw>{b.label}</Txt>
                         {b.startsAt ? <Txt size={12} color={colors.gray600}>{whenShort(b.startsAt)}</Txt> : null}
                       </View>
                       <Icon name={on ? 'circle-check' : 'circle'} size={20} color={on ? colors.ink : colors.gray400} />
@@ -123,7 +123,7 @@ export default function SupportNew() {
           />
           <Txt size={12} color={colors.gray600} align="right">{`${text.length} / 2000`}</Txt>
           <PrimaryButton label={busy ? 'Sending…' : 'Send request'} icon="send" height={52} dim={!ready} onPress={() => void send()} />
-          <Txt size={12.5} lh={1.45} color={colors.gray600}>We answer here and send you a notification. Only the ZeitMit team reads your request.</Txt>
+          <Txt size={13} lh={1.45} color={colors.gray600}>We answer here and send you a notification. Only the ZeitMit team reads your request.</Txt>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

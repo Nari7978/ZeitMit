@@ -96,7 +96,7 @@ export default function Search() {
                     style={[font('body', 400), { flex: 1, minWidth: 0, fontSize: 16, color: colors.ink, paddingVertical: 0, outlineStyle: 'none' } as object]}
                   />
                   {query ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel={t('Clear search')} onPress={() => set({ query: '' })} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: colors.butter, alignItems: 'center', justifyContent: 'center' }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t('Clear search')} onPress={() => set({ query: '' })} style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: colors.butter, alignItems: 'center', justifyContent: 'center' }}>
                       <Icon name="x" size={15} color={colors.gray600} />
                     </Pressable>
                   ) : null}
@@ -153,7 +153,7 @@ export default function Search() {
                   <PressBox shadow={4} fx="scale" onPress={() => openProfile(c.id)} style={{ flexDirection: 'row', gap: 14, padding: 10, borderRadius: 22, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
                     <View style={{ width: narrow ? 88 : 104, height: narrow ? 116 : 132, borderRadius: 16, overflow: 'hidden' }}>
                       <Photo hue={c.hue} url={c.photoUrl} />
-                      <Txt kind="mono" size={9} weight={500} lh={1.35} color="rgba(23,21,43,.5)" style={{ position: 'absolute', left: 8, right: 8, bottom: 8 }}>{c.photoUrl ? '' : c.photo}</Txt>
+                      <Txt kind="mono" size={11} weight={500} lh={1.35} color="rgba(23,21,43,.5)" style={{ position: 'absolute', left: 8, right: 8, bottom: 8 }}>{c.photoUrl ? '' : c.photo}</Txt>
                     </View>
                     <View style={{ flex: 1, minWidth: 0, gap: 5, paddingTop: 4, paddingRight: 2, paddingBottom: 2 }}>
                       <Row style={{ alignItems: 'flex-start', justifyContent: 'space-between', gap: 6 }}>

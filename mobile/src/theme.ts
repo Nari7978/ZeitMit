@@ -66,3 +66,11 @@ export function font(kind: FontKind, weight: Weight = 400): TextStyle {
 
 /** Converts the design's em letter-spacing to RN points. */
 export const em = (size: number, value: number) => size * value;
+
+/**
+ * The size scales the app uses: text sizes (Txt and H `size`, `fontSize`) and corner radii (`borderRadius`, `radius`).
+ * 999 means "fully round": circles and pills (React Native caps a radius at half the element's size).
+ * `node scripts/check-sizes.mjs` checks that every literal size in the app is on these scales (CI runs it).
+ */
+export const TEXT_SIZES = [11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 26, 28, 30, 34, 38, 44, 52, 64] as const;
+export const RADII = [4, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 32, 999] as const;

@@ -61,7 +61,7 @@ export default function Support() {
             <Txt size={14} lh={1.45} style={{ flex: 1 }}>Feeling unsafe right now? Call 110, then press SOS in your safety check-in.</Txt>
           </Row>
           <PrimaryButton label="New request" icon="plus" height={52} onPress={() => router.push('/support/new')} />
-          <H size={19} style={{ marginTop: 6 }}>Your requests</H>
+          <H size={20} style={{ marginTop: 6 }}>Your requests</H>
           {!list ? (
             <Txt size={14} color={colors.gray600}>Loading…</Txt>
           ) : !list.length ? (
@@ -74,7 +74,7 @@ export default function Support() {
               <Box shadow={4} style={{ backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16 }}>
                 <Row style={{ justifyContent: 'space-between', gap: 8 }}>
                   <Row style={{ gap: 6, flexShrink: 1 }}>
-                    {r.unread ? <View accessibilityLabel={t('New reply')} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.pink }} /> : null}
+                    {r.unread ? <View accessibilityLabel={t('New reply')} style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: colors.pink }} /> : null}
                     <Txt size={12} weight={700} color={colors.gray600} raw style={{ flexShrink: 1 }}>{`${keepNumbers(r.number)} · ${t(CATEGORY_LABEL[r.category] ?? 'Question')}`}</Txt>
                   </Row>
                   <View style={{ backgroundColor: STATUS_STYLE[r.status].bg, borderRadius: 999, paddingVertical: 3, paddingHorizontal: 10 }}>

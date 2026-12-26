@@ -123,7 +123,7 @@ export default function Reschedule() {
                 {zone ? (
                   <Row style={{ gap: 6, marginTop: 10, alignItems: 'flex-start' }}>
                     <Icon name="globe" size={14} color={colors.gray600} style={{ marginTop: 2 }} />
-                    <Txt size={12.5} lh={1.45} color={colors.gray600} style={{ flex: 1 }}>{`Times are in your time zone. The companion’s hours are set in ${cityOf(zone)} time.`}</Txt>
+                    <Txt size={13} lh={1.45} color={colors.gray600} style={{ flex: 1 }}>{`Times are in your time zone. The companion’s hours are set in ${cityOf(zone)} time.`}</Txt>
                   </Row>
                 ) : null}
                 {day && day.starts.length ? (

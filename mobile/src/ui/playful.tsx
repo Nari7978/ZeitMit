@@ -25,7 +25,7 @@ export function Sticker({ children, shadow = 4, shadowColor = colors.ink, radius
 export type SwapWord = { text: string; bg: string; fg: string };
 
 /** The headline's last word: pops in on a coloured sticker, then makes room for the next one. */
-export function WordSwap({ words, running, size = 40 }: { words: SwapWord[]; running: boolean; size?: number }) {
+export function WordSwap({ words, running, size = 38 }: { words: SwapWord[]; running: boolean; size?: number }) {
   const [i, setI] = useState(0);
   const v = useRef(new Animated.Value(1)).current;
   useEffect(() => {

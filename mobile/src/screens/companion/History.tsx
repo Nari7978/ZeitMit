@@ -100,7 +100,7 @@ export function PastRow({ b, first }: { b: CompBooking; first: boolean }) {
     <View style={{ paddingVertical: 12, gap: 10, borderTopWidth: first ? 0 : 1, borderTopColor: colors.hairline }}>
       <Row style={{ gap: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t(`View ${b.who}’s profile`)} onPress={() => openCustomer(b.customerId)}>
-          <Initial who={b.who} hue={hueOf(b.customerId)} url={b.avatarUrl} size={40} radius={13} fontSize={14} />
+          <Initial who={b.who} hue={hueOf(b.customerId)} url={b.avatarUrl} size={40} radius={12} fontSize={14} />
         </Pressable>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt size={14} weight={600} numberOfLines={2}>{b.who} · {AM[b.act].label}</Txt>

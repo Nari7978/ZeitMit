@@ -108,12 +108,11 @@ export default function Become() {
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 + insets.bottom }}>
           <View style={{ height: 330, backgroundColor: colors.ink, overflow: 'hidden' }}>
             <Stripes hue={290} l={[0.42, 0.39]} c={[0.12, 0.12]} style={{ opacity: 0.55 }} />
-            <Txt kind="mono" size={10} weight={500} color="rgba(255,255,255,.55)" style={{ position: 'absolute', top: 110, right: 20 }}>editorial · two friends, museum steps</Txt>
             <LinearGradient colors={['rgba(23,21,43,.2)', colors.ink]} locations={[0, 0.92]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
             <CircleButton icon="x" label="Close" iconSize={19} border={0} bg="rgba(255,255,255,.14)" color={colors.white} onPress={() => goBack()} style={{ position: 'absolute', top, left: 16 }} />
             <View style={{ position: 'absolute', left: 20, right: 20, bottom: 24, gap: 10 }}>
               <Txt kind="mono" size={11} weight={600} ls={0.08} color={colors.sun}>BECOME A COMPANION</Txt>
-              <H size={32} lh={1.08} ls={-0.035} color={colors.white}>Share your time, on your terms.</H>
+              <H size={30} lh={1.08} ls={-0.035} color={colors.white}>Share your time, on your terms.</H>
               <Txt size={15} lh={1.5} color="rgba(255,255,255,.75)">Offer the activities you already enjoy to people who’d like good company.</Txt>
             </View>
           </View>
@@ -156,7 +155,7 @@ export default function Become() {
         <CircleButton icon="x" label="Close" iconSize={19} onPress={() => goBack()} />
       </Row>
       <Row style={{ gap: 4, paddingTop: 16, paddingHorizontal: 20 }}>
-        {CSTEPS.map((_, i) => <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < step ? colors.ink : colors.track }} />)}
+        {CSTEPS.map((_, i) => <View key={i} style={{ flex: 1, height: 4, borderRadius: 999, backgroundColor: i < step ? colors.ink : colors.track }} />)}
       </Row>
       <ScrollView ref={scroller} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingTop: 24 }}>
         {step === 1 && (
@@ -205,7 +204,7 @@ export default function Become() {
             {b.aboutErr && b.age && !ageOk(b.age) ? <Txt size={12} color={colors.red} style={{ marginTop: 6 }}>You must be 18 or older to become a companion.</Txt> : null}
             <Label style={{ marginTop: 16 }}>I am a</Label>
             <Row style={{ gap: 8 }}>
-              {GENDERS.map(([k, l]) => <Chip key={k} label={l} height={44} radius={12} weight={600} size={12.5} padL={6} padR={6} style={{ flex: 1 }} on={b.gender === k} onPress={() => upd({ gender: k })} />)}
+              {GENDERS.map(([k, l]) => <Chip key={k} label={l} height={44} radius={12} weight={600} size={13} padL={6} padR={6} style={{ flex: 1 }} on={b.gender === k} onPress={() => upd({ gender: k })} />)}
             </Row>
             {b.aboutErr && !b.gender ? <Txt size={12} color={colors.red} style={{ marginTop: 6 }}>Choose how you identify. Customers can filter by it.</Txt> : null}
             <Box shadow={3} style={{ marginTop: 16, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 14, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -292,7 +291,7 @@ export default function Become() {
               {([['adult', 'I’m 18 or older', 'ZeitMit is for adults only.'], ['rules', 'I’ll keep every booking non-sexual and in public', 'As set out in the Community Guidelines.']] as const).map(([k, t, d]) => (
                 <Box key={k} shadow={4} style={{ borderRadius: 18 }}>
                   <Pressable accessibilityRole="checkbox" aria-checked={b[k]} onPress={() => upd({ [k]: !b[k] })} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
-                    <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: b[k] ? colors.ink : colors.white, alignItems: 'center', justifyContent: 'center' }}>
+                    <View style={{ width: 24, height: 24, borderRadius: 8, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: b[k] ? colors.ink : colors.white, alignItems: 'center', justifyContent: 'center' }}>
                       {b[k] ? <Icon name="check" size={15} color={colors.white} /> : null}
                     </View>
                     <View style={{ flex: 1 }}>

@@ -79,7 +79,7 @@ export default function Account() {
           <Row style={{ paddingTop: 16, paddingHorizontal: 20, gap: 16 }}>
             <Pressable accessibilityRole="button" accessibilityLabel={user.avatarUrl ? t('Change profile photo') : `${t('Change profile photo')}, ${initials(user.name)}`} onPress={changePhoto} style={{ width: 76, height: 76, borderRadius: 26, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
               {user.avatarUrl ? <Photo hue={0} url={user.avatarUrl} /> : <H size={26}>{initials(user.name)}</H>}
-              <View style={{ position: 'absolute', right: 4, bottom: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ position: 'absolute', right: 4, bottom: 4, width: 24, height: 24, borderRadius: 999, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="camera" size={13} color={colors.white} />
               </View>
             </Pressable>
@@ -98,7 +98,7 @@ export default function Account() {
 
           {compStatus === 'none' || compStatus === 'rejected' ? (
             <View style={{ marginTop: 20, marginHorizontal: 20, padding: 22, borderRadius: 24, backgroundColor: colors.ink, overflow: 'hidden' }}>
-              <View style={{ position: 'absolute', right: -40, top: -40, width: 160, height: 160, borderRadius: 80, backgroundColor: 'rgba(255,79,139,.35)' }} />
+              <View style={{ position: 'absolute', right: -40, top: -40, width: 160, height: 160, borderRadius: 999, backgroundColor: 'rgba(255,79,139,.35)' }} />
               <View style={{ gap: 8 }}>
                 <Txt kind="mono" size={11} weight={600} ls={0.08} color={colors.sun}>COMPANION MODE</Txt>
                 <Txt kind="display" weight={700} size={22} ls={-0.02} color={colors.white}>Become a Companion</Txt>

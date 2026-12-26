@@ -348,7 +348,7 @@ export function TypingDots() {
   return (
     <View style={{ flexDirection: 'row', gap: 4 }}>
       {vals.map((v, i) => (
-        <Animated.View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.gray600, opacity: v }} />
+        <Animated.View key={i} style={{ width: 7, height: 7, borderRadius: 999, backgroundColor: colors.gray600, opacity: v }} />
       ))}
     </View>
   );

@@ -57,8 +57,8 @@ export function IncomingRing() {
       </View>
 
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-        <View style={{ width: 196, height: 196, borderRadius: 98, borderWidth: 6, borderColor: colors.mint, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 168, height: 168, borderRadius: 84, backgroundColor: colors.lilac, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 196, height: 196, borderRadius: 999, borderWidth: 6, borderColor: colors.mint, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 168, height: 168, borderRadius: 999, backgroundColor: colors.lilac, alignItems: 'center', justifyContent: 'center' }}>
             <Txt raw size={64} weight={700}>{ring.who.slice(0, 1).toUpperCase()}</Txt>
           </View>
         </View>

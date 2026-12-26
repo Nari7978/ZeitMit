@@ -74,7 +74,7 @@ export default function Login() {
 
           {step === 'code' && (
             <>
-              <H size={32} ls={-0.035}>Check your email</H>
+              <H size={30} ls={-0.035}>Check your email</H>
               <Txt size={15} lh={1.5} color={colors.gray600} style={{ marginTop: 8, marginBottom: 22 }}>
                 Enter the 6-digit code we sent to <Txt size={15} weight={700}>{email.trim()}</Txt>.
               </Txt>
@@ -119,14 +119,14 @@ export default function Login() {
 
           {step === 'profile' && (
             <>
-              <H size={32} ls={-0.035}>Welcome to ZeitMit</H>
+              <H size={30} ls={-0.035}>Welcome to ZeitMit</H>
               <Txt size={15} lh={1.5} color={colors.gray600} style={{ marginTop: 8, marginBottom: 22 }}>Just two things before you start.</Txt>
               <Label>Your name</Label>
               <Field value={name} onChangeText={setName} placeholder={t("e.g. Mira Hoffmann")} autoComplete="name" />
               <Txt size={12} color={colors.gray600} style={{ marginTop: 6 }}>Companions see your first name only.</Txt>
               <Box shadow={4} style={{ marginTop: 18, borderRadius: 18 }}>
                 <Pressable accessibilityRole="checkbox" aria-checked={adult} onPress={() => setAdult(!adult)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
-                  <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: adult ? colors.ink : colors.white, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 24, height: 24, borderRadius: 8, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: adult ? colors.ink : colors.white, alignItems: 'center', justifyContent: 'center' }}>
                     {adult ? <Icon name="check" size={15} color={colors.white} /> : null}
                   </View>
                   <View style={{ flex: 1 }}>

@@ -26,7 +26,7 @@ export function DayStrip({ days, selected, onPick }: { days: Day[]; selected: st
           >
             <Txt size={11} weight={500} color={on ? colors.white : open ? colors.ink : colors.gray400} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{x.label}</Txt>
             <Txt size={18} weight={700} color={on ? colors.white : open ? colors.ink : colors.gray400} style={open ? undefined : { textDecorationLine: 'line-through' }}>{x.n}</Txt>
-            <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: open ? (on ? colors.sun : colors.green) : 'transparent' }} />
+            <View style={{ width: 5, height: 5, borderRadius: 999, backgroundColor: open ? (on ? colors.sun : colors.green) : 'transparent' }} />
           </Pressable>
         );
       })}
@@ -54,7 +54,7 @@ export function DayBar({ day, pick }: { day: Day; pick?: Interval | null }) {
       <Row style={{ gap: 6, flexWrap: 'wrap' }}>
         {day.free.length ? day.free.map(([s, e]) => (
           <Row key={s} style={{ gap: 5, height: 26, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.mintSoft }}>
-            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.green }} />
+            <View style={{ width: 7, height: 7, borderRadius: 999, backgroundColor: colors.green }} />
             <Txt size={12} weight={600} color={colors.greenDeep}>{`Free ${timeOf(s, day.dst)}–${timeOf(e, day.dst)}`}</Txt>
           </Row>
         )) : <Txt size={13} color={colors.gray600}>Not free this day.</Txt>}
@@ -150,7 +150,7 @@ export function LengthPicker({ video, minutes, min, max, rate, onChange }: {
               style={{ width: '30%', flexGrow: 1, gap: 3, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1.5, borderColor: open ? colors.ink : colors.butter, backgroundColor: on ? colors.butter : open ? colors.white : colors.butter }}
             >
               {/* Small phones: "1½ hours" just fits (and shrinks a little on Android and iOS if it has to). */}
-              <Txt size={14.5} weight={700} color={open ? colors.ink : colors.gray350} style={!open ? { textDecorationLine: 'line-through' } : null} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{lengthLabel(m)}</Txt>
+              <Txt size={15} weight={700} color={open ? colors.ink : colors.gray350} style={!open ? { textDecorationLine: 'line-through' } : null} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{lengthLabel(m)}</Txt>
               <Txt size={13} color={!open ? colors.gray350 : on ? colors.ink : colors.gray600}>{priceOf(m)}</Txt>
             </Pressable>
           );

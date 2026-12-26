@@ -25,6 +25,8 @@ jobs:
       - run: npm ci
       - name: Code checker (ESLint)
         run: npm run lint
+      - name: Text sizes and corner radii on the app's scales
+        run: node mobile/scripts/check-sizes.mjs --strict
 
   click-through:
     runs-on: ubuntu-latest

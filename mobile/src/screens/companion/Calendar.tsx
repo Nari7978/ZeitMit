@@ -58,7 +58,7 @@ export default function Calendar() {
       <Row style={{ gap: 10, padding: 12, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.ink, alignItems: 'flex-start' }}>
         <Icon name="globe" size={17} style={{ marginTop: 1 }} />
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Txt size={13.5} weight={600}>{`Your hours are in ${cityOf(tz)} time`}</Txt>
+          <Txt size={14} weight={600}>{`Your hours are in ${cityOf(tz)} time`}</Txt>
           <Txt size={12} lh={1.45} color={colors.gray600}>Customers see them in their own time.</Txt>
           {otherTz ? <TextButton label={`Use this phone’s time zone (${cityOf(TZ)})`} size={13} weight={700} onPress={() => void setCompanionTz(TZ)} style={{ alignSelf: 'flex-start', paddingVertical: 4 }} /> : null}
         </View>
@@ -69,7 +69,7 @@ export default function Calendar() {
         <Box shadow={4} style={{ padding: 16, borderRadius: 22, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, gap: 12 }}>
           <View style={{ gap: 2 }}>
             <Txt size={15} weight={700}>How soon can people book you?</Txt>
-            <Txt size={12.5} lh={1.45} color={colors.gray600}>At least this long before the start:</Txt>
+            <Txt size={13} lh={1.45} color={colors.gray600}>At least this long before the start:</Txt>
           </View>
           {offered.map((k) => (
             <View key={k} style={{ gap: 6 }}>
@@ -95,7 +95,7 @@ export default function Calendar() {
           <Txt size={15} weight={700}>Weekly hours</Txt>
           <Txt size={12} color={colors.gray600}>Tap a day to change it</Txt>
         </Row>
-        <Txt size={12.5} lh={1.45} color={colors.gray600} style={{ marginBottom: 8 }}>
+        <Txt size={13} lh={1.45} color={colors.gray600} style={{ marginBottom: 8 }}>
           {both ? 'Any times, in 15-minute steps, past midnight too. Each range is for in-person and video dates, or just one of them.' : 'Any times, in 15-minute steps, past midnight too.'}
         </Txt>
         {WEEK.map((d, i) => {
@@ -104,7 +104,7 @@ export default function Calendar() {
             <Pressable key={d} accessibilityRole="button" onPress={() => editDay(i)}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.hairline }}>
               <Txt size={14} weight={700} style={{ width: 40 }}>{d}</Txt>
-              <Txt size={13.5} color={ranges.length ? colors.ink : colors.gray500} style={{ flex: 1 }}>{ranges.length ? rangesText(ranges, both) : 'Not available'}</Txt>
+              <Txt size={14} color={ranges.length ? colors.ink : colors.gray500} style={{ flex: 1 }}>{ranges.length ? rangesText(ranges, both) : 'Not available'}</Txt>
               <Icon name="pencil" size={15} color={colors.gray600} />
             </Pressable>
           );
@@ -114,7 +114,7 @@ export default function Calendar() {
       {/* Own hours for specific dates, or days off */}
       <Box shadow={4} style={{ padding: 16, borderRadius: 22, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, gap: 10 }}>
         <Txt size={15} weight={700}>Specific dates</Txt>
-        <Txt size={12.5} lh={1.45} color={colors.gray600}>Set your own hours for a date, or take a day off. They replace your weekly hours that day. Customers can book up to 7 days ahead.</Txt>
+        <Txt size={13} lh={1.45} color={colors.gray600}>Set your own hours for a date, or take a day off. They replace your weekly hours that day. Customers can book up to 7 days ahead.</Txt>
         {dates.map((d) => (
           <Pressable key={d.date} accessibilityRole="button" onPress={() => editDate(d.date)}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.hairline }}>
@@ -134,7 +134,7 @@ export default function Calendar() {
       {/* Blocked time: closed whatever the hours say, until removed (never reopens by itself) */}
       <Box shadow={4} style={{ padding: 16, borderRadius: 22, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, gap: 10 }}>
         <Txt size={15} weight={700}>Blocked time</Txt>
-        <Txt size={12.5} lh={1.45} color={colors.gray600}>A break, a night off or days away. Customers can’t book it until you remove it, and it never opens again by itself.</Txt>
+        <Txt size={13} lh={1.45} color={colors.gray600}>A break, a night off or days away. Customers can’t book it until you remove it, and it never opens again by itself.</Txt>
         {blocks.map((x) => (
           <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`${blockText(x)}${x.note ? `, ${x.note}` : ''}`} onPress={() => editBlock(x.id)}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.hairline }}>
@@ -154,7 +154,7 @@ export default function Calendar() {
       <Txt size={15} weight={700} style={{ marginTop: 6 }}>Upcoming</Txt>
       {up.map((u) => (
         <Box key={u.id} shadow={4} style={{ padding: 14, borderRadius: 18, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, gap: 12 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t(`View ${u.who}’s profile`)} onPress={() => openCustomer(u.customerId)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Pressable accessibilityRole="button" onPress={() => openCustomer(u.customerId)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Initial who={u.who} hue={hueOf(u.customerId)} url={u.verifiedPhotoUrl ?? u.avatarUrl} size={44} radius={14} fontSize={15} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt size={15} weight={600}>{u.who} · {AM[u.act].label}</Txt>

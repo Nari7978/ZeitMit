@@ -65,7 +65,7 @@ export default function CustomerProfile() {
         </Row>
         <View style={{ alignItems: 'center', gap: 6, paddingHorizontal: 20, marginTop: 4 }}>
           <Box shadow={4} fit style={{ borderRadius: 32, borderWidth: 2, borderColor: colors.ink, overflow: 'hidden' }}>
-            <Initial who={p.name} hue={hueOf(p.id)} url={p.verifiedPhotoUrl ?? p.avatarUrl} size={128} radius={30} fontSize={46} />
+            <Initial who={p.name} hue={hueOf(p.id)} url={p.verifiedPhotoUrl ?? p.avatarUrl} size={128} radius={28} fontSize={44} />
           </Box>
           {p.verifiedPhotoUrl ? (
             <Row style={{ gap: 5, marginTop: 6 }}>

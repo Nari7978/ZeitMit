@@ -121,10 +121,10 @@ export default function Discover() {
                 accessibilityRole="button"
                 accessibilityLabel={t('Notifications')}
                 onPress={() => router.push('/notifications')}
-                style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}
+                style={{ width: 40, height: 40, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}
               >
                 <Icon name="bell" size={18} />
-                {hasUnread ? <View style={{ position: 'absolute', top: 7, right: 8, width: 12, height: 12, borderRadius: 6, backgroundColor: colors.red, borderWidth: 2, borderColor: colors.white }} /> : null}
+                {hasUnread ? <View style={{ position: 'absolute', top: 7, right: 8, width: 12, height: 12, borderRadius: 999, backgroundColor: colors.red, borderWidth: 2, borderColor: colors.white }} /> : null}
               </Pressable>
             </Row>
           </Row>
@@ -146,7 +146,7 @@ export default function Discover() {
           {/* Hero: "Rent" + a word that keeps changing */}
           <View accessible accessibilityLabel={t('Rent a date or a mate')} style={{ paddingTop: 24, paddingHorizontal: 20 }}>
             <Txt size={15} color={colors.gray600} style={{ marginBottom: 2 }}>{`${greeting()}, ${first}`}</Txt>
-            <H size={56} lh={56} ls={-0.055}>Rent</H>
+            <H size={52} lh={52} ls={-0.055}>Rent</H>
             <HeroWord />
             <Txt size={14} lh={1.5} color={colors.gray800} style={{ marginTop: 16, maxWidth: 330 }}>
               Real people for coffee, culture, dates and plus-ones. Always in public, paid safely through ZeitMit.
@@ -204,7 +204,7 @@ export default function Discover() {
           {C.length ? (
             <View style={{ marginTop: 22 }}>
               <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', paddingHorizontal: 20, marginBottom: 12 }}>
-                <Txt kind="display" weight={700} size={21} ls={-0.02} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flex: 1, marginRight: 10 }}>Real people, right here</Txt>
+                <Txt kind="display" weight={700} size={22} ls={-0.02} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flex: 1, marginRight: 10 }}>Real people, right here</Txt>
                 <Sticker shadow={3} radius={999} style={{ paddingHorizontal: 10, paddingVertical: 3, backgroundColor: colors.white }}>
                   <Txt size={12} weight={700}>{C.length === 1 ? `1 in ${city}` : `${C.length} in ${city}`}</Txt>
                 </Sticker>
@@ -269,7 +269,7 @@ export default function Discover() {
                 <Icon name="heart" size={13} color={colors.roseDeep} />
                 <Txt kind="mono" size={11} weight={600} ls={0.08} color={colors.roseDeep}>DATE EXPERIENCES</Txt>
               </Row>
-              <Txt kind="display" weight={700} size={23} lh={1.12} ls={-0.025}>A date, a plus-one, or someone for the family lunch</Txt>
+              <Txt kind="display" weight={700} size={22} lh={1.12} ls={-0.025}>A date, a plus-one, or someone for the family lunch</Txt>
               <Txt size={13} lh={1.5} color={colors.gray800}>Romantic-style company in public, always within the companion’s own boundaries.</Txt>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingTop: 16, paddingHorizontal: 20, paddingBottom: 4 }}>
@@ -307,11 +307,11 @@ export default function Discover() {
               <LinearGradient colors={['rgba(18,14,38,.82)', 'rgba(18,14,38,.35)', 'rgba(18,14,38,.1)']} locations={[0, 0.7, 1]} start={{ x: 0, y: 0.4 }} end={{ x: 1, y: 0.6 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
               <View style={{ position: 'absolute', left: 20, right: 20, bottom: 20, gap: 8 }}>
                 <Txt kind="mono" size={11} weight={600} ls={0.08} color={colors.sun}>EXPLORE YOUR CITY</Txt>
-                <Txt kind="display" weight={700} size={25} lh={1.1} ls={-0.025} color={colors.white} style={{ maxWidth: 240 }}>Sunday along the Landwehrkanal</Txt>
+                <Txt kind="display" weight={700} size={24} lh={1.1} ls={-0.025} color={colors.white} style={{ maxWidth: 240 }}>Sunday along the Landwehrkanal</Txt>
                 <Row style={{ gap: 10, marginTop: 4 }}>
                   <Row>
                     {walkers.slice(0, 3).map((w) => (
-                      <View key={w.id} style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: '#2A2142', marginRight: -8, overflow: 'hidden' }}><Photo hue={w.hue} url={w.photoUrl} /></View>
+                      <View key={w.id} style={{ width: 28, height: 28, borderRadius: 999, borderWidth: 2, borderColor: '#2A2142', marginRight: -8, overflow: 'hidden' }}><Photo hue={w.hue} url={w.photoUrl} /></View>
                     ))}
                   </Row>
                   {walkers.length ? <Txt size={13} color="rgba(255,255,255,.85)" style={{ marginLeft: 8 }}>{walkers.length === 1 ? '1 companion who knows the quiet corners' : `${walkers.length} companions who know the quiet corners`}</Txt> : null}
@@ -331,7 +331,7 @@ export default function Discover() {
               <Pressable accessibilityRole="button" onPress={() => openProfile(c.id)} style={{ width: 148, gap: 10 }}>
                 <View style={{ height: 184, borderRadius: 20, overflow: 'hidden' }}>
                   <Photo hue={c.hue} url={c.photoUrl} />
-                  <Txt kind="mono" size={9} weight={500} lh={1.4} color="rgba(23,21,43,.5)" style={{ position: 'absolute', left: 10, right: 10, bottom: 10 }}>{c.photoUrl ? '' : c.photo}</Txt>
+                  <Txt kind="mono" size={11} weight={500} lh={1.4} color="rgba(23,21,43,.5)" style={{ position: 'absolute', left: 10, right: 10, bottom: 10 }}>{c.photoUrl ? '' : c.photo}</Txt>
                 </View>
                 <View style={{ gap: 2, paddingHorizontal: 2 }}>
                   <Txt size={15} weight={600}>{c.name}{ageStr(c)}</Txt>
@@ -354,7 +354,7 @@ export default function Discover() {
               <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={c.name} onPress={() => openProfile(c.id)} style={{ width: (Math.min(width, 520) - 52) / 2, gap: 10, minWidth: 0 }}>
                 <View style={{ aspectRatio: 4 / 5, borderRadius: 20, overflow: 'hidden' }}>
                   <Photo hue={c.hue} url={c.photoUrl} />
-                  <Txt kind="mono" size={9} weight={500} lh={1.4} color="rgba(23,21,43,.5)" style={{ position: 'absolute', left: 10, top: 10, right: 10 }}>{c.photoUrl ? '' : c.photo}</Txt>
+                  <Txt kind="mono" size={11} weight={500} lh={1.4} color="rgba(23,21,43,.5)" style={{ position: 'absolute', left: 10, top: 10, right: 10 }}>{c.photoUrl ? '' : c.photo}</Txt>
                   {c.verified ? (
                     <Row style={{ position: 'absolute', left: 10, bottom: 10, height: 24, paddingHorizontal: 8, borderRadius: 999, backgroundColor: 'rgba(255,255,255,.92)', gap: 4 }}>
                       <Icon name="badge-check" size={13} />
@@ -379,11 +379,11 @@ export default function Discover() {
           {lgbtq.length ? <>
           <View style={{ marginTop: 36, marginHorizontal: 20, paddingTop: 22, paddingBottom: 6, borderTopWidth: 2, borderTopColor: colors.ink }}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <Txt kind="display" weight={700} size={21} ls={-0.02}>LGBTQ+-friendly</Txt>
+              <Txt kind="display" weight={700} size={22} ls={-0.02}>LGBTQ+-friendly</Txt>
               <TextButton label="See all" onPress={() => searchWith({ lgbtq: true })} />
             </Row>
             <Row style={{ gap: 8, marginTop: 6 }}>
-              <LinearGradient colors={['#D9435F', '#E99A24', '#178A60', '#3B6FE0', '#111111']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: 28, height: 4, borderRadius: 2 }} />
+              <LinearGradient colors={['#D9435F', '#E99A24', '#178A60', '#3B6FE0', '#111111']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: 28, height: 4, borderRadius: 999 }} />
               <Txt size={13} lh={1.4} color={colors.gray600} style={{ flex: 1 }}>Companions who chose to show this on their profile.</Txt>
             </Row>
           </View>
@@ -409,7 +409,7 @@ export default function Discover() {
               const k = c.id;
               return (
                 <Pressable key={k} accessibilityRole="button" accessibilityLabel={c.name} onPress={() => openProfile(k)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, borderBottomWidth: 2, borderBottomColor: colors.ink }}>
-                  <View style={{ width: 52, height: 52, borderRadius: 26, overflow: 'hidden' }}><Photo hue={c.hue} url={c.photoUrl} /></View>
+                  <View style={{ width: 52, height: 52, borderRadius: 999, overflow: 'hidden' }}><Photo hue={c.hue} url={c.photoUrl} /></View>
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                     <Txt size={15} weight={600}>{c.name}{ageStr(c)}</Txt>
                     <Txt raw size={13} color={colors.gray600}>{shared.length ? `${t('You both like')} ${shared.slice(0, 2).map(t).join(' & ')}` : c.tagline}</Txt>
@@ -514,7 +514,7 @@ function FeaturedCard({ c, i, wide }: { c: Companion; i: number; wide?: number }
           <LinearGradient colors={['rgba(18,14,38,0)', 'rgba(18,14,38,.86)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '62%' }} />
           <View style={{ position: 'absolute', left: 16, right: 16, bottom: 16, gap: 6 }}>
             <Row style={{ gap: 6 }}>
-              <Txt kind="display" weight={700} size={23} ls={-0.02} color={colors.white} numberOfLines={1}>{c.name}{ageStr(c)}</Txt>
+              <Txt kind="display" weight={700} size={22} ls={-0.02} color={colors.white} numberOfLines={1}>{c.name}{ageStr(c)}</Txt>
               {c.verified ? <Icon name="badge-check" size={18} color={colors.sun} /> : null}
             </Row>
             <Txt raw size={13} color="rgba(255,255,255,.82)">{c.tagline}</Txt>

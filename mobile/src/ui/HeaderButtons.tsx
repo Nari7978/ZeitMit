@@ -18,11 +18,11 @@ export function HeaderIcon({ icon, label, onPress, dark, dot }: Props) {
       hitSlop={4}
       onPress={onPress}
       style={dark
-        ? { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,.1)', alignItems: 'center', justifyContent: 'center' }
-        : { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}
+        ? { width: 40, height: 40, borderRadius: 999, backgroundColor: 'rgba(255,255,255,.1)', alignItems: 'center', justifyContent: 'center' }
+        : { width: 40, height: 40, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}
     >
       <Icon name={icon} size={18} color={dark ? colors.white : colors.ink} />
-      {dot ? <View style={{ position: 'absolute', top: 7, right: 8, width: 12, height: 12, borderRadius: 6, backgroundColor: colors.red, borderWidth: 2, borderColor: dark ? colors.ink : colors.white }} /> : null}
+      {dot ? <View style={{ position: 'absolute', top: 7, right: 8, width: 12, height: 12, borderRadius: 999, backgroundColor: colors.red, borderWidth: 2, borderColor: dark ? colors.ink : colors.white }} /> : null}
     </Pressable>
   );
 }

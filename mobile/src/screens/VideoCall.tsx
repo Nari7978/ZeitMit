@@ -125,7 +125,7 @@ export default function VideoCall() {
       {showThem ? <VideoView stream={call.remote} style={StyleSheet.absoluteFill} /> : (
         <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 14 }]}>
           {peer ? (
-            <View style={{ width: 96, height: 96, borderRadius: 34, backgroundColor: colors.lilac, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 96, height: 96, borderRadius: 32, backgroundColor: colors.lilac, alignItems: 'center', justifyContent: 'center' }}>
               <Txt raw size={38} weight={700}>{peer.slice(0, 1).toUpperCase()}</Txt>
             </View>
           ) : null}
@@ -188,7 +188,7 @@ function Centre({ phase, peer, endsAt, camOff }: { phase: Phase; peer: string; e
   if (!title) return phase === 'starting' || phase === 'connecting' ? <ActivityIndicator color={colors.white} /> : null;
   return (
     <>
-      <Txt size={19} weight={700} color={colors.white} align="center">{title}</Txt>
+      <Txt size={20} weight={700} color={colors.white} align="center">{title}</Txt>
       {sub ? <Txt size={14} lh={1.45} color="rgba(255,255,255,.75)" align="center" style={{ maxWidth: 300 }}>{sub}</Txt> : null}
       {phase === 'connecting' || phase === 'reconnecting' ? <ActivityIndicator color={colors.white} /> : null}
     </>
@@ -263,7 +263,7 @@ function PingButton({ peer, startsAt, ping, onPing }: { peer: string; startsAt: 
       <Pressable
         testID="ping" accessibilityRole="button" accessibilityLabel={t(label)} aria-disabled={!ready} disabled={!ready} onPress={() => void press()}
         style={({ pressed }) => ({
-          minHeight: 46, maxWidth: '100%', paddingHorizontal: 20, paddingVertical: 8, borderRadius: 23, flexDirection: 'row', alignItems: 'center', gap: 8,
+          minHeight: 46, maxWidth: '100%', paddingHorizontal: 20, paddingVertical: 8, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 8,
           opacity: pressed ? 0.85 : 1, backgroundColor: ready ? colors.mint : 'rgba(255,255,255,.14)',
         })}
       >
@@ -271,7 +271,7 @@ function PingButton({ peer, startsAt, ping, onPing }: { peer: string; startsAt: 
         {/* A long name or German may need two lines on a small phone. */}
         <Txt size={14} weight={700} color={ready ? colors.ink : colors.white} numberOfLines={2} align="center" style={{ flexShrink: 1 }}>{label}</Txt>
       </Pressable>
-      {sent ? <Txt size={12.5} color="rgba(255,255,255,.7)" align="center">{`We pinged ${peer}. Their phone rings now.`}</Txt> : null}
+      {sent ? <Txt size={13} color="rgba(255,255,255,.7)" align="center">{`We pinged ${peer}. Their phone rings now.`}</Txt> : null}
     </View>
   );
 }

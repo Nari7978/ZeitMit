@@ -49,7 +49,7 @@ export default function AllowCalls() {
               </View>
               <View style={{ flex: 1, minWidth: 0, gap: 2, alignItems: 'flex-start' }}>
                 <Txt size={15} weight={700}>{s.title}</Txt>
-                <Txt size={13.5} lh={1.45} color={colors.gray800}>{s.body}</Txt>
+                <Txt size={14} lh={1.45} color={colors.gray800}>{s.body}</Txt>
                 {narrow ? status(s.key, { paddingLeft: 0 }) : null}
               </View>
               {narrow ? null : status(s.key, { paddingLeft: 8 })}

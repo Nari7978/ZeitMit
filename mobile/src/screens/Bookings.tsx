@@ -55,7 +55,7 @@ export default function Bookings() {
                   style={{ flex: 1, height: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: narrow ? 2 : 4, paddingHorizontal: 2 }}
                 >
                   {/* Shown or hidden, never recoloured, so Android keeps the rounded corners (as in the tab bar). */}
-                  <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 11, backgroundColor: colors.white, opacity: on ? 1 : 0, shadowColor: 'rgb(23,21,43)', shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } }} />
+                  <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 10, backgroundColor: colors.white, opacity: on ? 1 : 0, shadowColor: 'rgb(23,21,43)', shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } }} />
                   {/* Small phones: a smaller label that also shrinks to fit, so it isn't cut off ("Upcomi…"). */}
                   <Txt size={narrow ? 11 : 12.5} weight={600} color={on ? colors.ink : colors.gray600} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flexShrink: 1 }}>{TAB_LABEL[k]}</Txt>
                   {n ? <Txt size={narrow ? 10 : 11} weight={600} color={on ? colors.ink : colors.gray600} style={{ opacity: 0.6 }}>{n}</Txt> : null}

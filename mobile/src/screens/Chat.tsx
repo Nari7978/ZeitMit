@@ -208,7 +208,7 @@ export default function Chat() {
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.cream }}>
       <Row style={{ paddingTop: insets.top + 4, paddingHorizontal: 12, paddingBottom: 10, backgroundColor: colors.white, borderBottomWidth: 2, borderBottomColor: colors.ink, gap: 10 }}>
         <CircleButton icon="chevron-left" label="Back" size={40} iconSize={24} border={0} bg="transparent" onPress={() => goBack()} />
-        <Pressable accessibilityRole="button" accessibilityLabel={t(`View ${name}’s profile`)} disabled={!isComp} onPress={() => openCustomer(x.customerId)} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Pressable accessibilityRole="button" disabled={!isComp} onPress={() => openCustomer(x.customerId)} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ width: 40, height: 40, borderRadius: 14, overflow: 'hidden' }}><Photo hue={x.hue} url={x.photoUrl} /></View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt size={16} weight={700}>{name}</Txt>
@@ -311,7 +311,7 @@ export default function Chat() {
           placeholderTextColor={colors.gray500}
           style={[font('body'), { flex: 1, minWidth: 0, height: 46, paddingHorizontal: 18, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.sun, fontSize: 15, color: colors.ink, outlineStyle: 'none' } as object]}
         />
-        <Pressable accessibilityRole="button" accessibilityLabel={t('Send')} aria-disabled={!canSend} onPress={() => void send()} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: canSend ? colors.ink : colors.track, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Send')} aria-disabled={!canSend} onPress={() => void send()} style={{ width: 46, height: 46, borderRadius: 999, backgroundColor: canSend ? colors.ink : colors.track, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="arrow-up" size={20} color={canSend ? colors.white : colors.gray500} />
         </Pressable>
       </Row>

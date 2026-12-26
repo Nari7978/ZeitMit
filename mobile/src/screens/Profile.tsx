@@ -63,7 +63,7 @@ function PhotoSlides({ c, height }: { c: Companion; height: number }) {
       {shade}
       <View testID="photo-dots" pointerEvents="none" style={{ position: 'absolute', bottom: 42, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
         {slides.map((u, i) => (
-          <View key={u} style={{ width: i === at ? 18 : 6, height: 6, borderRadius: 3, backgroundColor: i === at ? colors.white : 'rgba(255,255,255,.55)' }} />
+          <View key={u} style={{ width: i === at ? 18 : 6, height: 6, borderRadius: 999, backgroundColor: i === at ? colors.white : 'rgba(255,255,255,.55)' }} />
         ))}
       </View>
     </>
@@ -223,7 +223,7 @@ export default function Profile() {
               <Row style={{ gap: 10 }}>
                 <Txt size={13} color={colors.gray600}>{lv}</Txt>
                 <Row style={{ gap: 3 }}>
-                  {[1, 2, 3, 4].map((i) => <View key={i} style={{ width: 14, height: 4, borderRadius: 2, backgroundColor: i <= LEVEL[lv] ? colors.ink : colors.track }} />)}
+                  {[1, 2, 3, 4].map((i) => <View key={i} style={{ width: 14, height: 4, borderRadius: 999, backgroundColor: i <= LEVEL[lv] ? colors.ink : colors.track }} />)}
                 </Row>
               </Row>
             </Row>
@@ -240,7 +240,7 @@ export default function Profile() {
               <View pointerEvents="none" style={{ position: 'absolute', top: 4, left: 4, right: -4, bottom: -4, borderRadius: 22, backgroundColor: colors.mint }} />
               <View style={{ padding: 18, borderRadius: 22, backgroundColor: colors.ink, gap: 8 }}>
                 <Row style={{ gap: 8 }}>
-                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.mint }} />
+                  <View style={{ width: 10, height: 10, borderRadius: 999, backgroundColor: colors.mint }} />
                   <Txt size={12} weight={700} color={colors.mint} ls={0.06}>FREE NOW</Txt>
                 </Row>
                 <H size={22} color={colors.white}>{`Video date with ${c.name}, right now`}</H>
@@ -260,7 +260,7 @@ export default function Profile() {
             return f !== null ? (
               <PressBox key={k} shadow={4} shadowColor={colors.greenDeep} fx="push" onPress={() => openQuickBook(c.id, k)} accessibilityLabel={t(`${freeLabel(k)}: ${whenAt(f)}. Book it`)}
                 style={{ marginBottom: 12, padding: 14, borderRadius: 18, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.mintSoft, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                {k === 'video' ? <Icon name="video" size={16} color={colors.greenDeep} /> : <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.green }} />}
+                {k === 'video' ? <Icon name="video" size={16} color={colors.greenDeep} /> : <View style={{ width: 10, height: 10, borderRadius: 999, backgroundColor: colors.green }} />}
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Txt size={12} weight={600} color={colors.gray800} numberOfLines={1}>{freeLabel(k)}</Txt>
                   <Txt size={17} weight={700} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{whenAt(f)}</Txt>
@@ -316,7 +316,7 @@ export default function Profile() {
           {reviews.slice(0, allReviews ? 20 : 2).map((r, i) => (
             <View key={i} style={{ paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.hairline, gap: 8 }}>
               <Row style={{ gap: 10 }}>
-                <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.butter, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 34, height: 34, borderRadius: 999, backgroundColor: colors.butter, alignItems: 'center', justifyContent: 'center' }}>
                   <Txt size={13} weight={700} color={colors.gray800}>{r.n[0]}</Txt>
                 </View>
                 <View style={{ flex: 1 }}>
@@ -356,14 +356,14 @@ export default function Profile() {
       {/* Sticky booking bar */}
       <Row style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 14, paddingHorizontal: 20, paddingBottom: Math.max(30, insets.bottom + 8), backgroundColor: 'rgba(255,255,255,.96)', borderTopWidth: 2, borderTopColor: colors.ink, gap: 10 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt size={14} color={colors.gray600} numberOfLines={1}><H size={23} weight={700} ls={-0.02}>{eur(c.rate)}</H>/h</Txt>
+          <Txt size={14} color={colors.gray600} numberOfLines={1}><H size={22} weight={700} ls={-0.02}>{eur(c.rate)}</H>/h</Txt>
           <Txt size={12} color={colors.gray600} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>+10% fee</Txt>
         </View>
-        <SecondaryButton label={narrow ? '' : 'Message'} accessibilityLabel={t('Message')} icon={chatOpen ? 'message-circle' : 'lock'} iconSize={17} height={50} radius={15} size={15} style={{ paddingHorizontal: 14 }} onPress={() => messageCompanion(c.id, c.name)} />
+        <SecondaryButton label={narrow ? '' : 'Message'} accessibilityLabel={t('Message')} icon={chatOpen ? 'message-circle' : 'lock'} iconSize={17} height={50} radius={14} size={15} style={{ paddingHorizontal: 14 }} onPress={() => messageCompanion(c.id, c.name)} />
         {/* First in person or video date (when they offer both), then the booking step by step: the day and start time are
             yours to pick (only the "Next free" cards book a time in one step). */}
         <PressBox shadow={3} shadowColor={colors.pink} fx="scale" accessibilityLabel={t('Book now')}
-          onPress={() => (kinds.length > 1 ? useStore.getState().openSheet('bookKind', { bookAsk: { cid: c.id, free } }) : openBooking(c.id, undefined, kinds[0]))} style={{ height: 50, paddingHorizontal: 18, borderRadius: 15, backgroundColor: colors.ink, justifyContent: 'center' }}>
+          onPress={() => (kinds.length > 1 ? useStore.getState().openSheet('bookKind', { bookAsk: { cid: c.id, free } }) : openBooking(c.id, undefined, kinds[0]))} style={{ height: 50, paddingHorizontal: 18, borderRadius: 14, backgroundColor: colors.ink, justifyContent: 'center' }}>
           <Txt size={15} weight={600} color={colors.white}>Book now</Txt>
         </PressBox>
       </Row>
