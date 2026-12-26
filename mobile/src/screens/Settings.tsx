@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
 import { eur, PREF } from '../data';
-import { api } from '../api';
+import { api, SITE_URL } from '../api';
 import { useStore, type Lang } from '../store';
 import { goBack, openVerify } from '../nav';
 import { usePushAccess } from '../lib/push';
@@ -357,13 +357,19 @@ function Guidelines() {
 }
 
 function Terms() {
+  const de = useStore((st) => st.user?.language === 'de');
+  const open = (dePath: string, enPath: string) => void Linking.openURL(`${SITE_URL}${de ? dePath : enPath}`);
   return (
     <>
-      <Note icon="info">Summary for users. The full legal terms and privacy policy will be published here before launch.</Note>
+      <Note icon="info">The main points. The full terms (AGB) and the privacy policy are on our website; the German versions are the binding ones.</Note>
+      <SecondaryButton label="Full terms (AGB)" icon="file-text" onPress={() => open('/agb/', '/en/terms/')} />
+      <SecondaryButton label="Privacy policy" icon="lock" onPress={() => open('/datenschutz/', '/en/privacy/')} />
       <Head>Terms of use</Head>
       <Para>ZeitMit connects adults who want company with companions who offer their time for public, non-sexual activities. Companions are independent and set their own rates, activities and boundaries. Bookings are paid through ZeitMit, which holds payments until the meet code is shared or the video date ends. ZeitMit charges a 10% service fee on each booking, which isn’t refundable once the companion accepts.</Para>
+      <Head>Cancelling</Head>
+      <Para>Until the companion accepts, you can cancel and get everything back. After that you get everything except the service fee back if you cancel at least 24 hours before, or within 10 minutes of them accepting. Later, there is no refund. Bookings are for a set date, so there is no statutory right of withdrawal; gift cards can be withdrawn from within 14 days.</Para>
       <Head>Privacy</Head>
-      <Para>We store your email, name, profile, bookings, messages and requests to our support team to run the service, on servers in the EU. ID photos are deleted as soon as the check is done: we keep only a note of the check (when, who on our team, which kind of document and what was confirmed), never the document number or the photo. The selfie from a customer’s check stays as their verified photo, which companions they book see. “I’m here” selfies and locations are only for our safety team and are deleted after 7 days (30 days while a problem is being sorted out). We never sell your data. You can request a copy of your data or delete your account at any time in Privacy controls.</Para>
+      <Para>We store your email, name, profile, bookings, messages and requests to our support team to run the service. ID photos are deleted as soon as the check is done: we keep only a note of the check (when, who on our team, which kind of document and what was confirmed), never the document number or the photo. The selfie from a customer’s check stays as their verified photo, which companions they book see. “I’m here” selfies and locations are only for our safety team and are deleted after 7 days (30 days while a problem is being sorted out). Chat messages are deleted after 12 months. We never sell your data. You can request a copy of your data or delete your account at any time in Privacy controls.</Para>
       <Head>Contact</Head>
       <Para>Write to us in the app under Profile → Help & support, or with the contact form on the ZeitMit website.</Para>
     </>

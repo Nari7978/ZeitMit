@@ -7,6 +7,7 @@ import { Icon } from '../ui/Icon';
 import { Enter, H, Row, Stripes, Txt, Photo } from '../ui/primitives';
 import { t } from '../i18n';
 import { StatusCover, usePullRefresh, useTopPad } from '../ui/common';
+import { BellButton } from '../ui/HeaderButtons';
 import { useNavBottom } from '../ui/chrome';
 
 /** "City Walks · Tue 27 Oct, 14:00", or "No booking yet". */
@@ -35,7 +36,7 @@ export function ConvoRow({ x }: { x: Convo }) {
           <Txt size={12} color={colors.gray800} numberOfLines={1} style={{ flexShrink: 1 }}>{convoContext(x)}</Txt>
           {!x.canSend ? (
             <View style={{ height: 18, paddingHorizontal: 7, borderRadius: 999, backgroundColor: colors.track, justifyContent: 'center' }}>
-              <Txt size={10.5} weight={600} color={colors.gray600}>Chat ended</Txt>
+              <Txt size={11} weight={600} color={colors.gray600} maxFontSizeMultiplier={1.3}>Chat ended</Txt>
             </View>
           ) : null}
         </Row>
@@ -65,7 +66,7 @@ export default function Messages() {
       <StatusCover color={colors.sun} />
       <ScrollView showsVerticalScrollIndicator={false} refreshControl={refresh} contentContainerStyle={{ paddingTop: top, paddingBottom: bottom }}>
         <Enter>
-          <View style={{ paddingTop: 8, paddingHorizontal: 20 }}><H size={30} ls={-0.035}>Messages</H></View>
+          <Row style={{ paddingTop: 8, paddingHorizontal: 20, justifyContent: 'space-between' }}><H size={30} ls={-0.035}>Messages</H><BellButton /></Row>
           <Row style={{ marginTop: 14, marginHorizontal: 20, marginBottom: 8, gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.lilac }}>
             <Icon name="lock" size={16} />
             <Txt size={13} lh={1.4} color={colors.gray800} style={{ flex: 1 }}>Keep chats and payments on ZeitMit. We’ll never ask you to move elsewhere.</Txt>

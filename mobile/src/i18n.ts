@@ -19,6 +19,28 @@ export const getLang = () => current;
 export const locale = () => (current === 'de' ? 'de-DE' : 'en-GB');
 
 const DE: Record<string, string> = {
+  // Review fixes (December 2026): crash and suspended screens, settings in companion mode, legal notes
+  'Something went wrong': 'Etwas ist schiefgelaufen',
+  'This screen ran into a problem. Your bookings and messages are safe, and our team has been told.': 'Auf diesem Bildschirm ist ein Fehler aufgetreten. Deine Buchungen und Nachrichten sind sicher, und unser Team weiß Bescheid.',
+  'Back to the start': 'Zurück zum Start',
+  'Your account is on hold': 'Dein Konto ist pausiert',
+  'Our team has paused this account, usually because of a report or a problem with a booking. You can’t book or chat while it’s on hold.': 'Unser Team hat dieses Konto pausiert, meist wegen einer Meldung oder eines Problems mit einer Buchung. Solange es pausiert ist, kannst du nicht buchen oder chatten.',
+  'If you think this is a mistake, write to us with the contact form on our website. We reply by email.': 'Wenn du denkst, dass das ein Fehler ist, schreib uns über das Kontaktformular auf unserer Website. Wir antworten per E-Mail.',
+  'Contact us': 'Kontakt aufnehmen',
+  'The connection is slow. Please try again.': 'Die Verbindung ist langsam. Bitte versuch es noch einmal.',
+  'Load earlier messages': 'Frühere Nachrichten laden',
+  'Notifications, new ones waiting': 'Benachrichtigungen, neue warten',
+  'Money': 'Geld',
+  'Your profile (customer mode)': 'Dein Profil (Kundenmodus)',
+  'SOS: get help now': 'SOS: jetzt Hilfe holen',
+  'The main points. The full terms (AGB) and the privacy policy are on our website; the German versions are the binding ones.': 'Das Wichtigste in Kürze. Die vollständigen AGB und die Datenschutzerklärung stehen auf unserer Website.',
+  'Full terms (AGB)': 'Vollständige AGB',
+  'Privacy policy': 'Datenschutzerklärung',
+  'Cancelling': 'Stornieren',
+  'Until the companion accepts, you can cancel and get everything back. After that you get everything except the service fee back if you cancel at least 24 hours before, or within 10 minutes of them accepting. Later, there is no refund. Bookings are for a set date, so there is no statutory right of withdrawal; gift cards can be withdrawn from within 14 days.': 'Bis die Begleitperson annimmt, kannst du stornieren und bekommst alles zurück. Danach bekommst du alles außer der Servicegebühr zurück, wenn du mindestens 24 Stunden vorher stornierst oder innerhalb von 10 Minuten nach der Annahme. Später gibt es keine Erstattung. Buchungen gelten für einen festen Termin, daher gibt es kein gesetzliches Widerrufsrecht; den Kauf von Geschenkgutscheinen kannst du innerhalb von 14 Tagen widerrufen.',
+  'We store your email, name, profile, bookings, messages and requests to our support team to run the service. ID photos are deleted as soon as the check is done: we keep only a note of the check (when, who on our team, which kind of document and what was confirmed), never the document number or the photo. The selfie from a customer’s check stays as their verified photo, which companions they book see. “I’m here” selfies and locations are only for our safety team and are deleted after 7 days (30 days while a problem is being sorted out). Chat messages are deleted after 12 months. We never sell your data. You can request a copy of your data or delete your account at any time in Privacy controls.': 'Wir speichern deine E-Mail, deinen Namen, dein Profil, deine Buchungen, Nachrichten und Anfragen an unseren Support, um den Dienst zu betreiben. Ausweisfotos werden gelöscht, sobald die Prüfung abgeschlossen ist: Wir behalten nur einen Vermerk zur Prüfung (wann, wer aus unserem Team, welche Art von Dokument und was bestätigt wurde), nie die Ausweisnummer oder das Foto. Das Selfie aus der Prüfung von Kund*innen bleibt als verifiziertes Foto, das gebuchte Begleitpersonen sehen. Selfies und Standorte von „Ich bin da“ sind nur für unser Sicherheitsteam und werden nach 7 Tagen gelöscht (nach 30 Tagen, solange ein Problem geklärt wird). Chatnachrichten werden nach 12 Monaten gelöscht. Wir verkaufen deine Daten nie. Du kannst jederzeit unter Datenschutz eine Kopie deiner Daten anfordern oder dein Konto löschen.',
+  'A booking is for a set date, so there’s no statutory right of withdrawal. The cancellation rules above apply.': 'Eine Buchung gilt für einen festen Termin, daher gibt es kein gesetzliches Widerrufsrecht. Es gelten die Stornoregeln oben.',
+  'Send credit a friend can spend on any booking. Valid for 3 years. You can withdraw from buying it within 14 days.': 'Verschenke Guthaben, das für jede Buchung gilt. 3 Jahre gültig. Den Kauf kannst du innerhalb von 14 Tagen widerrufen.',
   // Navigation & common
   'Discover': 'Entdecken', 'Search': 'Suche', 'Bookings': 'Buchungen', 'Messages': 'Nachrichten', 'Profile': 'Profil',
   'Overview': 'Übersicht', 'Requests': 'Anfragen', 'Calendar': 'Kalender', 'Back': 'Zurück', 'Close': 'Schließen',
@@ -909,6 +931,7 @@ const DE: Record<string, string> = {
 
 /** Dynamic messages: [English pattern, German replacement]. */
 const PATTERNS: [RegExp, string][] = [
+  [/^Share this gift code with (.+)\. It’s valid until the end of (\d{4}) on any booking\.$/, 'Teile diesen Geschenkcode mit $1. Er gilt bis Ende $2 für jede Buchung.'],
   // Profile review (first: the wider “…: …” patterns below would catch these)
   [/^(Your new text and photos weren’t approved|Your new text wasn’t approved|Your new photos weren’t approved|Your new profile photo wasn’t approved|Some of your new photos weren’t approved): (.+) (The rest is live now\.|Customers still see your previous version\.)$/s, '{$1}: $2 {$3}'],
   [/^Your new photo wasn’t approved: (.+)$/s, 'Dein neues Foto wurde nicht freigegeben: $1'],

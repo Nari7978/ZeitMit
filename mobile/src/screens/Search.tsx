@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { Pressable, ScrollView, TextInput, View, type TextInputInstance } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent, type TextInputInstance } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useShallow } from 'zustand/react/shallow';
 import { colors, font } from '../theme';
@@ -9,6 +9,7 @@ import { openProfile } from '../nav';
 import { Icon } from '../ui/Icon';
 import { Chip, Enter, H, PressBox, Row, Stripes, Txt, Photo } from '../ui/primitives';
 import { EmptyState, SaveButton, SecondaryButton, StatusCover, TextButton, useTopPad, usePullRefresh } from '../ui/common';
+import { BellButton } from '../ui/HeaderButtons';
 import { useNavBottom } from '../ui/chrome';
 import { useAppWidth } from '../ui/layout';
 import { t } from '../i18n';
@@ -53,21 +54,31 @@ export default function Search() {
   const refresh = usePullRefresh();
   const loading = useStore((s) => s.loading);
   const results = useMemo(() => filtered(list, query, f, sort), [list, query, f, sort]);
+  // Long result lists are drawn 20 at a time as you scroll, so a big city doesn't draw hundreds of cards at once.
+  const [shown, setShown] = useState(20);
+  useEffect(() => setShown(20), [results]);
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
+    if (shown < results.length && layoutMeasurement.height + contentOffset.y > contentSize.height - 900) setShown((n) => n + 20);
+  };
   const count = filterCount(f);
   const chips = activeChips(f);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.sun }}>
       <StatusCover color={colors.sun} />
-      <ScrollView showsVerticalScrollIndicator={false} refreshControl={refresh} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: top, paddingBottom: bottom }}>
+      <ScrollView showsVerticalScrollIndicator={false} refreshControl={refresh} keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={200} contentContainerStyle={{ paddingTop: top, paddingBottom: bottom }}>
         <Enter>
           <View style={{ paddingTop: 8, paddingHorizontal: 20, gap: 14 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <H size={30} ls={-0.035}>Search</H>
-              <Pressable accessibilityRole="button" accessibilityLabel={t(`City: ${city}`)} onPress={() => openSheet('city')} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white }}>
-                <Icon name="map-pin" size={15} />
-                <Txt size={13} weight={600}>{city}</Txt>
-              </Pressable>
+              <Row style={{ gap: 8 }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t(`City: ${city}`)} onPress={() => openSheet('city')} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white }}>
+                  <Icon name="map-pin" size={15} />
+                  <Txt size={13} weight={600}>{city}</Txt>
+                </Pressable>
+                <BellButton />
+              </Row>
             </Row>
             <Row style={{ gap: 10 }}>
               <View style={{ flex: 1 }}>
@@ -80,7 +91,7 @@ export default function Search() {
                     onChangeText={(t) => set({ query: t })}
                     accessibilityLabel={t('Search companions')}
                     placeholder={t(compact ? "Activity, interest…" : "Activity, interest, language…")}
-                    placeholderTextColor={colors.gray400}
+                    placeholderTextColor={colors.gray500}
                     returnKeyType="search"
                     style={[font('body', 400), { flex: 1, minWidth: 0, fontSize: 16, color: colors.ink, paddingVertical: 0, outlineStyle: 'none' } as object]}
                   />
@@ -137,7 +148,7 @@ export default function Search() {
 
           {results.length ? (
             <View style={{ gap: 12, paddingHorizontal: 20 }}>
-              {results.map((c) => (
+              {results.slice(0, shown).map((c) => (
                 <Enter key={c.id}>
                   <PressBox shadow={4} fx="scale" onPress={() => openProfile(c.id)} accessibilityLabel={t(`${c.name}, ${eur(c.rate)} per hour`)} style={{ flexDirection: 'row', gap: 14, padding: 10, borderRadius: 22, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
                     <View style={{ width: narrow ? 88 : 104, height: narrow ? 116 : 132, borderRadius: 16, overflow: 'hidden' }}>

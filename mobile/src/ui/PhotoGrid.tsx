@@ -17,7 +17,7 @@ const GAP = 10;
 export function InReview() {
   return (
     <View style={{ position: 'absolute', left: 6, bottom: 6, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 8, backgroundColor: colors.butter, borderWidth: 1.5, borderColor: colors.ink }}>
-      <Txt size={10.5} weight={700}>In review</Txt>
+      <Txt size={11} weight={700} maxFontSizeMultiplier={1.3}>In review</Txt>
     </View>
   );
 }

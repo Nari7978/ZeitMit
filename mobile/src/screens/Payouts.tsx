@@ -189,7 +189,7 @@ function AccountForm({ busy, onSave, onCancel }: { busy: boolean; onSave: (holde
         onChangeText={(v) => setIban(normalIban(v).slice(0, 34))}
         accessibilityLabel="IBAN"
         placeholder="DE00 0000 0000 0000 0000 00"
-        placeholderTextColor={colors.gray400}
+        placeholderTextColor={colors.gray500}
         autoCapitalize="characters"
         autoCorrect={false}
         style={[input, font('mono', 500)]}

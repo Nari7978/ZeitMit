@@ -7,7 +7,7 @@ import {
   Landmark, Languages, Layers, LayoutDashboard, LifeBuoy, ListChecks, Lock, MapPin, MessageCircle, MessageSquareText,
   Minus, PartyPopper, Pencil, Phone, Plus, Receipt, Repeat, RotateCcw, ScanFace, Search, SearchX, Send, Share,
   ShieldAlert, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, TriangleAlert, User, UserRound, Users,
-  UsersRound, Utensils, Video, VideoOff, Mic, MicOff, PhoneOff, SwitchCamera, Wallet, X, Camera, Ticket, ImagePlus, Images, IdCard, Mail, LogOut, Trash2, ExternalLink, Smartphone, Navigation, WifiOff, Zap,
+  UsersRound, Utensils, Video, VideoOff, Mic, MicOff, PhoneOff, SwitchCamera, Wallet, X, Camera, Ticket, ImagePlus, Images, IdCard, Mail, LogOut, Trash2, ExternalLink, Smartphone, Navigation, WifiOff, Zap, Settings,
   type LucideProps,
 } from 'lucide-react-native';
 import { colors } from '../theme';
@@ -23,7 +23,7 @@ const ICONS: Record<string, ComponentType<LucideProps>> = {
   compass: Compass, 'credit-card': CreditCard, dumbbell: Dumbbell, ellipsis: Ellipsis, euro: Euro, 'eye-off': EyeOff,
   'file-text': FileText, flag: Flag, footprints: Footprints, 'gamepad-2': Gamepad2, gift: Gift, globe: Globe,
   heart: Heart, history: History, hourglass: Hourglass, inbox: Inbox, info: Info, 'key-round': KeyRound,
-  landmark: Landmark, languages: Languages, layers: Layers, 'layout-dashboard': LayoutDashboard,
+  landmark: Landmark, languages: Languages, layers: Layers, 'layout-dashboard': LayoutDashboard, settings: Settings,
   'life-buoy': LifeBuoy, 'list-checks': ListChecks, lock: Lock, 'map-pin': MapPin, 'message-circle': MessageCircle,
   'message-square-text': MessageSquareText, minus: Minus, 'party-popper': PartyPopper, pencil: Pencil, phone: Phone,
   plus: Plus, receipt: Receipt, repeat: Repeat, 'rotate-ccw': RotateCcw, 'scan-face': ScanFace, search: Search,

@@ -49,7 +49,7 @@ export function DayBar({ day, pick }: { day: Day; pick?: Interval | null }) {
         {pick ? <View style={{ position: 'absolute', top: 3, bottom: 3, left: pos(pick[0]), width: width(pick), borderRadius: 4, backgroundColor: colors.ink }} /> : null}
       </View>
       <Row style={{ justifyContent: 'space-between' }}>
-        {['00', '06', '12', '18', '24'].map((h) => <Txt key={h} size={10} color={colors.gray600}>{h}</Txt>)}
+        {['00', '06', '12', '18', '24'].map((h) => <Txt key={h} size={11} color={colors.gray600}>{h}</Txt>)}
       </Row>
       <Row style={{ gap: 6, flexWrap: 'wrap' }}>
         {day.free.length ? day.free.map(([s, e]) => (

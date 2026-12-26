@@ -15,13 +15,13 @@ export const colors = {
   lilac: '#E6DEFF',
   mint: '#2ED19A',
   mintSoft: '#C8F3E2',
-  green: '#178A60',
+  green: '#0F6B4A', // 5.3:1 on sun, 6.5:1 on white (WCAG AA for small text)
   greenDeep: '#12704E',
   greenSoft: '#E7F5EE',
   amber: '#E99A24',
   amberSoft: '#FDF3E2',
   amberDeep: '#8A5A0F',
-  red: '#D9435F',
+  red: '#B42343', // 6.4:1 on white, 5.2:1 on sun (WCAG AA for small text)
   redSoft: '#FCEBEE',
   redDeep: '#A8304A',
   gray900: '#222222',

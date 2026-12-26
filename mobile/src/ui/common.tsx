@@ -244,7 +244,7 @@ export function Pill({ label, bg, fg, dot, height = 26, size = 12, style, icon }
     <Row style={[{ height, paddingHorizontal: 10, borderRadius: 999, backgroundColor: bg, gap: 6 }, style]}>
       {dot ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: dot }} /> : null}
       {icon ? <Icon name={icon} size={size + 1} color={fg} /> : null}
-      <Txt size={size} weight={600} color={fg} numberOfLines={1}>{label}</Txt>
+      <Txt size={size} weight={600} color={fg} numberOfLines={1} maxFontSizeMultiplier={1.3}>{label}</Txt>
     </Row>
   );
 }

@@ -147,9 +147,13 @@ export function useVideoCall(bookingId: string) {
         stop('error', 'You joined this video date on another device.');
       }
     };
+    // The address carries a short-lived ticket, fetched first (wsUrl falls back to the session if that fails).
     const connect = () => {
       if (c.done) return;
-      const ws = new WebSocket(wsUrl(`/calls/${bookingId}/ws`));
+      void wsUrl(`/calls/${bookingId}/ws`).then((url) => { if (!c.done) open(url); });
+    };
+    const open = (url: string) => {
+      const ws = new WebSocket(url);
       c.ws = ws;
       ws.onmessage = (e) => {
         let m: Msg;

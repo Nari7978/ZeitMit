@@ -18,6 +18,9 @@ import { t } from '../i18n';
 /** `start`: unix; `minutes`: the length. */
 type Draft = { act: ActId | null; date: string | null; start: number | null; minutes: number | null; place: string; note: string; agree: boolean };
 
+/** Booking details not sent yet, per companion, while the app runs. */
+const drafts = new Map<string, Draft>();
+
 export default function BookingFlow() {
   const params = useLocalSearchParams<{ cid: string; date?: string; quick?: string; kind?: string }>();
   const c = useStore((s) => s.byId[params.cid]);
@@ -39,7 +42,12 @@ export default function BookingFlow() {
   // switches to the step-by-step flow.
   const [quick, setQuick] = useState(params.quick === '1');
   const [done, setDone] = useState(false);
-  const [b, setB] = useState<Draft>({ act: null, date: params.date ?? null, start: null, minutes: null, place: '', note: '', agree: false });
+  // Unsent details come back if you went back to check the profile (kept while the app runs; you agree again).
+  const [b, setB] = useState<Draft>(() => {
+    const saved = drafts.get(params.cid);
+    if (saved) return { ...saved, ...(params.date ? { date: params.date, start: null } : {}), agree: false };
+    return { act: null, date: params.date ?? null, start: null, minutes: null, place: '', note: '', agree: false };
+  });
   const upd = (o: Partial<Draft>) => setB((x) => ({ ...x, ...o }));
   const kind: Kind = b.act ? kindOf(b.act) : (asked && offered.includes(asked) ? asked : offered[0] ?? 'meet');
   const free = a?.kinds[kind] ?? null;
@@ -49,6 +57,10 @@ export default function BookingFlow() {
   // other boundaries, so agreeing to them starts over.
   const pickAct = (x: ActId) => upd(kindOf(x) === kind ? { act: x } : { act: x, start: null, minutes: null, agree: false });
   const [booked, setBooked] = useState<{ expiresAt?: number } | null>(null);
+  useEffect(() => {
+    if (booked) drafts.delete(params.cid);
+    else drafts.set(params.cid, b);
+  }, [b, booked, params.cid]);
   const days = a ? daysOf(a, kind, minLen) : [];
   const day = days.find((d) => d.date === b.date);
   // How long a booking from the picked start can be: up to the next booking, closed or blocked time, at most 8 hours.
@@ -284,6 +296,7 @@ export default function BookingFlow() {
                 </Txt>
               </Row>
             ) : null}
+            {fits && b.minutes ? <NoWithdrawal /> : null}
             {isDateAct ? <Boundaries c={c} kind={kind} agree={b.agree} onToggle={() => upd({ agree: !b.agree })} /> : null}
             <TextButton label="Pick another time" icon="calendar" size={14} weight={700} onPress={() => { setQuick(false); setStep(b.act || oneAct ? 2 : 1); }} style={{ alignSelf: 'center', marginTop: 18 }} />
           </>
@@ -357,7 +370,7 @@ export default function BookingFlow() {
                 <StepTitle title="Where will you meet?" sub="Optional. A café, park entrance or public venue. You can also agree on it in the chat." />
                 <Row style={{ height: 54, gap: 10, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.ink }}>
                   <Icon name="map-pin" size={18} color={colors.gray600} />
-                  <TextInput value={b.place} onChangeText={(v) => upd({ place: v })} accessibilityLabel={t('Meeting place')} placeholder={t("e.g. Café at Paul-Lincke-Ufer")} placeholderTextColor={colors.gray400} style={[font('body'), inputReset, { flex: 1, fontSize: 16 }]} />
+                  <TextInput value={b.place} onChangeText={(v) => upd({ place: v })} accessibilityLabel={t('Meeting place')} placeholder={t("e.g. Café at Paul-Lincke-Ufer")} placeholderTextColor={colors.gray500} style={[font('body'), inputReset, { flex: 1, fontSize: 16 }]} />
                   {b.place ? <Pressable accessibilityRole="button" accessibilityLabel={t('Clear meeting place')} hitSlop={10} onPress={() => upd({ place: '' })}><Icon name="x" size={17} color={colors.gray600} /></Pressable> : null}
                 </Row>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
@@ -385,7 +398,7 @@ export default function BookingFlow() {
                 onChangeText={(v) => upd({ note: v.slice(0, 240) })}
                 accessibilityLabel={t('Note')}
                 placeholder={t(`Hi ${c.name}, I’d love to…`)}
-                placeholderTextColor={colors.gray400}
+                placeholderTextColor={colors.gray500}
                 multiline
                 textAlignVertical="top"
                 style={[font('body'), inputReset, { height: 150, padding: 16, borderRadius: 16, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, fontSize: 15, lineHeight: 22 }]}
@@ -452,6 +465,7 @@ export default function BookingFlow() {
                     : `Full refund if ${c.name} declines or doesn’t accept in time. Once they accept, the ${eur(fee / 100)} service fee isn’t refundable: you get the rest back if you cancel 24+ hours before or within 10 minutes after they accept, or if ${c.name} cancels.`}
                 </Txt>
               </Row>
+              <NoWithdrawal />
               {video ? (
                 <Row style={{ gap: 8, alignItems: 'flex-start' }}>
                   <Icon name="video" size={16} style={{ marginTop: 2 }} />
@@ -560,5 +574,20 @@ function FlowStep({ icon, bg, label }: { icon: string; bg: string; label: ReactN
       </View>
       <Txt size={11} weight={700} lh={1.25} align="center">{label}</Txt>
     </View>
+  );
+}
+
+/**
+ * Before paying: the law asks to say so when there is no right of withdrawal (a booking is a leisure activity on a set
+ * date, § 312g (2) no. 9 BGB). The cancellation rules apply instead.
+ */
+function NoWithdrawal() {
+  return (
+    <Row style={{ marginTop: 6, gap: 8, alignItems: 'flex-start' }}>
+      <Icon name="info" size={15} color={colors.gray600} style={{ marginTop: 1 }} />
+      <Txt size={12} lh={1.45} color={colors.gray600} style={{ flex: 1 }}>
+        A booking is for a set date, so there’s no statutory right of withdrawal. The cancellation rules above apply.
+      </Txt>
+    </Row>
   );
 }

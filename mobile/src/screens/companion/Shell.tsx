@@ -11,6 +11,7 @@ import { StatusCover, usePullRefresh } from '../../ui/common';
 import { Icon } from '../../ui/Icon';
 import { t } from '../../i18n';
 import { photoUri } from '../../lib/photos';
+import { BellButton } from '../../ui/HeaderButtons';
 import { useNavBottom } from '../../ui/chrome';
 
 /** Black header + scroll body shared by every companion-mode tab. */
@@ -28,11 +29,16 @@ export function CompShell({ title, children, pad = true, footer }: { title: stri
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" refreshControl={refresh} contentContainerStyle={{ paddingBottom: bottom }}>
         <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 26, backgroundColor: colors.ink, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, gap: 14 }}>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Row style={{ gap: 8, height: 30, paddingHorizontal: 12, borderRadius: 999, backgroundColor: 'rgba(255,255,255,.1)' }}>
+            <Row style={{ gap: 8, height: 30, paddingHorizontal: 12, borderRadius: 999, backgroundColor: 'rgba(255,255,255,.1)', flexShrink: 1, marginRight: 8 }}>
               <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.sun }} />
-              <Txt size={12} weight={600} color={colors.white}>Companion mode</Txt>
+              <Txt size={12} weight={600} color={colors.white} numberOfLines={1} style={{ flexShrink: 1 }}>Companion mode</Txt>
             </Row>
             <Row style={{ gap: 10 }}>
+              {/* Settings without switching to customer mode */}
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Settings')} hitSlop={8} onPress={() => router.push('/settings')}
+                style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,.1)', alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="settings" size={18} color={colors.white} />
+              </Pressable>
               {/* Help & support without switching to customer mode */}
               <Pressable accessibilityRole="button" accessibilityLabel={t('Help & support')} hitSlop={8} onPress={() => router.push('/support')}
                 style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,.1)', alignItems: 'center', justifyContent: 'center' }}>
@@ -41,7 +47,10 @@ export function CompShell({ title, children, pad = true, footer }: { title: stri
               <ModeSwitch on dark />
             </Row>
           </Row>
-          <H size={30} ls={-0.035} color={colors.white}>{title}</H>
+          <Row style={{ justifyContent: 'space-between', gap: 12 }}>
+            <H size={30} ls={-0.035} color={colors.white} style={{ flexShrink: 1 }}>{title}</H>
+            <BellButton dark />
+          </Row>
         </View>
         <Enter style={pad ? { padding: 20, gap: 14 } : { paddingVertical: 12 }}>{children}</Enter>
       </ScrollView>

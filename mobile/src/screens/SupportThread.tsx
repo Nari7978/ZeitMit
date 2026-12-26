@@ -141,7 +141,7 @@ export default function SupportThread() {
             maxLength={2000}
             accessibilityLabel={t('Write a reply')}
             placeholder={t(r.status === 'resolved' ? 'Still need help? Write here' : 'Write a reply')}
-            placeholderTextColor={colors.gray400}
+            placeholderTextColor={colors.gray500}
             style={[font('body'), { flex: 1, minWidth: 0, minHeight: 48, maxHeight: 120, borderWidth: 2, borderColor: colors.ink, borderRadius: 14, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, fontSize: 16, color: colors.ink, backgroundColor: colors.white, outlineStyle: 'none' } as object]}
           />
           <Pressable accessibilityRole="button" accessibilityLabel={t('Send')} accessibilityState={{ disabled: !canSend }} onPress={() => void send()}

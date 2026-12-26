@@ -151,7 +151,7 @@ function Field(props: React.ComponentProps<typeof TextInput>) {
   return (
     <Box shadow={3} style={{ borderRadius: 14 }}>
       <TextInput
-        placeholderTextColor={colors.gray400}
+        placeholderTextColor={colors.gray500}
         {...props}
         style={[font('body'), { height: 52, paddingHorizontal: 16, borderRadius: 14, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, fontSize: 16, color: colors.ink, outlineStyle: 'none' } as object]}
       />

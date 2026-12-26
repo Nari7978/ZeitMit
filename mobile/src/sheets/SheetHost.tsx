@@ -489,7 +489,7 @@ function FeedbackSheet() {
       </View>
       <TextInput
         value={f.note} onChangeText={(v) => set({ note: v.slice(0, 600) })} accessibilityLabel={t('Note for the safety team')}
-        placeholder={t('Anything the team should know? (optional)')} placeholderTextColor={colors.gray400} multiline textAlignVertical="top"
+        placeholder={t('Anything the team should know? (optional)')} placeholderTextColor={colors.gray500} multiline textAlignVertical="top"
         style={[font('body'), { marginTop: 14, height: 96, padding: 14, borderRadius: 14, borderWidth: 2, borderColor: colors.ink, fontSize: 15, color: colors.ink, outlineStyle: 'none' } as object]}
       />
       <PrimaryButton label={f.busy ? 'Sending…' : 'Send to the safety team'} dim={!ready || f.busy} style={{ marginTop: 14 }} onPress={() => void submitFeedback()} />
@@ -660,7 +660,7 @@ function BlockSheet() {
       </View>
       <Txt size={14} weight={700} style={{ marginTop: 16, marginBottom: 8 }}>Note for yourself <Txt size={13} color={colors.gray600}>optional</Txt></Txt>
       <TextInput
-        value={e.note} onChangeText={(v) => set({ note: v.slice(0, 60) })} accessibilityLabel={t('Note for yourself')} placeholder={t('e.g. Lunch, Holiday')} placeholderTextColor={colors.gray400}
+        value={e.note} onChangeText={(v) => set({ note: v.slice(0, 60) })} accessibilityLabel={t('Note for yourself')} placeholder={t('e.g. Lunch, Holiday')} placeholderTextColor={colors.gray500}
         style={[font('body'), { height: 48, paddingHorizontal: 14, borderRadius: 14, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, fontSize: 15, color: colors.ink, outlineStyle: 'none' } as object]}
       />
       {problem && e.date && e.until ? <Txt size={13} color={colors.redDeep} style={{ marginTop: 10 }}>{problem}</Txt> : null}
@@ -706,7 +706,7 @@ const DateStrip = memo(function DateStrip({ today, selected, marked, onPick }: {
             key={d} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={() => onPick(d)}
             style={{ width: 54, height: 72, borderRadius: 14, borderWidth: 2, borderColor: on ? colors.ink : colors.hairline, backgroundColor: on ? colors.ink : colors.white, alignItems: 'center', justifyContent: 'center', gap: 1 }}
           >
-            <Txt size={10.5} weight={600} color={on ? colors.sun : colors.gray600} numberOfLines={1}>{top}</Txt>
+            <Txt size={11} weight={600} color={on ? colors.sun : colors.gray600} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.9} maxFontSizeMultiplier={1.3}>{top}</Txt>
             <Txt size={18} weight={700} color={on ? colors.white : colors.ink}>{num}</Txt>
             <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: has.has(d) ? colors.pink : 'transparent' }} />
           </Pressable>
@@ -793,7 +793,7 @@ function ReviewSheet() {
           </Pressable>
         ))}
       </Row>
-      <TextInput value={review.text} onChangeText={(t) => set({ text: t.slice(0, 300) })} accessibilityLabel={t('Review')} placeholder={t("What made it a good time?")} placeholderTextColor={colors.gray400} multiline textAlignVertical="top" style={[font('body'), input, { height: 110, padding: 14, fontSize: 15, lineHeight: 22 }]} />
+      <TextInput value={review.text} onChangeText={(t) => set({ text: t.slice(0, 300) })} accessibilityLabel={t('Review')} placeholder={t("What made it a good time?")} placeholderTextColor={colors.gray500} multiline textAlignVertical="top" style={[font('body'), input, { height: 110, padding: 14, fontSize: 15, lineHeight: 22 }]} />
       <PrimaryButton label="Post review" style={{ marginTop: 14 }} onPress={() => void useStore.getState().submitReview()} />
     </Pad>
   );
@@ -814,11 +814,11 @@ function EditSheet() {
       {label('Name')}
       <TextInput value={edit.name} onChangeText={(t) => set({ name: t })} accessibilityLabel={t('Name')} style={[font('body'), input, { height: 50 }]} />
       {label('About')}
-      <TextInput value={edit.bio} onChangeText={(t) => set({ bio: t })} accessibilityLabel={t('About')} placeholder={t('A few words about you and what you enjoy')} placeholderTextColor={colors.gray400} multiline textAlignVertical="top" style={[font('body'), input, { height: 96, padding: 14, fontSize: 15, lineHeight: 22 }]} />
+      <TextInput value={edit.bio} onChangeText={(t) => set({ bio: t })} accessibilityLabel={t('About')} placeholder={t('A few words about you and what you enjoy')} placeholderTextColor={colors.gray500} multiline textAlignVertical="top" style={[font('body'), input, { height: 96, padding: 14, fontSize: 15, lineHeight: 22 }]} />
       <Row style={{ gap: 12, marginTop: 14, alignItems: 'flex-start' }}>
         <View style={{ width: 92 }}>
           <Txt size={13} weight={600} style={{ marginBottom: 6 }}>Age</Txt>
-          <TextInput value={edit.age} onChangeText={(t) => set({ age: t.replace(/\D/g, '').slice(0, 2) })} accessibilityLabel={t('Age')} keyboardType="number-pad" placeholder="25" placeholderTextColor={colors.gray400} style={[font('body'), input, { height: 50 }]} />
+          <TextInput value={edit.age} onChangeText={(t) => set({ age: t.replace(/\D/g, '').slice(0, 2) })} accessibilityLabel={t('Age')} keyboardType="number-pad" placeholder="25" placeholderTextColor={colors.gray500} style={[font('body'), input, { height: 50 }]} />
         </View>
         <View style={{ flex: 1 }}>
           <Txt size={13} weight={600} style={{ marginBottom: 6 }}>Gender</Txt>
@@ -902,7 +902,7 @@ function RedeemSheet() {
       <Txt size={14} lh={1.5} color={colors.gray600} style={{ marginBottom: 16 }}>
         Enter the code from your gift. The credit is used automatically on your next booking.{credit ? ` You have ${eur(credit / 100)} now.` : ''}
       </Txt>
-      <TextInput value={code} onChangeText={(t) => setCode(t.toUpperCase())} autoCapitalize="characters" autoCorrect={false} accessibilityLabel={t('Gift code')} placeholder={t("ZM-1234-5678")} placeholderTextColor={colors.gray400} style={[font('mono', 600), input, { height: 54, fontSize: 18, letterSpacing: 1.5 }]} />
+      <TextInput value={code} onChangeText={(t) => setCode(t.toUpperCase())} autoCapitalize="characters" autoCorrect={false} accessibilityLabel={t('Gift code')} placeholder={t("ZM-1234-5678")} placeholderTextColor={colors.gray500} style={[font('mono', 600), input, { height: 54, fontSize: 18, letterSpacing: 1.5 }]} />
       <PrimaryButton label={busy ? 'Checking…' : 'Redeem'} weight={700} dim={!code.trim() || busy} style={{ marginTop: 14 }} onPress={() => void redeem()} />
     </Pad>
   );
@@ -926,7 +926,7 @@ function GiftSheet() {
             </Enter>
           </View>
           <H size={26} ls={-0.03} align="center">Gift sent to {to}</H>
-          <Txt size={14} color={colors.gray600} align="center">Share this gift code with {to}. It’s valid for 12 months on any booking.</Txt>
+          <Txt size={14} color={colors.gray600} align="center">Share this gift code with {to}. It’s valid until the end of {new Date().getFullYear() + 3} on any booking.</Txt>
           <Box shadow={3} fit style={{ marginTop: 4, paddingVertical: 10, paddingHorizontal: 18, borderRadius: 14, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.butter }}>
             <Txt kind="mono" size={20} weight={700} ls={0.08} selectable>{gift.code}</Txt>
           </Box>
@@ -938,7 +938,7 @@ function GiftSheet() {
   return (
     <Pad>
       <BigTitle>Gift a date</BigTitle>
-      <Txt size={14} lh={1.5} color={colors.gray600} style={{ marginBottom: 16 }}>Send credit a friend can spend on any booking. Valid for 12 months.</Txt>
+      <Txt size={14} lh={1.5} color={colors.gray600} style={{ marginBottom: 16 }}>Send credit a friend can spend on any booking. Valid for 3 years. You can withdraw from buying it within 14 days.</Txt>
       <Box shadow={4} style={{ height: 150, borderRadius: 24, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: colors.pink, padding: 18, justifyContent: 'space-between', transform: [{ rotate: '-1.5deg' }] }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <H size={20} ls={-0.03} color={colors.white}>zeitmit<H size={20} color={colors.sun}>!</H> gift</H>
@@ -952,8 +952,8 @@ function GiftSheet() {
       <Row style={{ gap: 8, marginTop: 20 }}>
         {[50, 100, 150].map((a) => <Chip key={a} label={eur(a)} on={gift.amt === a} height={46} radius={14} size={15} weight={700} style={{ flex: 1, borderWidth: 2 }} onPress={() => set({ amt: a })} />)}
       </Row>
-      <TextInput value={gift.to} onChangeText={(t) => set({ to: t })} accessibilityLabel={t('Recipient')} placeholder={t("Friend’s name or email")} placeholderTextColor={colors.gray400} style={[font('body'), input, { height: 50, marginTop: 12 }]} />
-      <TextInput value={gift.msg} onChangeText={(t) => set({ msg: t.slice(0, 140) })} accessibilityLabel={t('Message')} placeholder={t("Add a message (optional)")} placeholderTextColor={colors.gray400} multiline textAlignVertical="top" style={[font('body'), input, { height: 76, marginTop: 10, paddingTop: 12, fontSize: 15 }]} />
+      <TextInput value={gift.to} onChangeText={(t) => set({ to: t })} accessibilityLabel={t('Recipient')} placeholder={t("Friend’s name or email")} placeholderTextColor={colors.gray500} style={[font('body'), input, { height: 50, marginTop: 12 }]} />
+      <TextInput value={gift.msg} onChangeText={(t) => set({ msg: t.slice(0, 140) })} accessibilityLabel={t('Message')} placeholder={t("Add a message (optional)")} placeholderTextColor={colors.gray500} multiline textAlignVertical="top" style={[font('body'), input, { height: 76, marginTop: 10, paddingTop: 12, fontSize: 15 }]} />
       <PrimaryButton label={'Send gift · ' + amt} weight={700} dim={!gift.to.trim()} style={{ marginTop: 14 }} onPress={() => void useStore.getState().sendGift()} />
     </Pad>
   );
@@ -984,8 +984,8 @@ function SafetySheet() {
             <Txt size={12} color={colors.gray600}>A friend who can check on you. Use their WhatsApp number.</Txt>
           </View>
         </Row>
-        <TextInput value={safety.contactName} onChangeText={(t) => set({ contactName: t })} accessibilityLabel={t('Contact name')} placeholder={t("Name, e.g. Anna (sister)")} placeholderTextColor={colors.gray400} style={[font('body'), input, { height: 46 }]} />
-        <TextInput value={safety.contactPhone} onChangeText={(t) => set({ contactPhone: t })} accessibilityLabel={t('Contact phone')} placeholder={t("e.g. +49 151 2345678")} placeholderTextColor={colors.gray400} keyboardType="phone-pad" style={[font('body'), input, { height: 46 }]} />
+        <TextInput value={safety.contactName} onChangeText={(t) => set({ contactName: t })} accessibilityLabel={t('Contact name')} placeholder={t("Name, e.g. Anna (sister)")} placeholderTextColor={colors.gray500} style={[font('body'), input, { height: 46 }]} />
+        <TextInput value={safety.contactPhone} onChangeText={(t) => set({ contactPhone: t })} accessibilityLabel={t('Contact phone')} placeholder={t("e.g. +49 151 2345678")} placeholderTextColor={colors.gray500} keyboardType="phone-pad" style={[font('body'), input, { height: 46 }]} />
       </View>
       <Row style={{ gap: 12, marginTop: 10, padding: 14, borderRadius: 16, borderWidth: 2, borderColor: colors.ink }}>
         <View style={{ flex: 1 }}>
@@ -1126,7 +1126,7 @@ function SosSheet() {
     <Pad>
       <View style={{ gap: 10 }}>
         <BigTitle>Need help?</BigTitle>
-        <PressBox shadow={4} fx="push" accessibilityLabel={t('Call 112')} onPress={() => Linking.openURL('tel:112')} style={{ height: 56, borderRadius: 16, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: colors.rose, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <PressBox shadow={4} fx="push" accessibilityLabel={t('Call 112')} onPress={() => Linking.openURL('tel:112')} style={{ height: 56, borderRadius: 16, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: colors.roseDeep, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <Icon name="phone" size={18} color={colors.white} />
           <Txt size={16} weight={800} color={colors.white}>Call 112</Txt>
         </PressBox>

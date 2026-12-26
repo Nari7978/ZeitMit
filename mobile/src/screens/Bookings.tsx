@@ -8,6 +8,7 @@ import { bookAgain, joinVideoDate, openBookingChat, openProfile, openReschedule 
 import { Icon } from '../ui/Icon';
 import { Box, Enter, H, Row, Stripes, Txt, Photo } from '../ui/primitives';
 import { EmptyState, Pill, PrimaryButton, StatusCover, TextButton, usePullRefresh, useTopPad } from '../ui/common';
+import { BellButton } from '../ui/HeaderButtons';
 import { useNavBottom } from '../ui/chrome';
 import { useAppWidth } from '../ui/layout';
 import { ReschedBox } from '../ui/ReschedBox';
@@ -40,7 +41,7 @@ export default function Bookings() {
       <StatusCover color={colors.sun} />
       <ScrollView showsVerticalScrollIndicator={false} refreshControl={refresh} contentContainerStyle={{ paddingTop: top, paddingBottom: bottom }}>
         <Enter>
-          <View style={{ paddingTop: 8, paddingHorizontal: 20 }}><H size={30} ls={-0.035}>Bookings</H></View>
+          <Row style={{ paddingTop: 8, paddingHorizontal: 20, justifyContent: 'space-between' }}><H size={30} ls={-0.035}>Bookings</H><BellButton /></Row>
           <View accessibilityRole="tablist" style={{ marginTop: 16, marginHorizontal: narrow ? 14 : 20, marginBottom: 18, padding: 4, borderRadius: 14, backgroundColor: 'rgba(17,17,17,.1)', flexDirection: 'row', gap: narrow ? 0 : 2 }}>
             {TABS.map((k) => {
               const n = bookings.filter((b) => tabOf(b.status) === k).length;

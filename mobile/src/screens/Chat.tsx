@@ -10,7 +10,7 @@ import { asksForCode, sharesCode } from '../lib/meetCode';
 import { bookAgain, goBack, openCustomer, toBookings } from '../nav';
 import { Icon } from '../ui/Icon';
 import { Box, Enter, Row, Stripes, Txt, TypingDots, Photo } from '../ui/primitives';
-import { CircleButton, PrimaryButton, useKeyboardShown, usePullRefresh } from '../ui/common';
+import { CircleButton, PrimaryButton, TextButton, useKeyboardShown, usePullRefresh } from '../ui/common';
 import { convoContext } from './Messages';
 import { locale, t } from '../i18n';
 
@@ -58,9 +58,14 @@ export default function Chat() {
     return () => { alive = false; };
   }, [id, hasConvo]);
 
+  // The newest 100 messages come first; older ones on request ("Load earlier messages").
+  const [earlier, setEarlier] = useState<'none' | 'more' | 'busy'>('none');
+  const keepPlace = useRef(false);
   const load = useCallback(async () => {
     try {
-      setMsgs(await api<Msg[]>('GET', `/conversations/${id}/messages`));
+      const list = await api<Msg[]>('GET', `/conversations/${id}/messages`);
+      setMsgs(list);
+      setEarlier(list.length >= 100 ? 'more' : 'none');
       useStore.getState().markConvoRead(id);
     } catch (e) {
       useStore.getState().showToast((e as Error).message);
@@ -73,8 +78,10 @@ export default function Chat() {
     void load();
     let closed = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
-    const connect = () => {
-      const sock = new WebSocket(wsUrl(`/conversations/${id}/ws`));
+    // The address carries a short-lived ticket, fetched first; nothing opens if the chat closed meanwhile.
+    const connect = () => { void wsUrl(`/conversations/${id}/ws`).then((url) => { if (!closed) open(url); }); };
+    const open = (url: string) => {
+      const sock = new WebSocket(url);
       ws.current = sock;
       sock.onmessage = (e) => {
         let ev: { type: string; id?: string; from?: string; t?: string; at?: number };
@@ -100,6 +107,21 @@ export default function Chat() {
     connect();
     return () => { closed = true; clearTimeout(retry); clearTimeout(typingTimer.current); ws.current?.close(); };
   }, [id, load]);
+
+  const loadEarlier = async () => {
+    const oldest = msgs?.find((m) => !m.pending)?.at;
+    if (!oldest || earlier === 'busy') return;
+    setEarlier('busy');
+    try {
+      const older = await api<Msg[]>('GET', `/conversations/${id}/messages?before=${oldest}`);
+      keepPlace.current = true; // stay where you are instead of jumping to the newest message
+      setMsgs((m) => [...older.filter((o) => !(m ?? []).some((y) => y.id === o.id)), ...(m ?? [])]);
+      setEarlier(older.length >= 100 ? 'more' : 'none');
+    } catch (e) {
+      useStore.getState().showToast((e as Error).message);
+      setEarlier('more');
+    }
+  };
 
   if (!x) {
     return (
@@ -217,10 +239,16 @@ export default function Chat() {
         ref={scroller}
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingTop: 14, paddingHorizontal: 14, paddingBottom: 10, gap: 6 }}
-        onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: true })}
+        onContentSizeChange={() => {
+          if (keepPlace.current) { keepPlace.current = false; return; }
+          scroller.current?.scrollToEnd({ animated: true });
+        }}
         keyboardShouldPersistTaps="handled"
         refreshControl={refresh}
       >
+        {earlier !== 'none' ? (
+          <TextButton label={earlier === 'busy' ? 'Loading…' : 'Load earlier messages'} size={13} onPress={() => void loadEarlier()} style={{ alignSelf: 'center', paddingVertical: 10 }} />
+        ) : null}
         {msgs && !msgs.length && open ? (
           <Txt size={13} lh={1.5} color={colors.gray600} align="center" style={{ marginVertical: 30, alignSelf: 'center', maxWidth: 260 }}>
             Say hello and suggest a plan. Keep it respectful, public and on ZeitMit.
@@ -233,7 +261,7 @@ export default function Chat() {
             <Enter key={m.id} style={{ alignItems: m.me ? 'flex-end' : 'flex-start', opacity: m.pending ? 0.6 : 1 }}>
               <View style={{ maxWidth: '76%', paddingTop: 10, paddingHorizontal: 14, paddingBottom: 8, borderWidth: 1, borderColor: colors.ink, backgroundColor: m.me ? colors.ink : colors.white, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderBottomLeftRadius: m.me ? 20 : 6, borderBottomRightRadius: m.me ? 6 : 20 }}>
                 <Txt raw size={15} lh={1.4} color={m.me ? colors.white : colors.ink}>{m.t}</Txt>
-                <Txt size={10.5} color={m.me ? 'rgba(255,255,255,.72)' : colors.gray500} align="right" style={{ marginTop: 3 }}>{timeOf(m.at)}</Txt>
+                <Txt size={11} color={m.me ? 'rgba(255,255,255,.8)' : colors.gray500} align="right" style={{ marginTop: 3 }}>{timeOf(m.at)}</Txt>
               </View>
               {/* Someone asks for a code in chat: remind the customer it's only for in person. */}
               {!m.me && !isComp && open && asksForCode(m.t) ? (
@@ -280,7 +308,7 @@ export default function Chat() {
           submitBehavior="submit"
           accessibilityLabel={t('Message')}
           placeholder={t(`Message ${name.split(' ')[0]}…`)}
-          placeholderTextColor={colors.gray400}
+          placeholderTextColor={colors.gray500}
           style={[font('body'), { flex: 1, minWidth: 0, height: 46, paddingHorizontal: 18, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.sun, fontSize: 15, color: colors.ink, outlineStyle: 'none' } as object]}
         />
         <Pressable accessibilityRole="button" accessibilityLabel={t('Send')} accessibilityState={{ disabled: !canSend }} onPress={() => void send()} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: canSend ? colors.ink : colors.track, alignItems: 'center', justifyContent: 'center' }}>

@@ -23,11 +23,23 @@ export function useLive(path: string | null, onEvent: (e: LiveEvent) => void, on
     let retry: ReturnType<typeof setTimeout> | undefined;
     let ping: ReturnType<typeof setInterval> | undefined;
     let tries = 0;
+    // The address carries a short-lived ticket, fetched first. `gen` changes on disconnect, so a ticket that arrives
+    // after the app went to the background (or the screen closed) opens nothing.
+    let gen = 0;
+    let opening = false;
 
     const connect = () => {
       clearTimeout(retry);
-      if (sock || AppState.currentState === 'background') return;
-      const s = new WebSocket(wsUrl(path));
+      if (sock || opening || AppState.currentState === 'background') return;
+      opening = true;
+      const g = gen;
+      void wsUrl(path).then((url) => {
+        opening = false;
+        if (g === gen && !sock && AppState.currentState !== 'background') open(url);
+      });
+    };
+    const open = (url: string) => {
+      const s = new WebSocket(url);
       sock = s;
       s.onopen = () => {
         tries = 0;
@@ -53,6 +65,7 @@ export function useLive(path: string | null, onEvent: (e: LiveEvent) => void, on
       };
     };
     const disconnect = () => {
+      gen++;
       clearTimeout(retry);
       clearInterval(ping);
       const s = sock;

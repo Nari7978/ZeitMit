@@ -44,8 +44,9 @@ export function Txt({ size = 15, weight = 400, color = colors.ink, kind = 'body'
   useStore((s) => s.user?.language); // re-render when the language changes
   return (
     <Text
-      // Large system font settings still enlarge text, up to the point where fixed-size tiles and buttons would clip it.
-      maxFontSizeMultiplier={1.3}
+      // Large system font settings enlarge text up to 1.5x; fixed-height pills, chips and the tab bar cap at 1.3x so
+      // they don't clip.
+      maxFontSizeMultiplier={1.5}
       {...rest}
       children={raw ? children : translate(children)}
       style={[
@@ -229,6 +230,8 @@ export function Toggle({ on, onPress, label, bordered, dark }: { on: boolean; on
       accessibilityLabel={t(label)}
       accessibilityState={{ checked: on }}
       onPress={onPress}
+      // 30 px tall to look at, 46 px to tap (Apple: at least 44 pt)
+      hitSlop={8}
       style={{ width: 50, height: 30, borderRadius: 999, backgroundColor: on ? (dark ? colors.sun : colors.ink) : dark ? 'rgba(255,255,255,.22)' : colors.gray300, borderWidth: bordered ? 2 : 0, borderColor: colors.ink }}
     >
       <Animated.View
@@ -255,6 +258,8 @@ export function Chip({
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       onPress={onPress}
+      // Chips are 34–38 px tall: a little extra room to tap above and below (44 px in all).
+      hitSlop={{ top: Math.max(0, Math.ceil((44 - height) / 2)), bottom: Math.max(0, Math.ceil((44 - height) / 2)) }}
       style={({ pressed }) => [
         {
           height, borderRadius: radius, borderWidth: 1, borderColor: colors.ink, backgroundColor: on ? colors.blush : colors.white,
@@ -265,7 +270,7 @@ export function Chip({
       ]}
     >
       {icon ? <Icon name={icon} size={iconSize} /> : null}
-      <Txt size={size} weight={weight} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flexShrink: 1 }}>{label}</Txt>
+      <Txt size={size} weight={weight} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3} style={{ flexShrink: 1 }}>{label}</Txt>
     </Pressable>
   );
 }

@@ -50,11 +50,11 @@ export function NavBar({ state, navigateToTab, items }: BottomTabBarProps & { it
               <Icon name={it.icon} size={21} color={color} />
               {it.badge ? (
                 <View style={{ position: 'absolute', top: -2, right: 8, minWidth: 17, height: 17, paddingHorizontal: 4, borderRadius: 999, backgroundColor: colors.red, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-                  <Txt size={10} weight={700} color={colors.white}>{it.badge}</Txt>
+                  <Txt size={11} weight={700} color={colors.white} maxFontSizeMultiplier={1.2}>{it.badge}</Txt>
                 </View>
               ) : null}
             </View>
-            <Txt size={11} weight={on ? 700 : 500} color={color} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{it.label}</Txt>
+            <Txt size={11} weight={on ? 700 : 500} color={color} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.91} maxFontSizeMultiplier={1.3}>{it.label}</Txt>
           </Pressable>
         );
       })}
@@ -125,14 +125,15 @@ export function CheckinBar() {
         <Pressable
           accessibilityRole="button"
           onPress={() => void checkinOk()}
-          style={{ height: 38, paddingHorizontal: 12, borderRadius: 12, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, justifyContent: 'center' }}
+          style={{ height: 44, paddingHorizontal: 12, borderRadius: 12, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, justifyContent: 'center' }}
         >
           <Txt size={13} weight={700}>I’m OK</Txt>
         </Pressable>
         <Pressable
           accessibilityRole="button"
           onPress={() => openSheet('sos')}
-          style={{ height: 38, paddingHorizontal: 12, borderRadius: 12, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.ink, justifyContent: 'center' }}
+          accessibilityLabel={t('SOS: get help now')}
+          style={{ height: 44, paddingHorizontal: 12, borderRadius: 12, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.ink, justifyContent: 'center' }}
         >
           <Txt size={13} weight={700} color={colors.white}>SOS</Txt>
         </Pressable>

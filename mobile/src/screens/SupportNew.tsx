@@ -118,7 +118,7 @@ export default function SupportNew() {
             textAlignVertical="top"
             accessibilityLabel={t('Tell us what happened')}
             placeholder={t('What happened, and when? The more we know, the faster we can help.')}
-            placeholderTextColor={colors.gray400}
+            placeholderTextColor={colors.gray500}
             style={[font('body'), { minHeight: 140, borderRadius: 16, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, padding: 14, fontSize: 16, lineHeight: 22, color: colors.ink, outlineStyle: 'none' } as object]}
           />
           <Txt size={12} color={colors.gray600} align="right">{`${text.length} / 2000`}</Txt>

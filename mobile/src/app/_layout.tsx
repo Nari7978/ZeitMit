@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Image, View } from 'react-native';
-import { router, Stack, usePathname } from 'expo-router';
+import { ActivityIndicator, AppState, Image, Linking, View } from 'react-native';
+import { router, Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
+import * as ExpoLinking from 'expo-linking';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
@@ -18,12 +19,54 @@ import { IncomingRing } from '../ui/IncomingRing';
 import { InstantRequest } from '../ui/InstantRequest';
 import { useFreeNowCheckIn } from '../lib/freeNow';
 import { useIncomingCalls } from '../lib/calls';
-import { followGo } from '../nav';
+import { followGo, restoreMode } from '../nav';
+import { installErrorReporting, reportError, setErrorScreen } from '../lib/errors';
+import { SITE_URL } from '../api';
+import { Txt, H } from '../ui/primitives';
+import { PrimaryButton, SecondaryButton } from '../ui/common';
 import { nativeCalls } from '../../modules/zeitmit-calls';
 import { reachAsked, reachMissing, REACH_ASK_EVERY_MS, ringMissing } from '../lib/callAccess';
 import { useRing } from '../lib/ring';
 
 const TAB_PATHS = ['/', '/search', '/bookings', '/messages', '/account', '/notifications'];
+
+installErrorReporting();
+
+/** The contact form on the website, in the person's language. */
+const contactUrl = () => (useStore.getState().user?.language === 'de' ? `${SITE_URL}/kontakt/` : `${SITE_URL}/en/contact/`);
+
+/**
+ * A screen crashed: instead of a blank screen or the app closing, say so, report it to the team and offer to try
+ * again or go back to the start. (expo-router shows this in place of any screen that throws while drawing.)
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => { reportError(error, { fatal: false }); }, [error]);
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.sun, justifyContent: 'center', padding: 28, gap: 14 }}>
+      <StatusBar style="dark" />
+      <H size={28}>Something went wrong</H>
+      <Txt size={15} lh={1.45} color={colors.gray600}>This screen ran into a problem. Your bookings and messages are safe, and our team has been told.</Txt>
+      <PrimaryButton label="Try again" onPress={() => void retry()} />
+      <SecondaryButton label="Back to the start" onPress={() => router.replace('/')} />
+    </View>
+  );
+}
+
+/** The account is suspended: say so and how to get help, instead of error messages on every screen. */
+function Suspended() {
+  return (
+    <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.sun, justifyContent: 'center', padding: 28, gap: 14 }}>
+      <H size={28}>Your account is on hold</H>
+      <Txt size={15} lh={1.45} color={colors.gray600}>Our team has paused this account, usually because of a report or a problem with a booking. You can’t book or chat while it’s on hold.</Txt>
+      <Txt size={15} lh={1.45} color={colors.gray600}>If you think this is a mistake, write to us with the contact form on our website. We reply by email.</Txt>
+      <PrimaryButton label="Contact us" onPress={() => void Linking.openURL(contactUrl())} />
+      <SecondaryButton label="Log out" onPress={() => void useStore.getState().logout()} />
+    </View>
+  );
+}
+
+/** In-app links (zeitmit://…) that can wait for a login: profiles, chats, bookings and the like. */
+const LINK_AFTER_LOGIN = /^\/(profile|chat|book|instant|support|reschedule|customer)\/[\w-]+$|^\/(notifications|payouts|bookings|companion|history|verify|become)$/;
 
 // The splash screen (app.json: yellow with the wordmark) stays up until the first real screen can show.
 void SplashScreen.preventAutoHideAsync();
@@ -62,6 +105,7 @@ export default function RootLayout() {
 
   const session = useStore((s) => s.session);
   const welcomed = useStore((s) => s.welcomed);
+  const suspended = useStore((s) => s.suspended);
   // Fonts that fail to load fall back to the system font rather than keeping the app from starting.
   const ready = (fontsLoaded || !!fontError) && session !== 'loading';
 
@@ -116,6 +160,40 @@ export default function RootLayout() {
   const path = usePathname();
   const pathRef = useRef(path);
   pathRef.current = path;
+  useEffect(() => { setErrorScreen(path); }, [path]);
+
+  // Companions open the app where they left it: in companion mode if that's where they were last time. Only from the
+  // start screen, so a link or notification that opened the app wins.
+  const restored = useRef(false);
+  const isCompanion = useStore((s) => s.companionStatus === 'approved');
+  const profileLoaded = useStore((s) => !!s.user);
+  useEffect(() => {
+    if (session !== 'in' || !ready || !profileLoaded || restored.current) return;
+    restored.current = true;
+    if (isCompanion) void restoreMode(() => pathRef.current === '/');
+  }, [session, ready, profileLoaded, isCompanion]);
+  useEffect(() => { if (session === 'out') restored.current = false; }, [session]);
+
+  // A link opened while logged out (cold start or while the app runs) is kept and opened after login.
+  useEffect(() => {
+    if (session !== 'out') return;
+    const keep = (url: string | null | undefined) => {
+      if (!url) return;
+      const p = '/' + (ExpoLinking.parse(url).path ?? '').replace(/^\/+/, '');
+      if (LINK_AFTER_LOGIN.test(p)) useStore.setState({ afterLogin: p });
+    };
+    void Linking.getInitialURL().then(keep).catch(() => {});
+    const sub = Linking.addEventListener('url', (e) => keep(e.url));
+    return () => sub.remove();
+  }, [session]);
+  useEffect(() => {
+    if (session !== 'in' || !ready) return;
+    const next = useStore.getState().afterLogin;
+    if (!next) return;
+    useStore.setState({ afterLogin: null });
+    const t = setTimeout(() => router.push(next as never), 120);
+    return () => clearTimeout(t);
+  }, [session, ready]);
   const compReady = useStore((s) => s.companionStatus !== 'approved' || s.comp.freeNow !== null);
   useEffect(() => {
     if (session !== 'in' || !ready || !compReady) return;
@@ -187,6 +265,7 @@ export default function RootLayout() {
           <Stack.Screen name="reschedule/[id]" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="instant/[id]" options={{ animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: colors.sun } }} />
           <Stack.Screen name="swipe" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="settings/index" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="settings/[page]" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="support/index" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="support/new" options={{ animation: 'slide_from_bottom' }} />
@@ -207,6 +286,7 @@ export default function RootLayout() {
       {signedIn ? <InstantRequest /> : null}
       {signedIn ? <FreeNowCheckIn /> : null}
       {signedIn ? <IncomingCalls /> : null}
+      {signedIn && suspended ? <Suspended /> : null}
       <Toast bottom={toastBottom} />
       </View>
     </View>

@@ -69,3 +69,73 @@ jobs:
           name: zeitmit-android-apk
           path: mobile/android/app/build/outputs/apk/release/app-release.apk
           retention-days: 7
+
+  # The Google Play upload: an AAB for every phone type, signed with your upload key. Run it by hand when releasing
+  # (Actions → Android build check → Run workflow). It needs the ANDROID_UPLOAD_* secrets (docs/RELEASE.md, "Google Play");
+  # without them it only says so.
+  play-bundle:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+    steps:
+      - name: Upload key present?
+        id: key
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No Play upload key yet. Add the ANDROID_UPLOAD_KEYSTORE_BASE64, ANDROID_UPLOAD_KEYSTORE_PASSWORD, ANDROID_UPLOAD_KEY_ALIAS (and ANDROID_UPLOAD_KEY_PASSWORD) secrets, see docs/RELEASE.md."
+          fi
+      - uses: actions/checkout@v5
+        if: steps.key.outputs.ok == 'true'
+      - uses: actions/setup-node@v5
+        if: steps.key.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        if: steps.key.outputs.ok == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.key.outputs.ok == 'true'
+      - name: Generate the Android project
+        if: steps.key.outputs.ok == 'true'
+        working-directory: mobile
+        run: npm ci && CI=1 npx expo prebuild -p android --no-install
+      - name: Build the signed Play bundle (AAB, all phone types)
+        if: steps.key.outputs.ok == 'true'
+        working-directory: mobile/android
+        run: |
+          set -o pipefail
+          KS="$RUNNER_TEMP/upload.jks"
+          echo "$KEYSTORE_B64" | base64 -d > "$KS"
+          ./gradlew :app:bundleRelease --no-daemon \
+            -Pandroid.injected.signing.store.file="$KS" \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}" \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" \
+            -Pkotlin.daemon.jvmargs=-Xmx2g 2>&1 | tee build.log
+          rm -f "$KS"
+      - name: Check the bundle is signed with the upload key (not the debug key)
+        if: steps.key.outputs.ok == 'true'
+        working-directory: mobile/android
+        run: |
+          OWNER=$(keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab | grep -m1 'Owner:' || true)
+          echo "Signed by: $OWNER"
+          if echo "$OWNER" | grep -qi 'Android Debug'; then echo "::error::The bundle is signed with the debug key."; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: steps.key.outputs.ok == 'true'
+        with:
+          name: zeitmit-play-bundle
+          path: mobile/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14

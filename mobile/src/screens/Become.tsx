@@ -192,13 +192,13 @@ export default function Become() {
               <View style={{ width: 96 }}>
                 <Label>Age</Label>
                 <Box shadow={3} style={{ borderRadius: 14 }}>
-                  <TextInput value={b.age} onChangeText={(v) => upd({ age: v.replace(/\D/g, '').slice(0, 2) })} keyboardType="number-pad" accessibilityLabel={t('Age')} placeholder="25" placeholderTextColor={colors.gray400} style={[font('body'), input, { height: 52, borderWidth: 2, borderColor: b.aboutErr && !ageOk(b.age) ? colors.red : colors.ink }]} />
+                  <TextInput value={b.age} onChangeText={(v) => upd({ age: v.replace(/\D/g, '').slice(0, 2) })} keyboardType="number-pad" accessibilityLabel={t('Age')} placeholder="25" placeholderTextColor={colors.gray500} style={[font('body'), input, { height: 52, borderWidth: 2, borderColor: b.aboutErr && !ageOk(b.age) ? colors.red : colors.ink }]} />
                 </Box>
               </View>
               <View style={{ flex: 1 }}>
                 <Label>Pronouns (optional)</Label>
                 <Box shadow={3} style={{ borderRadius: 14 }}>
-                  <TextInput value={b.pronouns} onChangeText={(v) => upd({ pronouns: v.slice(0, 20) })} accessibilityLabel={t('Pronouns')} placeholder={t('e.g. she/her')} placeholderTextColor={colors.gray400} autoCapitalize="none" style={[font('body'), input, { height: 52, borderWidth: 2 }]} />
+                  <TextInput value={b.pronouns} onChangeText={(v) => upd({ pronouns: v.slice(0, 20) })} accessibilityLabel={t('Pronouns')} placeholder={t('e.g. she/her')} placeholderTextColor={colors.gray500} autoCapitalize="none" style={[font('body'), input, { height: 52, borderWidth: 2 }]} />
                 </Box>
               </View>
             </Row>
@@ -224,7 +224,7 @@ export default function Become() {
               onChangeText={(t) => upd({ about: t.slice(0, 400), aboutErr: false })}
               accessibilityLabel={t('About you')}
               placeholder={t("What you enjoy, what you’re like to spend time with, what you can show people…")}
-              placeholderTextColor={colors.gray400}
+              placeholderTextColor={colors.gray500}
               multiline
               textAlignVertical="top"
               style={[font('body'), input, { height: 130, paddingTop: 14, borderWidth: 1.5, borderColor: b.aboutErr && b.about.trim().length < 40 ? colors.red : colors.ink, fontSize: 15, lineHeight: 22 }]}

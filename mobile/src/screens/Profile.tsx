@@ -299,7 +299,7 @@ export default function Profile() {
                 >
                   <Txt size={11} weight={500} color={n ? colors.ink : colors.gray400}>{d?.d ?? ' '}</Txt>
                   <Txt size={17} weight={700} color={n ? colors.ink : colors.gray400}>{d?.n ?? ' '}</Txt>
-                  <Txt size={9.5} color={colors.gray600} numberOfLines={1}>{!d ? ' ' : n ? first : '—'}</Txt>
+                  <Txt size={11} color={colors.gray600} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.86} maxFontSizeMultiplier={1.3}>{!d ? ' ' : n ? first : '—'}</Txt>
                 </Pressable>
               );
             })}

@@ -220,7 +220,7 @@ export default function Listing() {
           <Box shadow={4} style={card}>
             <Txt size={15} weight={700}>About you</Txt>
             <Txt size={12} weight={600} color={colors.gray600}>Tagline</Txt>
-            <TextInput value={d.tagline} onChangeText={(t) => upd({ tagline: t.slice(0, 60) })} placeholder={t("e.g. Second coffees and gallery Sundays")} placeholderTextColor={colors.gray400} accessibilityLabel={t('Tagline')} style={[...input, { height: 46 }]} />
+            <TextInput value={d.tagline} onChangeText={(t) => upd({ tagline: t.slice(0, 60) })} placeholder={t("e.g. Second coffees and gallery Sundays")} placeholderTextColor={colors.gray500} accessibilityLabel={t('Tagline')} style={[...input, { height: 46 }]} />
             <Txt size={12} weight={600} color={colors.gray600}>About</Txt>
             <TextInput value={d.about} onChangeText={(t) => upd({ about: t.slice(0, 400) })} multiline textAlignVertical="top" accessibilityLabel={t('About')} style={[...input, { height: 120, paddingTop: 12, lineHeight: 21 }]} />
             <Txt size={12} color={colors.gray600} align="right">{d.about.length}/400</Txt>
@@ -238,7 +238,7 @@ export default function Listing() {
               </View>
               <View style={{ flex: 1, gap: 6 }}>
                 <Txt size={12} weight={600} color={colors.gray600}>Pronouns (optional)</Txt>
-                <TextInput value={d.pronouns} onChangeText={(v) => upd({ pronouns: v.slice(0, 20) })} placeholder={t('e.g. she/her')} placeholderTextColor={colors.gray400} autoCapitalize="none" accessibilityLabel={t('Pronouns')} style={[...input, { height: 46 }]} />
+                <TextInput value={d.pronouns} onChangeText={(v) => upd({ pronouns: v.slice(0, 20) })} placeholder={t('e.g. she/her')} placeholderTextColor={colors.gray500} autoCapitalize="none" accessibilityLabel={t('Pronouns')} style={[...input, { height: 46 }]} />
               </View>
             </Row>
             <Txt size={12} weight={600} color={colors.gray600}>I am a</Txt>
@@ -246,7 +246,7 @@ export default function Listing() {
               {GENDERS.map(([k, l]) => <Chip key={k} label={l} height={40} radius={12} weight={600} size={12.5} padL={6} padR={6} style={{ flex: 1 }} on={d.gender === k} onPress={() => upd({ gender: k })} />)}
             </Row>
             <Txt size={12} weight={600} color={colors.gray600}>Area</Txt>
-            <TextInput value={d.area} onChangeText={(t) => upd({ area: t.slice(0, 40) })} placeholder={t("e.g. Kreuzberg")} placeholderTextColor={colors.gray400} accessibilityLabel={t('Area')} style={[...input, { height: 46 }]} />
+            <TextInput value={d.area} onChangeText={(t) => upd({ area: t.slice(0, 40) })} placeholder={t("e.g. Kreuzberg")} placeholderTextColor={colors.gray500} accessibilityLabel={t('Area')} style={[...input, { height: 46 }]} />
           </Box>
 
           <Box shadow={4} style={card}>

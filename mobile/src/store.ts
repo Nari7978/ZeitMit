@@ -1,7 +1,7 @@
 // App state backed by the ZeitMit API. Navigation (which screen is open) lives in Expo Router;
 // everything else lives here. Actions show a toast and return false when a request fails.
 import { create, type StateCreator } from 'zustand';
-import { api, ApiError, setUnauthorizedHandler, tokenStore } from './api';
+import { api, ApiError, setSuspendedHandler, setUnauthorizedHandler, tokenStore } from './api';
 import { pickAndUpload, takeSelfie } from './lib/photos';
 import { welcomeStore } from './lib/welcome';
 import { askLocation, currentLocation, quickLocation } from './lib/location';
@@ -158,6 +158,10 @@ export const GALLERY_MAX = 6;
 
 type State = {
   session: 'loading' | 'out' | 'in';
+  /** The server says this account is suspended: the app shows why (and how to get help) instead of failing everywhere. */
+  suspended: boolean;
+  /** A screen someone tried to open while logged out (a link or a notification): opened once they're logged in. */
+  afterLogin: string | null;
   /** This phone has seen the welcome screens (they show once, before the first login). */
   welcomed: boolean;
   user: User | null;
@@ -407,7 +411,7 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
   };
 
   return {
-    session: 'loading', welcomed: false, user: null, companionStatus: 'none',
+    session: 'loading', suspended: false, afterLogin: null, welcomed: false, user: null, companionStatus: 'none',
     companions: [], byId: {}, loading: true,
     saved: [], bump: null, city: 'Berlin',
     query: '', f: EMPTY_FILTERS, sort: 'recommended',
@@ -442,6 +446,7 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
     // ---------- session ----------
     boot: async () => {
       setUnauthorizedHandler(() => { void get().logout(); });
+      setSuspendedHandler(() => set({ suspended: true, sheet: null }));
       const [t, welcomed] = await Promise.all([tokenStore.load(), welcomeStore.load()]);
       set({ welcomed });
       if (!t) return set({ session: 'out' });
@@ -452,9 +457,9 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
         set({ session: 'in' });
         await get().refresh({ skipMe: true });
       } catch (e) {
-        // Offline: keep the session and let the screens retry; expired: log out.
+        // Offline: keep the session and let the screens retry; expired: log out; suspended: the app says why.
         if (e instanceof ApiError && e.status === 401) await get().logout();
-        else set({ session: 'in' });
+        else set({ session: 'in', ...(e instanceof ApiError && e.code === 'suspended' ? { suspended: true } : {}) });
       } finally {
         clearTimeout(slow);
       }
@@ -495,7 +500,7 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
       nativeCalls.stopFreeNow();
       await tokenStore.save(null);
       arrivalRetry = null;
-      set({ session: 'out', user: null, bookings: [], convos: [], compConvos: [], notifs: [], saved: [], comp: EMPTY_COMP, companionStatus: 'none', checkin: null, sheet: null, arrivedHere: {}, arrival: { bid: null, busy: false, retry: false } });
+      set({ session: 'out', suspended: false, user: null, bookings: [], convos: [], compConvos: [], notifs: [], saved: [], comp: EMPTY_COMP, companionStatus: 'none', checkin: null, sheet: null, arrivedHere: {}, arrival: { bid: null, busy: false, retry: false } });
     },
 
     refresh: async (opts) => {

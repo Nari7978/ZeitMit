@@ -4,7 +4,8 @@ import { router, useIsFocused } from 'expo-router';
 import { colors } from '../theme';
 import { AM, ageStr, freeOf, ratingStr, ROM, eur, isDateCompanion, type ActId, type Companion } from '../data';
 import { useStore } from '../store';
-import { openProfile, searchWith } from '../nav';
+import { openProfile, pushOnce, searchWith } from '../nav';
+import { HeaderIcon } from '../ui/HeaderButtons';
 import { Icon } from '../ui/Icon';
 import { Box, Enter, fitSize, H, PressBox, Row, Shimmer, Stripes, Txt, Photo } from '../ui/primitives';
 import { t } from '../i18n';
@@ -105,6 +106,7 @@ export default function Discover() {
           <Row style={{ justifyContent: 'space-between', paddingTop: 8, paddingHorizontal: 20 }}>
             <Logo size={24} />
             <Row style={{ gap: 8 }}>
+              <HeaderIcon icon="layers" label="Swipe mode" onPress={() => pushOnce('/swipe')} />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t(`City: ${city}`)}
@@ -287,7 +289,7 @@ export default function Discover() {
               ))}
             </View>
             {plenty && dateList.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingTop: 16, paddingHorizontal: 20 }}>
-              {dateList.map((c) => (
+              {dateList.slice(0, 20).map((c) => (
                 <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={c.name} onPress={() => openProfile(c.id)} style={{ width: 132, gap: 8 }}>
                   <View style={{ height: 160, borderRadius: 18, overflow: 'hidden' }}><Photo hue={c.hue} url={c.photoUrl} /></View>
                   <View style={{ paddingHorizontal: 2 }}>
@@ -325,7 +327,7 @@ export default function Discover() {
           {today.length ? <>
           <SectionHead dot title="Available today" onSeeAll={() => searchWith({ when: 'today' })} style={{ marginTop: 32, marginBottom: 14 }} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 20, paddingBottom: 4 }}>
-            {today.map((c) => (
+            {today.slice(0, 20).map((c) => (
               <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={c.name} onPress={() => openProfile(c.id)} style={{ width: 148, gap: 10 }}>
                 <View style={{ height: 184, borderRadius: 20, overflow: 'hidden' }}>
                   <Photo hue={c.hue} url={c.photoUrl} />
