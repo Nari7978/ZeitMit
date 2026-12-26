@@ -16,6 +16,7 @@ import { admin } from './routes/admin';
 import { admin2fa } from './routes/admin2fa';
 import { cleanRateLimits } from './lib/ratelimit';
 import { applyRetention, encryptLegacyIbans, escalateDeletions } from './lib/retention';
+import { cleanOrphanPhotos, movePhotosToR2 } from './lib/photoStore';
 import { clientErrors } from './routes/clientErrors';
 import { chat } from './chat';
 import { calls } from './calls';
@@ -71,6 +72,15 @@ app.get('/payments/return', (c) => {
 <p><a href="${deep}" style="color:#111;font-weight:700">Tap here if nothing happens</a></p></div>
 <script>location.href=${JSON.stringify(deep)}</script></body>`);
 });
+
+/** Stripe's payout onboarding sends companions back here; the page hands over to the app's Payouts screen. */
+const backToPayouts = (title: string, text: string) => `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZeitMit</title>
+<body style="font-family:system-ui;background:#FFE94D;color:#111;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center;padding:24px">
+<div><h1 style="font-size:28px">${title}</h1><p>${text}</p>
+<p><a href="zeitmit://payouts" style="color:#111;font-weight:700">Back to ZeitMit</a></p></div>
+<script>location.href="zeitmit://payouts"</script></body>`;
+app.get('/payouts/stripe-return', (c) => c.html(backToPayouts('Thanks!', 'Returning to ZeitMit…')));
+app.get('/payouts/stripe-refresh', (c) => c.html(backToPayouts('This link has expired', 'Open the app and tap “Get paid with Stripe” again.')));
 
 /** Live safety page for a trusted contact (private link from WhatsApp, no login). */
 app.get('/t/:token', async (c) => {
@@ -141,7 +151,7 @@ export default {
     // Once an hour (the cron runs every 2 minutes): website messages past their time, "I'm here" selfies past their week
     if (new Date(event.scheduledTime).getUTCMinutes() < 2) {
       ctx.waitUntil(Promise.all([cleanSiteMessages(env), cleanArrivals(env), ticketHeldPayments(env), backfillTickets(env), cleanRateLimits(env),
-        applyRetention(env), escalateDeletions(env), encryptLegacyIbans(env)]));
+        applyRetention(env), escalateDeletions(env), encryptLegacyIbans(env), movePhotosToR2(env), cleanOrphanPhotos(env)]));
     }
   },
 } satisfies ExportedHandler<Env>;

@@ -7,7 +7,7 @@ import { berlinWhen, euros, fail, now, parseJson } from '../lib/util';
 import { ACT_LABEL, VIDEO_ACT, type Env } from '../types';
 import { balanceOf, groupIban, ibanText, maskIban, owesPayout } from './payouts';
 import { ARRIVAL_KEEP_DAYS, ARRIVAL_KEEP_OPEN_DAYS, refundBooking, releaseBySupport, waitSeconds } from './bookings';
-import { refundPayment, stripeOn } from '../lib/stripe';
+import { refundPayment, stripeOn, transferTo } from '../lib/stripe';
 import { freeNowSwitchedOn } from '../lib/hours';
 import { dateIn, DEFAULT_TZ, localToUnix } from '../lib/time';
 import { callTimeline, explainCall, presenceBars, type CallEvent, type Line } from '../lib/callLog';
@@ -949,13 +949,14 @@ admin.get('/payouts', async (c) => {
      ORDER BY ${status === 'requested' ? 'p.created_at' : 'p.decided_at DESC'} LIMIT 200`,
   ).bind(status).all<{
     id: string; companion_id: string; amount: number; status: string; holder_name: string; iban: string; reference: string | null; note: string | null;
-    created_at: number; decided_at: number | null; email: string; user_name: string; display_name: string | null;
+    created_at: number; decided_at: number | null; email: string; user_name: string; display_name: string | null; method: string; transfer_id: string | null;
   }>();
   const rows = await Promise.all(r.results.map(async (p) => {
     // A refund after the request can leave them owing money: show by how much the request is now too high.
     const shortBy = status === 'requested' ? Math.max(0, -(await balanceOf(c.env, p.companion_id)).available) : 0;
     return {
-      id: p.id, amount: p.amount, status: p.status, holderName: p.holder_name, iban: groupIban(await ibanText(c.env, p.iban)), reference: p.reference, note: p.note,
+      id: p.id, amount: p.amount, status: p.status, holderName: p.holder_name, iban: p.method === 'stripe' ? '' : groupIban(await ibanText(c.env, p.iban)), reference: p.reference, note: p.note,
+      method: p.method === 'stripe' ? 'stripe' : 'bank', transferId: p.transfer_id,
       createdAt: p.created_at, decidedAt: p.decided_at, email: p.email, name: p.display_name || p.user_name, accountName: p.user_name, shortBy,
     };
   }));
@@ -964,15 +965,26 @@ admin.get('/payouts', async (c) => {
 
 admin.post('/payouts/:id/paid', async (c) => {
   const { reference } = await c.req.json<{ reference?: string }>().catch(() => ({}) as { reference?: string });
-  const p = await c.env.DB.prepare("SELECT * FROM payouts WHERE id = ? AND status = 'requested'").bind(c.req.param('id')).first<{ id: string; companion_id: string; amount: number; iban: string }>();
+  const p = await c.env.DB.prepare("SELECT * FROM payouts WHERE id = ? AND status = 'requested'").bind(c.req.param('id'))
+    .first<{ id: string; companion_id: string; amount: number; iban: string; method: string }>();
   if (!p) fail(409, 'This payout was already handled.');
+  // Through Stripe: the transfer goes to their Stripe account now (once per payout, even if this is pressed twice).
+  let ref = (reference ?? '').trim().slice(0, 80) || null;
+  if (p!.method === 'stripe') {
+    const acct = await c.env.DB.prepare('SELECT account_id FROM connect_accounts WHERE user_id = ? AND ready = 1').bind(p!.companion_id).first<{ account_id: string }>();
+    if (!acct) fail(409, 'Their Stripe account can’t receive payouts at the moment. Reject the request so they can try again later.');
+    const tr = await transferTo(c.env, { amount: p!.amount, accountId: acct!.account_id, payoutId: p!.id }).catch((e: Error) => fail(409, `Stripe refused the transfer: ${e.message.replace(/^Stripe: /, '')}`));
+    ref = tr!.id;
+    await c.env.DB.prepare('UPDATE payouts SET transfer_id = ? WHERE id = ?').bind(tr!.id, p!.id).run();
+  }
   const res = await c.env.DB.prepare("UPDATE payouts SET status = 'paid', reference = ?, decided_at = unixepoch() WHERE id = ? AND status = 'requested'")
-    .bind((reference ?? '').trim().slice(0, 80) || null, p!.id).run();
+    .bind(ref, p!.id).run();
   if (!res.meta.changes) fail(409, 'This payout was already handled.');
-  await notify(c.env, p!.companion_id, {
-    icon: 'wallet', tone: 'success', title: 'Payout sent', body: `${euros(p!.amount)} is on its way to ${maskIban(await ibanText(c.env, p!.iban))}. Bank transfers usually arrive within 1–2 working days.`, go: 'payouts',
-  }, c.executionCtx);
-  return c.json({ ok: true });
+  await notify(c.env, p!.companion_id, p!.method === 'stripe'
+    ? { icon: 'wallet', tone: 'success', title: 'Payout sent', body: `${euros(p!.amount)} is in your Stripe account. Stripe pays it out to your bank, usually within a few working days.`, go: 'payouts' }
+    : { icon: 'wallet', tone: 'success', title: 'Payout sent', body: `${euros(p!.amount)} is on its way to ${maskIban(await ibanText(c.env, p!.iban))}. Bank transfers usually arrive within 1–2 working days.`, go: 'payouts' },
+  c.executionCtx);
+  return c.json({ ok: true, transferId: p!.method === 'stripe' ? ref : undefined });
 });
 
 admin.post('/payouts/:id/reject', async (c) => {

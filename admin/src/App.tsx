@@ -819,6 +819,8 @@ function Reviews({ say }: Ctx) {
 type PayoutRow = {
   id: string; amount: number; status: 'requested' | 'paid' | 'rejected'; holderName: string; iban: string; reference: string | null; note: string | null;
   createdAt: number; decidedAt: number | null; email: string; name: string; accountName: string; shortBy: number;
+  /** 'stripe': a transfer to their Stripe account, sent by approving it here; 'bank': a bank transfer you send by hand. */
+  method?: 'bank' | 'stripe'; transferId?: string | null;
 };
 
 function Payouts({ say, refresh }: Ctx) {
@@ -828,6 +830,12 @@ function Payouts({ say, refresh }: Ctx) {
   useEffect(load, [load]);
   const copy = (text: string) => { navigator.clipboard.writeText(text).then(() => say('Copied.'), () => say(text)); };
   const paid = async (p: PayoutRow) => {
+    if (p.method === 'stripe') {
+      if (!confirm(`Send ${eur(p.amount)} to ${p.name}'s Stripe account now?\n\nStripe pays it out to their bank.`)) return;
+      try { const r = await api<{ transferId?: string }>('POST', `/admin/payouts/${p.id}/paid`, {}); say(`Sent through Stripe (${r.transferId ?? 'transfer'}). ${p.name} has been notified.`); } catch (e) { say((e as Error).message); }
+      load(); refresh();
+      return;
+    }
     const ref = prompt(`Mark ${eur(p.amount)} to ${p.holderName} as paid?\n\nSend the bank transfer first. Add the transfer reference (optional), then press OK.`, '');
     if (ref === null) return;
     try { await api('POST', `/admin/payouts/${p.id}/paid`, { reference: ref }); say(`Marked as paid. ${p.name} has been notified.`); } catch (e) { say((e as Error).message); }
@@ -855,19 +863,20 @@ function Payouts({ say, refresh }: Ctx) {
                 <span className="muted small">{p.name} · {p.email} · requested {when(p.createdAt)}</span>
               </div>
               <div className="small" style={{ display: 'grid', gap: 6 }}>
-                <div>Account holder: <b>{p.holderName}</b>{p.accountName && p.accountName.toLowerCase() !== p.holderName.toLowerCase() ? <span className="err"> · ZeitMit name: {p.accountName}. Check it matches their ID.</span> : null}</div>
+                {p.method === 'stripe' ? <div><b>Through Stripe:</b> approving it sends the money to their Stripe account at once; Stripe checks who they are and pays their bank.</div> : null}
+                {p.method !== 'stripe' ? <><div>Account holder: <b>{p.holderName}</b>{p.accountName && p.accountName.toLowerCase() !== p.holderName.toLowerCase() ? <span className="err"> · ZeitMit name: {p.accountName}. Check it matches their ID.</span> : null}</div>
                 <div className="row" style={{ gap: 10 }}>
                   <span style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 15 }}>{p.iban}</span>
                   <button className="btn" onClick={() => copy(p.iban.replace(/\s/g, ''))}>Copy IBAN</button>
                   <button className="btn" onClick={() => copy((p.amount / 100).toFixed(2))}>Copy amount</button>
-                </div>
+                </div></> : null}
                 {p.shortBy > 0 ? <div className="err">A refund since this request means they’re now {eur(p.shortBy)} short. Reject it and let them request again.</div> : null}
                 {p.status === 'paid' ? <div className="muted">Paid {p.decidedAt ? when(p.decidedAt) : ''}{p.reference ? ` · reference: ${p.reference}` : ''}</div> : null}
                 {p.status === 'rejected' ? <div className="muted">Rejected {p.decidedAt ? when(p.decidedAt) : ''} · {p.note}</div> : null}
               </div>
               {p.status === 'requested' ? (
                 <div className="row">
-                  <button className="btn green" onClick={() => void paid(p)}>Mark as paid</button>
+                  <button className="btn green" onClick={() => void paid(p)}>{p.method === 'stripe' ? 'Send through Stripe' : 'Mark as paid'}</button>
                   <button className="btn red" onClick={() => void reject(p)}>Reject</button>
                 </div>
               ) : null}

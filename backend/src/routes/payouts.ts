@@ -5,6 +5,7 @@ import type { AppEnv, Env } from '../types';
 import { alertAdmins, notify } from '../lib/notify';
 import { euros, fail, newId, now } from '../lib/util';
 import { open, seal } from '../lib/crypto';
+import { accountReady, connectLink, connectOn, connectOnly, createConnectAccount, getConnectAccount } from '../lib/stripe';
 
 /** Earnings become withdrawable this many days after the meet-up (time for complaints and refunds). */
 export const PAYOUT_HOLD_DAYS = 2;
@@ -94,12 +95,16 @@ export const payouts = new Hono<AppEnv>();
 /** Balance, saved bank account (masked) and payout history. */
 payouts.get('/', async (c) => {
   const u = c.get('user');
-  const [balance, account, list] = await Promise.all([
+  const [balance, account, list, connect] = await Promise.all([
     balanceOf(c.env, u.id),
     c.env.DB.prepare('SELECT holder_name, iban, updated_at FROM payout_accounts WHERE user_id = ?').bind(u.id).first<{ holder_name: string; iban: string; updated_at: number }>(),
     c.env.DB.prepare('SELECT * FROM payouts WHERE companion_id = ? ORDER BY created_at DESC LIMIT 100').bind(u.id).all<PayoutRow>(),
+    c.env.DB.prepare('SELECT ready FROM connect_accounts WHERE user_id = ?').bind(u.id).first<{ ready: number }>(),
   ]);
   return c.json({
+    // Payouts through Stripe, when switched on: started (account made), ready (Stripe says it can receive transfers),
+    // required (bank transfers by hand are off).
+    connect: connectOn(c.env) ? { started: !!connect, ready: !!connect?.ready, required: connectOnly(c.env) } : null,
     balance,
     account: account ? { holderName: account.holder_name, ibanMasked: maskIban(await ibanText(c.env, account.iban)), updatedAt: account.updated_at } : null,
     payouts: list.results.map(forCompanion),
@@ -130,22 +135,59 @@ payouts.put('/account', async (c) => {
 /** Requests the whole available balance. */
 payouts.post('/', async (c) => {
   const u = c.get('user');
-  const account = await c.env.DB.prepare('SELECT holder_name, iban FROM payout_accounts WHERE user_id = ?').bind(u.id).first<{ holder_name: string; iban: string }>();
+  // With Stripe payouts ready, the payout goes to their Stripe account; otherwise to the bank account they gave us.
+  const connect = connectOn(c.env)
+    ? await c.env.DB.prepare('SELECT account_id, ready FROM connect_accounts WHERE user_id = ?').bind(u.id).first<{ account_id: string; ready: number }>()
+    : null;
+  const viaStripe = !!connect?.ready;
+  if (connectOnly(c.env) && !viaStripe) fail(400, 'Set up payouts with Stripe first: tap “Get paid with Stripe”.');
+  const account = viaStripe ? { holder_name: '', iban: '' }
+    : await c.env.DB.prepare('SELECT holder_name, iban FROM payout_accounts WHERE user_id = ?').bind(u.id).first<{ holder_name: string; iban: string }>();
   if (!account) fail(400, 'Add the bank account your payouts should go to first.');
   const b = await balanceOf(c.env, u.id);
   if (b.requested > 0) fail(409, 'You already have a payout on its way.');
   if (b.available < PAYOUT_MIN) fail(409, `You can request a payout from ${euros(PAYOUT_MIN)}. Available now: ${euros(Math.max(0, b.available))}.`);
   const id = newId('po');
   try {
-    await c.env.DB.prepare('INSERT INTO payouts (id, companion_id, amount, holder_name, iban) VALUES (?, ?, ?, ?, ?)')
-      .bind(id, u.id, b.available, account!.holder_name, account!.iban).run();
+    await c.env.DB.prepare('INSERT INTO payouts (id, companion_id, amount, holder_name, iban, method) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(id, u.id, b.available, account!.holder_name, account!.iban, viaStripe ? 'stripe' : 'bank').run();
   } catch {
     fail(409, 'You already have a payout on its way.'); // the one-open-request index caught a double tap
   }
   const who = await c.env.DB.prepare('SELECT u.email, COALESCE(cp.display_name, u.name) AS name FROM users u LEFT JOIN companions cp ON cp.user_id = u.id WHERE u.id = ?')
     .bind(u.id).first<{ email: string; name: string }>();
   c.executionCtx.waitUntil(alertAdmins(c.env, `Payout request: ${euros(b.available)} from ${who?.name || who?.email}`,
-    `${who?.name} (${who?.email}) requested ${euros(b.available)}.\nAccount holder: ${account!.holder_name}\nIBAN: ${maskIban(await ibanText(c.env, account!.iban))} (the full number is in the admin panel)\nOpen the admin panel → Payouts to send it and mark it as paid.`,
+    `${who?.name} (${who?.email}) requested ${euros(b.available)}.\n${viaStripe ? 'Via Stripe: approve it in the admin panel and the transfer goes out at once.' : `Account holder: ${account!.holder_name}\nIBAN: ${maskIban(await ibanText(c.env, account!.iban))} (the full number is in the admin panel)`}\nOpen the admin panel → Payouts to send it and mark it as paid.`,
     { icon: 'wallet', tone: 'violet' }));
-  return c.json({ id, amount: b.available, status: 'requested', ibanMasked: maskIban(await ibanText(c.env, account!.iban)) }, 201);
+  return c.json({ id, amount: b.available, status: 'requested', via: viaStripe ? 'stripe' : 'bank', ibanMasked: viaStripe ? '' : maskIban(await ibanText(c.env, account!.iban)) }, 201);
+});
+
+/**
+ * Payouts through Stripe: makes the companion's Stripe account (once) and returns the link to Stripe's onboarding page,
+ * where they confirm who they are and add their bank account. Afterwards Stripe sends them back to the app.
+ */
+payouts.post('/stripe', async (c) => {
+  if (!connectOn(c.env)) fail(404, 'Payouts through Stripe aren’t available yet.');
+  const u = c.get('user');
+  let row = await c.env.DB.prepare('SELECT account_id FROM connect_accounts WHERE user_id = ?').bind(u.id).first<{ account_id: string }>();
+  if (!row) {
+    const acct = await createConnectAccount(c.env, { userId: u.id, email: u.email }).catch((e: Error) => fail(409, `Stripe didn’t answer: ${e.message.replace(/^Stripe: /, '')}`));
+    await c.env.DB.prepare('INSERT INTO connect_accounts (user_id, account_id, ready) VALUES (?, ?, ?) ON CONFLICT (user_id) DO NOTHING')
+      .bind(u.id, acct!.id, accountReady(acct!) ? 1 : 0).run();
+    row = { account_id: acct!.id };
+  }
+  const link = await connectLink(c.env, row.account_id, new URL(c.req.url).origin).catch((e: Error) => fail(409, `Stripe didn’t answer: ${e.message.replace(/^Stripe: /, '')}`));
+  return c.json({ url: link!.url });
+});
+
+/** Asks Stripe whether the account can receive payouts now (after onboarding, the app checks this). */
+payouts.get('/stripe', async (c) => {
+  if (!connectOn(c.env)) return c.json({ started: false, ready: false });
+  const u = c.get('user');
+  const row = await c.env.DB.prepare('SELECT account_id, ready FROM connect_accounts WHERE user_id = ?').bind(u.id).first<{ account_id: string; ready: number }>();
+  if (!row) return c.json({ started: false, ready: false });
+  const acct = await getConnectAccount(c.env, row.account_id).catch(() => null);
+  const ready = acct ? accountReady(acct) : !!row.ready;
+  if (ready !== !!row.ready) await c.env.DB.prepare('UPDATE connect_accounts SET ready = ?, updated_at = unixepoch() WHERE user_id = ?').bind(ready ? 1 : 0, u.id).run();
+  return c.json({ started: true, ready });
 });

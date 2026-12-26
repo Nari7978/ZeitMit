@@ -12,7 +12,21 @@ Cloudflare Workers backend for the ZeitMit app, using only free-plan services.
 | Push notifications | Expo Push (no key needed) |
 
 ## Deploys
-Every push that changes `backend/` runs `.github/workflows/backend.yml`, which creates the D1 database on first run, applies migrations, deploys the Worker and generates `JWT_SECRET`. It needs two GitHub Actions secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+Every push that changes `backend/` runs `.github/workflows/backend.yml`: first every test suite against a local copy (`scripts/ci-test.sh`), then, only if they all pass, it creates the D1 database on first run, records a restore point, applies migrations, deploys the Worker and generates `JWT_SECRET` and `DATA_KEY`. It needs two GitHub Actions secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Rolling back, secrets and Google Play: `docs/RELEASE.md`.
+
+Optional switches (repository variables): `STRIPE_CONNECT` (`on` or `only`: payouts through Stripe), `PHOTOS_R2` (`true`: photos in Cloudflare R2), `ALLOW_TEST_LOGIN` (`true`: test deployments without email; never with real users).
+
+## Security
+- Login codes: 6 digits, 10 minutes, 5 tries each; per hour at most 6 codes per address, 20 per network and 10 wrong codes per address (networks are hashed IPs, kept a day: `src/lib/ratelimit.ts`). Local runs without `CF-Connecting-IP` aren't limited.
+- Sessions: app tokens last 30 days and travel only in the Authorization header; WebSockets get a two-minute ticket (`POST /me/ws-ticket`). Roles are read from the database on every request.
+- Admin panel: its own 12-hour sessions (`admin: true` at `/auth/verify`) and two-step login with an authenticator app (`/auth/totp`, `/admin/2fa`, one-time recovery codes). `ADMIN_2FA=off` only for local development.
+- CORS: the admin panel, the website, their preview builds and localhost (`ALLOWED_ORIGINS` adds more).
+
+## Data care
+- Retention (hourly, `src/lib/retention.ts`): notifications 90 days, chat messages 12 months, app error reports 30 days, check-in locations 7 days after the meet-up (30 with an SOS), closed tickets and resolved reports 3 years.
+- Account deletion (`DELETE /me`): hidden at once, ID and verified photos deleted, a ticket due in one month (urgent after 23 days), listed under Users → Deletion requests; carrying it out keeps an anonymous record and emails a confirmation. Invoices keep a copy of what was sent (`invoices.snapshot`).
+- Bank details are encrypted with `DATA_KEY` (AES-GCM, `src/lib/crypto.ts`); older rows are encrypted by the hourly job.
+- App error reports: `POST /client-errors` (no personal content, 30 per hour per person or network), shown under App errors in the admin panel.
 
 ## Local development
 ```bash
@@ -124,6 +138,10 @@ Add `--var ADMIN_EMAILS:safety@example.com` and run `node scripts/feedback.mjs h
 - The other person never sees it. It's a concern when they didn't feel safe or weren't sure, gave 2 stars or fewer, or picked a worrying tag. Didn't feel safe, 1 star or "Crossed boundaries" also emails and notifies the admins (`ADMIN_EMAILS`) straight away.
 - Admins see it under Safety feedback: concerns first (open, then reviewed), everything with "All answers", each with what everyone said about the same person (answers, average stars, how many didn't feel safe), and can mark it reviewed or suspend the person. Customers can still leave a public review afterwards; the two are separate.
 - Deleting an account deletes the feedback they gave and the feedback about them.
+
+## Payouts through Stripe (`STRIPE_CONNECT`)
+- With `STRIPE_CONNECT=on`, companions can set up payouts with Stripe (`POST /companion/payouts/stripe` gives the onboarding link; `GET` checks if the account is ready). Their payout requests are then sent as a transfer to their Stripe account when an admin approves them (once per payout), and Stripe pays their bank. `only` makes this the only way.
+- Needs Connect switched on in the Stripe dashboard (Express accounts, Germany). Without a Stripe key, accounts and transfers are simulated (`scripts/connect.mjs`).
 
 ## Payouts (sent by hand)
 - A booking's money is earned when the meet code is entered (or the customer cancels late). It becomes withdrawable `PAYOUT_HOLD_DAYS` (2) days later, so there's time for complaints and refunds.

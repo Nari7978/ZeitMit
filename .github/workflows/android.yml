@@ -33,6 +33,8 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
+      - name: Every app text has a German translation
+        run: node scripts/check-i18n.mjs --strict
       - name: Generate the Android project
         run: CI=1 npx expo prebuild -p android --no-install
       - name: Build the APK (arm64 phones)

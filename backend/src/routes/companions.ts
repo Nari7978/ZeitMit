@@ -14,13 +14,29 @@ export const companions = new Hono<AppEnv>();
  * date right now (until when, and the longest that fits), or null.
  */
 companions.get('/', async (c) => {
+  const limit = Math.min(500, Math.max(1, Math.floor(Number(c.req.query('limit') ?? 500)) || 500));
+  // The list is the same for everyone, so Cloudflare's edge cache keeps it for 30 seconds: a busy evening doesn't
+  // recompute every companion's free times for each app that opens. Profiles, availability and booking always check
+  // live times. (The Cache API works on a custom domain; on workers.dev and in local tests it's skipped.)
+  const ip = c.req.header('CF-Connecting-IP');
+  const cache = ip && ip !== '127.0.0.1' && ip !== '::1' ? (caches as unknown as { default?: Cache }).default : undefined;
+  const key = new Request(`${new URL(c.req.url).origin}/companions?limit=${limit}&v=1`);
+  const hit = cache ? await cache.match(key).catch(() => undefined) : undefined;
+  if (hit) {
+    const res = new Response(hit.body, hit);
+    res.headers.set('Cache-Control', 'no-store');
+    return res;
+  }
   const [r, freeOf, freeNow] = await Promise.all([
-    c.env.DB.prepare("SELECT * FROM companions WHERE status = 'approved' ORDER BY rating IS NULL, rating DESC, review_count DESC LIMIT 500").all<CompanionRow>(),
+    c.env.DB.prepare("SELECT * FROM companions WHERE status = 'approved' ORDER BY rating IS NULL, rating DESC, review_count DESC LIMIT ?").bind(limit).all<CompanionRow>(),
     nextFreeAll(c.env),
     freeNowAll(c.env),
   ]);
-  c.header('Cache-Control', 'no-store'); // free times change with every booking
-  return c.json(r.results.map((row) => ({ ...toCompanion(row), ...freeOf(row.user_id), freeNow: freeNow.get(row.user_id) ?? null })));
+  const body = JSON.stringify(r.results.map((row) => ({ ...toCompanion(row), ...freeOf(row.user_id), freeNow: freeNow.get(row.user_id) ?? null })));
+  if (cache) c.executionCtx.waitUntil(cache.put(key, new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=30' } })).catch(() => {}));
+  c.header('Cache-Control', 'no-store'); // phones always ask again: free times change with every booking
+  c.header('Content-Type', 'application/json');
+  return c.body(body);
 });
 
 companions.get('/:id', async (c) => {

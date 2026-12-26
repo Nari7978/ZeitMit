@@ -48,6 +48,13 @@ export type Env = {
   ADMIN_2FA?: string;
   /** Extra web origins allowed to call the API from a browser (comma-separated), e.g. a custom website domain. */
   ALLOWED_ORIGINS?: string;
+  /**
+   * Stripe Connect payouts: "on" offers companions payouts through their own Stripe account (bank transfers by hand stay
+   * possible), "only" requires it. Off when unset. Needs Connect switched on in the Stripe dashboard.
+   */
+  STRIPE_CONNECT?: string;
+  /** Object storage for photos (Cloudflare R2), bound by the deploy once the bucket exists. Without it photos stay in D1. */
+  PHOTOS?: R2Bucket;
 };
 
 /** The activity that happens over video in the app (no meeting place, check-in or meet code). */

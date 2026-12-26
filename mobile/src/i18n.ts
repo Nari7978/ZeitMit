@@ -19,6 +19,23 @@ export const getLang = () => current;
 export const locale = () => (current === 'de' ? 'de-DE' : 'en-GB');
 
 const DE: Record<string, string> = {
+  '(optional)': '(optional)',
+  'Paid through Stripe': 'Auszahlung über Stripe',
+  'Get paid with Stripe': 'Auszahlung mit Stripe',
+  'Ready': 'Bereit',
+  'Your payouts go to your Stripe account, and Stripe pays them out to your bank.': 'Deine Auszahlungen gehen auf dein Stripe-Konto, und Stripe überweist sie auf dein Bankkonto.',
+  'Our payment partner Stripe checks who you are once and pays your earnings straight to your bank.': 'Unser Zahlungspartner Stripe prüft einmal, wer du bist, und überweist deinen Verdienst direkt auf dein Bankkonto.',
+  'Finish setting up with Stripe': 'Einrichtung bei Stripe abschließen',
+  'Set up with Stripe': 'Bei Stripe einrichten',
+  'Set up payouts with Stripe first.': 'Richte zuerst die Auszahlung über Stripe ein.',
+  'Set up payouts with Stripe first: tap “Get paid with Stripe”.': 'Richte zuerst die Auszahlung über Stripe ein: Tippe auf „Auszahlung mit Stripe“.',
+  'Payouts through Stripe aren’t available yet.': 'Auszahlungen über Stripe sind noch nicht verfügbar.',
+  'This account was deleted.': 'Dieses Konto wurde gelöscht.',
+  'Too many login codes from your network. Please try again in an hour.': 'Zu viele Anmeldecodes aus deinem Netzwerk. Bitte versuch es in einer Stunde noch einmal.',
+  'Too many codes for this address. Please try again in an hour.': 'Zu viele Codes für diese Adresse. Bitte versuch es in einer Stunde noch einmal.',
+  'Too many wrong codes. Please try again in an hour.': 'Zu viele falsche Codes. Bitte versuch es in einer Stunde noch einmal.',
+  'Too many wrong codes from your network. Please try again in an hour.': 'Zu viele falsche Codes aus deinem Netzwerk. Bitte versuch es in einer Stunde noch einmal.',
+  'The server isn’t ready yet. Please try again in a minute.': 'Der Server ist noch nicht bereit. Bitte versuch es in einer Minute noch einmal.',
   // Review fixes (December 2026): crash and suspended screens, settings in companion mode, legal notes
   'Something went wrong': 'Etwas ist schiefgelaufen',
   'This screen ran into a problem. Your bookings and messages are safe, and our team has been told.': 'Auf diesem Bildschirm ist ein Fehler aufgetreten. Deine Buchungen und Nachrichten sind sicher, und unser Team weiß Bescheid.',
@@ -931,6 +948,7 @@ const DE: Record<string, string> = {
 
 /** Dynamic messages: [English pattern, German replacement]. */
 const PATTERNS: [RegExp, string][] = [
+  [/^(€[\d.]+) is in your Stripe account\. Stripe pays it out to your bank, usually within a few working days\.$/, '$1 sind auf deinem Stripe-Konto. Stripe überweist sie auf dein Bankkonto, meist innerhalb weniger Werktage.'],
   [/^Share this gift code with (.+)\. It’s valid until the end of (\d{4}) on any booking\.$/, 'Teile diesen Geschenkcode mit $1. Er gilt bis Ende $2 für jede Buchung.'],
   // Profile review (first: the wider “…: …” patterns below would catch these)
   [/^(Your new text and photos weren’t approved|Your new text wasn’t approved|Your new photos weren’t approved|Your new profile photo wasn’t approved|Some of your new photos weren’t approved): (.+) (The rest is live now\.|Customers still see your previous version\.)$/s, '{$1}: $2 {$3}'],

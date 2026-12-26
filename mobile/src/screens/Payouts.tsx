@@ -1,7 +1,7 @@
 // Companion payouts: balance, the bank account payouts go to, requesting a payout, and history.
 // ZeitMit sends each payout by bank transfer and marks it as paid; see backend/src/routes/payouts.ts.
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, AppState, KeyboardAvoidingView, Linking, ScrollView, TextInput, View } from 'react-native';
 
 import { goBack } from '../nav';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,6 +21,8 @@ type Data = {
   account: { holderName: string; ibanMasked: string } | null;
   payouts: Payout[];
   rules: { holdDays: number; min: number };
+  /** Payouts through Stripe, when ZeitMit has switched them on (null otherwise). */
+  connect?: { started: boolean; ready: boolean; required: boolean } | null;
 };
 
 const euros = (cents: number) => eur(cents / 100);
@@ -41,6 +43,30 @@ export default function Payouts() {
   }, [showToast]);
   useEffect(() => { void load(); }, [load]);
   const refresh = usePullRefresh(load);
+
+  // Stripe's onboarding opens in the browser; back in the app, ask Stripe whether the account is ready.
+  const atStripe = useRef(false);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active' || !atStripe.current) return;
+      atStripe.current = false;
+      void api('GET', '/companion/payouts/stripe').catch(() => {}).then(() => load());
+    });
+    return () => sub.remove();
+  }, [load]);
+  const setUpStripe = async () => {
+    if (busy) return;
+    setBusy('save');
+    try {
+      const r = await api<{ url: string }>('POST', '/companion/payouts/stripe');
+      atStripe.current = true;
+      await Linking.openURL(r.url);
+    } catch (e) {
+      showToast((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const request = async () => {
     if (!d || busy) return;
@@ -64,8 +90,9 @@ export default function Payouts() {
   const open = b.requested > 0;
   const below = b.available < rules.min;
   // Why a payout can't be requested now (both reasons when both apply, so nothing promises an amount it can't send).
-  const why = !d.account
-    ? 'Add the bank account your payouts go to first.'
+  const viaStripe = !!d.connect?.ready;
+  const why = !d.account && !viaStripe
+    ? d.connect?.required ? 'Set up payouts with Stripe first.' : 'Add the bank account your payouts go to first.'
     : open
       ? below
         ? `${euros(b.requested)} is on its way. Once it’s sent, you can request again from ${euros(rules.min)}.`
@@ -100,8 +127,29 @@ export default function Payouts() {
           <PrimaryButton label={busy === 'request' ? 'Requesting…' : !why && b.available > 0 ? `Request payout of ${euros(b.available)}` : 'Request payout'} dim={!!why || !!busy} onPress={() => void request()} />
           {why ? <Txt size={13} lh={1.45} color={colors.gray600} align="center" style={{ marginTop: -6 }}>{why}</Txt> : null}
 
-          {/* Bank account */}
-          <Card>
+          {/* Payouts through Stripe (when switched on): Stripe checks who you are and pays your bank. */}
+          {d.connect ? (
+            <Card>
+              <View style={{ padding: 16, gap: 10 }}>
+                <Row style={{ gap: 10 }}>
+                  <Icon name="wallet" size={18} />
+                  <Txt size={15} weight={700} style={{ flex: 1 }}>{viaStripe ? 'Paid through Stripe' : 'Get paid with Stripe'}</Txt>
+                  {viaStripe ? <Pill label="Ready" bg={colors.greenSoft} fg={colors.green} /> : null}
+                </Row>
+                <Txt size={14} lh={1.45} color={colors.gray600}>
+                  {viaStripe
+                    ? 'Your payouts go to your Stripe account, and Stripe pays them out to your bank.'
+                    : 'Our payment partner Stripe checks who you are once and pays your earnings straight to your bank.'}
+                </Txt>
+                {!viaStripe ? (
+                  <PrimaryButton label={d.connect.started ? 'Finish setting up with Stripe' : 'Set up with Stripe'} height={46} radius={14} size={14} dim={!!busy} onPress={() => void setUpStripe()} />
+                ) : null}
+              </View>
+            </Card>
+          ) : null}
+
+          {/* Bank account (not needed once payouts go through Stripe) */}
+          {!viaStripe && !d.connect?.required ? <Card>
             <View style={{ padding: 16, gap: 10 }}>
               <Row style={{ gap: 10 }}>
                 <Icon name="landmark" size={18} />
@@ -134,7 +182,7 @@ export default function Payouts() {
                 />
               )}
             </View>
-          </Card>
+          </Card> : null}
 
           {/* History */}
           {d.payouts.length ? (

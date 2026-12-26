@@ -20,7 +20,7 @@ if ! curl -s -m 2 localhost:8787/ | grep -q zeitmit-api; then
   # Test settings: short video-date timers and pushes sent to the suites' own mock push service.
   npx wrangler dev --port 8787 --local --test-scheduled \
     --var CALL_WAIT_SECONDS:3 --var CALL_PAY_STEP_SECONDS:1 --var CALL_PING_GAP_SECONDS:2 \
-    --var EXPO_PUSH_URL:http://localhost:8798/push > /tmp/zeitmit-api.log 2>&1 &
+    --var EXPO_PUSH_URL:http://localhost:8798/push --var STRIPE_CONNECT:on > /tmp/zeitmit-api.log 2>&1 &
   API=$!
   trap '[ -n "$API" ] && kill "$API" 2>/dev/null' EXIT
   for i in $(seq 1 120); do curl -s -m 1 localhost:8787/ | grep -q zeitmit-api && break; sleep 1; done
@@ -29,7 +29,7 @@ fi
 
 FAILED=0
 if ! npm run -s test:engine; then echo "::error::Engine check failed"; FAILED=$((FAILED + 1)); fi
-for s in smoke local-flows slots reschedule feedback custom-dates meet-code video next-free kinds availability short-notice free-now call-screen admin-tools reminders arrivals support person security data-care; do
+for s in smoke local-flows slots reschedule feedback custom-dates meet-code video next-free kinds availability short-notice free-now call-screen admin-tools reminders arrivals support person security data-care connect; do
   echo "::group::$s"
   if timeout 600 node "scripts/$s.mjs"; then
     echo "::endgroup::"

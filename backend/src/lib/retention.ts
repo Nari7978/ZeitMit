@@ -49,8 +49,8 @@ export async function escalateDeletions(env: Env) {
 /** Bank details stored before encryption existed: encrypted, 50 at a time. */
 export async function encryptLegacyIbans(env: Env) {
   if (!encryptionOn(env)) return;
-  const accounts = await env.DB.prepare("SELECT user_id, iban FROM payout_accounts WHERE iban NOT LIKE 'enc:v1:%' LIMIT 50").all<{ user_id: string; iban: string }>();
-  const payouts = await env.DB.prepare("SELECT id, iban FROM payouts WHERE iban NOT LIKE 'enc:v1:%' LIMIT 50").all<{ id: string; iban: string }>();
+  const accounts = await env.DB.prepare("SELECT user_id, iban FROM payout_accounts WHERE iban <> '' AND iban NOT LIKE 'enc:v1:%' LIMIT 50").all<{ user_id: string; iban: string }>();
+  const payouts = await env.DB.prepare("SELECT id, iban FROM payouts WHERE iban <> '' AND iban NOT LIKE 'enc:v1:%' LIMIT 50").all<{ id: string; iban: string }>();
   const stmts = [
     ...(await Promise.all(accounts.results.filter((a) => !isEncrypted(a.iban)).map(async (a) =>
       env.DB.prepare('UPDATE payout_accounts SET iban = ? WHERE user_id = ? AND iban = ?').bind(await seal(env, a.iban), a.user_id, a.iban)))),

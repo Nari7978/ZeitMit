@@ -81,3 +81,48 @@ export function intentOf(s: CheckoutSession) {
   if (!pi) return null;
   return typeof pi === 'string' ? { id: pi, status: s.payment_status === 'paid' ? 'succeeded' : 'unknown' } : pi;
 }
+
+// ---------- Connect payouts (STRIPE_CONNECT) ----------
+// "Separate charges and transfers": customers pay ZeitMit as now; a companion's earnings go to their own Stripe
+// (Express) account as a transfer, and Stripe pays them out to their bank. Stripe checks the companion's identity and
+// keeps their bank details. Without a Stripe key (tests, local), accounts and transfers are simulated.
+
+export const connectOn = (env: Env) => env.STRIPE_CONNECT === 'on' || env.STRIPE_CONNECT === 'only';
+export const connectOnly = (env: Env) => env.STRIPE_CONNECT === 'only';
+
+export type ConnectAccount = { id: string; details_submitted?: boolean; payouts_enabled?: boolean; capabilities?: { transfers?: string } };
+const testAccount = (id: string): ConnectAccount => ({ id, details_submitted: true, payouts_enabled: true, capabilities: { transfers: 'active' } });
+
+/** Ready for transfers: onboarding finished, payouts and transfers switched on by Stripe. */
+export const accountReady = (a: ConnectAccount) => !!a.details_submitted && !!a.payouts_enabled && a.capabilities?.transfers === 'active';
+
+export function createConnectAccount(env: Env, o: { userId: string; email: string }) {
+  if (!stripeOn(env)) return Promise.resolve(testAccount(`acct_test_${o.userId}`));
+  return stripe<ConnectAccount>(env, 'POST', '/v1/accounts', {
+    type: 'express', country: 'DE', email: o.email, business_type: 'individual',
+    capabilities: { transfers: { requested: true } },
+    business_profile: { product_description: 'Company for activities, booked through ZeitMit' },
+    metadata: { user_id: o.userId },
+  }, `connect-account-${o.userId}`);
+}
+
+/** Stripe's onboarding page for the account (identity and bank details); it sends the person back to `origin`. */
+export function connectLink(env: Env, accountId: string, origin: string) {
+  if (!stripeOn(env)) return Promise.resolve({ url: `${origin}/payouts/stripe-return?test=1` });
+  return stripe<{ url: string }>(env, 'POST', '/v1/account_links', {
+    account: accountId, type: 'account_onboarding', refresh_url: `${origin}/payouts/stripe-refresh`, return_url: `${origin}/payouts/stripe-return`,
+  });
+}
+
+export function getConnectAccount(env: Env, accountId: string) {
+  if (!stripeOn(env)) return Promise.resolve(testAccount(accountId));
+  return stripe<ConnectAccount>(env, 'GET', `/v1/accounts/${accountId}`);
+}
+
+/** Sends a payout to the companion's Stripe account (once per payout, whatever happens to the request). */
+export function transferTo(env: Env, o: { amount: number; accountId: string; payoutId: string }) {
+  if (!stripeOn(env)) return Promise.resolve({ id: `tr_test_${o.payoutId}` });
+  return stripe<{ id: string }>(env, 'POST', '/v1/transfers', {
+    amount: o.amount, currency: 'eur', destination: o.accountId, transfer_group: o.payoutId, metadata: { payout_id: o.payoutId },
+  }, `transfer-${o.payoutId}`);
+}

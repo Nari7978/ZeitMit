@@ -50,6 +50,10 @@ jobs:
       INVOICE_DETAILS: ${{ vars.INVOICE_DETAILS }}
       # Only for a test deployment without email: "true" shows login codes in the app (anyone could log in as anyone).
       ALLOW_TEST_LOGIN: ${{ vars.ALLOW_TEST_LOGIN }}
+      # Payouts through Stripe Connect: "on" (offered) or "only" (required). Needs Connect switched on in Stripe.
+      STRIPE_CONNECT: ${{ vars.STRIPE_CONNECT }}
+      # Photos in Cloudflare R2 instead of the database: "true" once R2 is switched on for the Cloudflare account.
+      PHOTOS_R2: ${{ vars.PHOTOS_R2 }}
     steps:
       - uses: actions/checkout@v5
 
@@ -109,10 +113,23 @@ jobs:
             if [ -n "$VAL" ]; then printf '%s' "$VAL" | npx wrangler secret put "$NAME" >/dev/null 2>&1 && echo "✓ $NAME set" || echo "::warning::Couldn't set $NAME (it will be set after the first deploy)"; fi
           done
 
+      - name: Photo storage (R2), when switched on
+        if: ${{ env.PHOTOS_R2 == 'true' }}
+        run: |
+          # The bucket is made once (in the EU), then bound to the Worker for this deploy; photos move there by the hour.
+          npx wrangler r2 bucket create zeitmit-photos --jurisdiction eu >/dev/null 2>&1 || true
+          if npx wrangler r2 bucket list --jurisdiction eu 2>/dev/null | grep -q 'zeitmit-photos'; then
+            printf '\n[[r2_buckets]]\nbinding = "PHOTOS"\nbucket_name = "zeitmit-photos"\njurisdiction = "eu"\n' >> wrangler.toml
+            echo "::notice::Photos: Cloudflare R2 (zeitmit-photos, EU)"
+          else
+            echo "::warning::PHOTOS_R2 is true but the R2 bucket couldn't be made: switch R2 on in the Cloudflare dashboard (R2 Object Storage). Photos stay in the database for now."
+          fi
+
       - name: Deploy Worker
         run: |
           set -o pipefail
           ARGS=()
+          [ -n "$STRIPE_CONNECT" ] && ARGS+=(--var "STRIPE_CONNECT:$STRIPE_CONNECT")
           [ -n "$ADMIN_EMAILS" ] && ARGS+=(--var "ADMIN_EMAILS:$ADMIN_EMAILS")
           [ -n "$INVOICE_DETAILS" ] && ARGS+=(--var "INVOICE_DETAILS:$INVOICE_DETAILS")
           [ -z "$ADMIN_EMAILS" ] && echo "::warning::Variable ADMIN_EMAILS is not set (Settings → Secrets and variables → Actions → Variables tab)."

@@ -4,6 +4,7 @@ import { requireAuth, verifySession } from '../lib/auth';
 import { fail, newId } from '../lib/util';
 import { propose, waitingOf } from '../lib/profileChanges';
 import { signatureOk } from '../lib/photoLinks';
+import { photoBody, storePhoto } from '../lib/photoStore';
 
 const MAX_B64 = 700_000; // ≈ 500 KB image; the app sends ~100 KB JPEGs
 const KINDS = ['avatar', 'companion', 'gallery', 'id', 'face', 'arrival'] as const;
@@ -29,7 +30,9 @@ photos.post('/', requireAuth, async (c) => {
   if (!/^[A-Za-z0-9+/=]+$/.test(data.slice(0, 200))) fail(400, 'Invalid image data.');
   const type = mime === 'image/png' ? 'image/png' : 'image/jpeg';
   const id = newId('ph');
-  await c.env.DB.prepare('INSERT INTO photos (id, owner_id, kind, mime, data) VALUES (?, ?, ?, ?, ?)').bind(id, u.id, kind, type, data).run();
+  // The file goes to R2 when the bucket is bound, otherwise into the database as before (lib/photoStore.ts).
+  const stored = await storePhoto(c.env, id, type, data);
+  await c.env.DB.prepare('INSERT INTO photos (id, owner_id, kind, mime, data, storage) VALUES (?, ?, ?, ?, ?, ?)').bind(id, u.id, kind, type, stored.data, stored.storage).run();
 
   if (kind === 'avatar') {
     const old = await c.env.DB.prepare('SELECT avatar_id FROM users WHERE id = ?').bind(u.id).first<{ avatar_id: string | null }>();
@@ -60,8 +63,8 @@ photos.post('/', requireAuth, async (c) => {
  */
 photos.get('/:id', async (c) => {
   const id = c.req.param('id');
-  const p = await c.env.DB.prepare('SELECT owner_id, kind, mime, data FROM photos WHERE id = ?').bind(id)
-    .first<{ owner_id: string; kind: string; mime: string; data: string }>();
+  const p = await c.env.DB.prepare('SELECT owner_id, kind, mime, data, storage FROM photos WHERE id = ?').bind(id)
+    .first<{ owner_id: string; kind: string; mime: string; data: string; storage: string }>();
   if (!p) fail(404, 'Photo not found.');
   const priv = PRIVATE.has(p!.kind);
   if (priv && !(p!.kind === 'face' && (await signatureOk(c.env, id, c.req.query('exp'), c.req.query('sig'))))) {
@@ -71,8 +74,9 @@ photos.get('/:id', async (c) => {
     const viewer = token ? await verifySession(token, c.env.JWT_SECRET) : null;
     if (!viewer || (viewer.role !== 'admin' && viewer.id !== p!.owner_id)) fail(403, 'Not allowed.');
   }
-  const bytes = Uint8Array.from(atob(p!.data), (ch) => ch.charCodeAt(0));
-  return new Response(bytes, {
+  const body = await photoBody(c.env, id, p!);
+  if (!body) fail(404, 'Photo not found.');
+  return new Response(body, {
     headers: {
       'Content-Type': p!.mime,
       // A verified photo may be cached on the phone for a day (its signed link changes daily); other private ones never.
