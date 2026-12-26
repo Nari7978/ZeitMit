@@ -183,8 +183,11 @@ gifts.post('/', async (c) => {
   const code = 'ZM-' + digits(4) + '-' + digits(4);
   const id = newId('g');
   const paidNow = !stripeOn(c.env); // without Stripe, gifts are free test credit
+  // Valid until the end of the third year after the year it was bought (the statutory limitation period; shorter
+  // validity in terms and conditions is generally not allowed in Germany).
+  const expires = Math.floor(Date.UTC(new Date().getUTCFullYear() + 3, 11, 31, 22, 59, 59) / 1000);
   await c.env.DB.prepare('INSERT INTO gifts (id, sender_id, recipient, amount, message, code, expires_at, paid) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, u.id, to.trim().slice(0, 120), amount * 100, (message ?? '').slice(0, 140), code, now() + 365 * 86400, paidNow ? 1 : 0).run();
+    .bind(id, u.id, to.trim().slice(0, 120), amount * 100, (message ?? '').slice(0, 140), code, expires, paidNow ? 1 : 0).run();
   if (paidNow) {
     await inBackground(c.executionCtx, () => sendGiftInvoice(c.env, id));
     return c.json({ id, code, amount }, 201);

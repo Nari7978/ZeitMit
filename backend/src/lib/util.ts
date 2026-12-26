@@ -31,8 +31,9 @@ export function safeEqual(a: string, b: string) {
   return r === 0;
 }
 
-export const fail = (status: 400 | 401 | 403 | 404 | 409 | 429, message: string): never => {
-  throw new HTTPException(status, { message });
+/** Ends the request with an error. `code` is a stable name the apps can react to (e.g. 'suspended'). */
+export const fail = (status: 400 | 401 | 403 | 404 | 409 | 429 | 503, message: string, code?: string): never => {
+  throw new HTTPException(status, { message, cause: code });
 };
 
 export const parseJson = <T>(s: string | null | undefined, fallback: T): T => {

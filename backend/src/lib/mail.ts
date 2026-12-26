@@ -114,6 +114,9 @@ async function newInvoice(env: Env, kind: 'booking' | 'gift', refId: string, use
   return { number, issued: row.created_at };
 }
 const markSent = (env: Env, number: string) => env.DB.prepare('UPDATE invoices SET sent = 1 WHERE number = ?').bind(number).run();
+/** Keeps the invoice as it was sent (tax law: invoices are kept for years, also after the booking or account is gone). */
+const keepCopy = (env: Env, number: string, m: { subject: string; text: string }) =>
+  env.DB.prepare('UPDATE invoices SET snapshot = ? WHERE number = ?').bind(JSON.stringify({ subject: m.subject, text: m.text }), number).run();
 
 // ---------- Bookings ----------
 
@@ -210,6 +213,7 @@ export async function sendBookingInvoice(env: Env, bookingId: string) {
     ],
     footer: [...seller(env), de ? `Gesendet an ${b.customer_email} für deine Buchung bei ZeitMit.` : `Sent to ${b.customer_email} for your booking on ZeitMit.`],
   });
+  await keepCopy(env, inv.number, m);
   if (await sendEmail(env, b.customer_email, m.subject, m.text, { html: m.html })) await markSent(env, inv.number);
 }
 
@@ -377,6 +381,7 @@ export async function sendGiftInvoice(env: Env, giftId: string) {
     ],
     footer: [...seller(env), de ? `Gesendet an ${g.email} für deinen Kauf bei ZeitMit.` : `Sent to ${g.email} for your purchase on ZeitMit.`],
   });
+  await keepCopy(env, inv.number, m);
   if (await sendEmail(env, g.email, m.subject, m.text, { html: m.html })) await markSent(env, inv.number);
 }
 

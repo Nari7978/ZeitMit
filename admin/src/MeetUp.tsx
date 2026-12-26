@@ -4,6 +4,7 @@
 // after a week (30 days while something is open), so decide within that time.
 import { useCallback, useEffect, useState } from 'react';
 import { api, eur, photoSrc, when } from './api';
+import { PhotoLink } from './photo';
 
 type Arrival = { at: number; photoUrl: string | null; skipped: string | null; cleared: boolean; lat: number | null; lng: number | null; accuracy: number | null } | null;
 type Meet = {
@@ -21,7 +22,7 @@ function Pic({ label, url, priv }: { label: string; url: string | null; priv: bo
   return (
     <div style={{ display: 'grid', gap: 4 }}>
       <div className="small" style={{ fontWeight: 700 }}>{label}</div>
-      {url ? <a href={photoSrc(url, priv)} target="_blank" rel="noreferrer"><img className="ph" src={photoSrc(url, priv)} alt={label} /></a> : <div className="ph" style={{ display: 'grid', placeItems: 'center' }}><span className="small muted">None</span></div>}
+      {url ? <PhotoLink url={url} priv={priv} alt={label} className="ph" /> : <div className="ph" style={{ display: 'grid', placeItems: 'center' }}><span className="small muted">None</span></div>}
     </div>
   );
 }

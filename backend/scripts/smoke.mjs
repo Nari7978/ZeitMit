@@ -2,6 +2,7 @@
 // Needs DEV_LOGIN_CODES = "true" and the demo companions (`npm run seed:demo:local`).
 // Usage: node scripts/smoke.mjs [baseUrl]
 // Admin steps sign a session with JWT_SECRET (defaults to the local .dev.vars value).
+import { execSync } from 'node:child_process';
 import crypto from 'node:crypto';
 const BASE = process.argv[2] ?? 'http://localhost:8787';
 let failures = 0;
@@ -27,9 +28,17 @@ async function login(email) {
 }
 
 /** Admin session for an existing user (signed like the API does). */
+const promoted = new Set();
+/** Admin routes check the role in the database, not only the token: make this test user an admin there. */
+const promoteAdmin = (id) => {
+  if (promoted.has(id)) return;
+  execSync(`npx wrangler d1 execute DB --local --command "UPDATE users SET role = 'admin' WHERE id = '${id}'"`, { stdio: 'pipe' });
+  promoted.add(id);
+};
 function adminToken(userId) {
+  promoteAdmin(userId);
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-  const head = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: userId, email: 'admin@example.com', role: 'admin', exp: Math.floor(Date.now() / 1000) + 600 })}`;
+  const head = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: userId, email: 'admin@example.com', role: 'admin', scope: 'admin', mfa: true, exp: Math.floor(Date.now() / 1000) + 600 })}`;
   const sig = crypto.createHmac('sha256', process.env.JWT_SECRET ?? 'local-dev-secret-change-me').update(head).digest('base64url');
   return `${head}.${sig}`;
 }
@@ -90,7 +99,7 @@ ok(r.status === 400, 'verification needs own uploaded photos');
   r = await call('POST', `/admin/verifications/${customer.user.id}/reject`, A, { reason: 'Selfie is blurry.' });
   r = await call('GET', '/me', T);
   ok(r.data.idStatus === 'rejected' && r.data.idNote === 'Selfie is blurry.', 'rejection reason reaches the customer');
-  const gone = await fetch(`${BASE}/photos/${doc.data.id}?token=${A}`);
+  const gone = await fetch(`${BASE}/photos/${doc.data.id}`, { headers: { Authorization: `Bearer ${A}` } });
   ok(gone.status === 404, 'ID photos deleted after the decision');
   const v = await verifyId(customer);
   ok(v.sub.status === 200 && v.dec.status === 200, 'resubmitted and approved');

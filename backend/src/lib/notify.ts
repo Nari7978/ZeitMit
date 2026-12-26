@@ -1,6 +1,7 @@
 import type { Env } from '../types';
 import { broadcast, userChanged } from './live';
 import { newId, now } from './util';
+import { dateIn, DEFAULT_TZ } from './time';
 import { getLang, setLang, t } from '../../../mobile/src/i18n';
 
 /** The language someone's app shows: their setting, or the phone's language the app last reported. */
@@ -136,6 +137,8 @@ export async function sendEmail(env: Env, to: string, subject: string, text: str
         ...(extras.replyTo ? { replyTo: { email: extras.replyTo } } : {}),
       }),
     });
+    if (res.ok) await countEmail(env);
+    else console.error(`Brevo refused an email (HTTP ${res.status}); the daily limit may be reached.`);
     return res.ok;
   }
   if (!env.RESEND_API_KEY) return false;
@@ -148,7 +151,14 @@ export async function sendEmail(env: Env, to: string, subject: string, text: str
       ...(extras.replyTo ? { reply_to: extras.replyTo } : {}),
     }),
   });
+  if (res.ok) await countEmail(env);
   return res.ok;
+}
+
+/** Counts a sent email for today (Berlin), so the admin panel shows how close the provider's daily limit is. */
+async function countEmail(env: Env) {
+  await env.DB.prepare('INSERT INTO email_daily (day, n) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET n = n + 1')
+    .bind(dateIn(now(), DEFAULT_TZ)).run().catch(() => {});
 }
 
 export async function sendLoginEmail(env: Env, to: string, code: string) {

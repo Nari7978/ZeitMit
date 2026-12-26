@@ -12,7 +12,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Every change runs the backend test suites against a local copy first; nothing reaches production if one fails.
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Test suites (local API and database, no production access)
+        run: bash scripts/ci-test.sh
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -28,6 +48,8 @@ jobs:
       EMAIL_FROM_ADDRESS: ${{ vars.EMAIL_FROM_ADDRESS }}
       ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
       INVOICE_DETAILS: ${{ vars.INVOICE_DETAILS }}
+      # Only for a test deployment without email: "true" shows login codes in the app (anyone could log in as anyone).
+      ALLOW_TEST_LOGIN: ${{ vars.ALLOW_TEST_LOGIN }}
     steps:
       - uses: actions/checkout@v5
 
@@ -51,11 +73,19 @@ jobs:
         run: |
           ID=$(npx wrangler d1 list --json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const db=JSON.parse(s).find(d=>d.name==='zeitmit');console.log(db?db.uuid:'')})")
           if [ -z "$ID" ]; then
-            npx wrangler d1 create zeitmit --location weur
+            npx wrangler d1 create zeitmit --jurisdiction eu
             ID=$(npx wrangler d1 list --json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).find(d=>d.name==='zeitmit').uuid))")
           fi
           echo "D1 database: $ID"
           sed -i "s/^database_id = .*/database_id = \"$ID\"/" wrangler.toml
+
+      - name: Restore point before database changes
+        run: |
+          # If a migration goes wrong, the database can go back to this moment (see backend/README.md, "Rolling back"):
+          #   npx wrangler d1 time-travel restore zeitmit --bookmark=<bookmark>
+          OUT=$(npx wrangler d1 time-travel info zeitmit --json 2>/dev/null || true)
+          BM=$(echo "$OUT" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);console.log(j.bookmark||'')}catch{console.log('')}})")
+          if [ -n "$BM" ]; then echo "::notice::Restore point before this deploy: $BM"; else echo "::warning::Couldn't read a restore point (Time Travel)."; fi
 
       - name: Apply database migrations
         run: npx wrangler d1 migrations apply zeitmit --remote
@@ -88,11 +118,16 @@ jobs:
           [ -z "$ADMIN_EMAILS" ] && echo "::warning::Variable ADMIN_EMAILS is not set (Settings → Secrets and variables → Actions → Variables tab)."
           [ -n "$BREVO_API_KEY" ] && [ -z "$EMAIL_FROM_ADDRESS" ] && echo "::warning::BREVO_API_KEY is set but the variable EMAIL_FROM_ADDRESS is not (Variables tab, not Secrets), so on-screen test login codes stay on."
           if [ -n "$BREVO_API_KEY" ] && [ -n "$EMAIL_FROM_ADDRESS" ]; then
-            # Real email login is configured: turn off on-screen test codes (and enable admin logins).
+            # Real email login is configured: on-screen test codes stay off (and admin logins work).
             ARGS+=(--var "EMAIL_FROM_ADDRESS:$EMAIL_FROM_ADDRESS" --var "DEV_LOGIN_CODES:false")
             echo "Email login: Brevo ($EMAIL_FROM_ADDRESS)"
+          elif [ "$ALLOW_TEST_LOGIN" = "true" ]; then
+            ARGS+=(--var "DEV_LOGIN_CODES:true")
+            echo "::warning::Email login: TEST MODE (codes shown in the app, anyone can log in as anyone). Remove the ALLOW_TEST_LOGIN variable before real users join."
           else
-            echo "Email login: test mode (codes shown in the app)"
+            # Fail closed: never publish test-mode login by accident (for example after a secret was removed).
+            echo "::error::Email login isn't set up: add the BREVO_API_KEY secret and the EMAIL_FROM_ADDRESS variable. For a test deployment only, set the ALLOW_TEST_LOGIN variable to true."
+            exit 1
           fi
           [ -n "$STRIPE_SECRET_KEY" ] && echo "Payments: Stripe" || echo "Payments: simulated"
           [ -n "$TURN_KEY_ID" ] && [ -n "$TURN_KEY_API_TOKEN" ] && echo "Video dates: direct, with Cloudflare TURN relay" || echo "Video dates: direct connections only (add TURN_KEY_ID and TURN_KEY_API_TOKEN secrets for the relay)"
@@ -101,11 +136,17 @@ jobs:
             exit 1
           fi
 
-      - name: Create JWT_SECRET on first deploy
+      - name: Create JWT_SECRET and DATA_KEY on first deploy
         run: |
-          if ! npx wrangler secret list --format json | grep -q '"JWT_SECRET"'; then
-            openssl rand -hex 32 | npx wrangler secret put JWT_SECRET
-          fi
+          # JWT_SECRET signs sessions. DATA_KEY encrypts bank details and admin two-step secrets: it is made once and must
+          # never be deleted or replaced, or that data can't be read any more (people would have to enter it again).
+          LIST=$(npx wrangler secret list --format json)
+          for NAME in JWT_SECRET DATA_KEY; do
+            if ! echo "$LIST" | grep -q "\"$NAME\""; then
+              openssl rand -hex 32 | npx wrangler secret put "$NAME"
+              echo "::notice::Created the $NAME secret."
+            fi
+          done
 
       - name: Video call relay check
         if: ${{ env.TURN_KEY_ID != '' && env.TURN_KEY_API_TOKEN != '' }}

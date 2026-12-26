@@ -5,6 +5,7 @@
 // in Users, ID checks, Companion reviews, Bookings or Tickets.
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { api, eur, photoSrc, when } from './api';
+import { PhotoLink } from './photo';
 import { type Ctx } from './shared';
 
 type Check = {
@@ -55,7 +56,7 @@ const Row = ({ k, v, bad }: { k: string; v: ReactNode; bad?: boolean }) => (
 );
 const Field = ({ k, children }: { k: string; children: ReactNode }) => <div><div style={label}>{k}</div>{children}</div>;
 const Pic = ({ url, priv, alt, w = 84, h = 104 }: { url: string; priv?: boolean; alt: string; w?: number; h?: number }) => (
-  <a href={photoSrc(url, priv)} target="_blank" rel="noreferrer"><img src={photoSrc(url, priv)} alt={alt} style={{ width: w, height: h, objectFit: 'cover', borderRadius: 12, border: '2px solid var(--ink)', display: 'block', background: 'var(--cream)' }} /></a>
+  <PhotoLink url={url} priv={priv} alt={alt} style={{ width: w, height: h, objectFit: 'cover', borderRadius: 12, border: '2px solid var(--ink)', display: 'block', background: 'var(--cream)' }} />
 );
 
 export function Person({ id, say, refresh, back, backLabel, openPerson, openTicket }: Ctx & {

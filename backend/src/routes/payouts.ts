@@ -4,6 +4,7 @@ import { Hono } from 'hono';
 import type { AppEnv, Env } from '../types';
 import { alertAdmins, notify } from '../lib/notify';
 import { euros, fail, newId, now } from '../lib/util';
+import { open, seal } from '../lib/crypto';
 
 /** Earnings become withdrawable this many days after the meet-up (time for complaints and refunds). */
 export const PAYOUT_HOLD_DAYS = 2;
@@ -33,6 +34,15 @@ export function validIban(raw: string) {
 /** "DE89 •••• •••• •••• •••• 3000": enough to recognise the account, never the whole number. */
 export const maskIban = (iban: string) => `${iban.slice(0, 4)} •••• ${iban.slice(-4)}`;
 export const groupIban = (iban: string) => iban.replace(/(.{4})/g, '$1 ').trim();
+/** A stored IBAN as text: bank details are encrypted at rest (lib/crypto.ts). '' if it can't be read (key missing). */
+export async function ibanText(env: Env, stored: string) {
+  try {
+    return await open(env, stored);
+  } catch {
+    console.error('An encrypted IBAN could not be read: is the DATA_KEY secret missing?');
+    return '';
+  }
+}
 
 /**
  * A companion's money, in cents. Earned = released bookings (meet code entered, or cancelled late), with anything
@@ -91,7 +101,7 @@ payouts.get('/', async (c) => {
   ]);
   return c.json({
     balance,
-    account: account ? { holderName: account.holder_name, ibanMasked: maskIban(account.iban), updatedAt: account.updated_at } : null,
+    account: account ? { holderName: account.holder_name, ibanMasked: maskIban(await ibanText(c.env, account.iban)), updatedAt: account.updated_at } : null,
     payouts: list.results.map(forCompanion),
     rules: { holdDays: PAYOUT_HOLD_DAYS, min: PAYOUT_MIN },
   });
@@ -111,7 +121,7 @@ payouts.put('/account', async (c) => {
   await c.env.DB.prepare(
     `INSERT INTO payout_accounts (user_id, holder_name, iban) VALUES (?, ?, ?)
      ON CONFLICT (user_id) DO UPDATE SET holder_name = excluded.holder_name, iban = excluded.iban, updated_at = unixepoch()`,
-  ).bind(u.id, name, clean).run();
+  ).bind(u.id, name, await seal(c.env, clean)).run();
   // A changed account is worth knowing about if it wasn't you.
   if (had) await notify(c.env, u.id, { icon: 'wallet', tone: 'warning', title: 'Payout account changed', body: `Payouts now go to ${maskIban(clean)}. If this wasn’t you, contact support.`, go: 'payouts' }, c.executionCtx);
   return c.json({ holderName: name, ibanMasked: maskIban(clean) }, had ? 200 : 201);
@@ -135,7 +145,7 @@ payouts.post('/', async (c) => {
   const who = await c.env.DB.prepare('SELECT u.email, COALESCE(cp.display_name, u.name) AS name FROM users u LEFT JOIN companions cp ON cp.user_id = u.id WHERE u.id = ?')
     .bind(u.id).first<{ email: string; name: string }>();
   c.executionCtx.waitUntil(alertAdmins(c.env, `Payout request: ${euros(b.available)} from ${who?.name || who?.email}`,
-    `${who?.name} (${who?.email}) requested ${euros(b.available)}.\nAccount holder: ${account!.holder_name}\nIBAN: ${groupIban(account!.iban)}\nOpen the admin panel → Payouts to send it and mark it as paid.`,
+    `${who?.name} (${who?.email}) requested ${euros(b.available)}.\nAccount holder: ${account!.holder_name}\nIBAN: ${maskIban(await ibanText(c.env, account!.iban))} (the full number is in the admin panel)\nOpen the admin panel → Payouts to send it and mark it as paid.`,
     { icon: 'wallet', tone: 'violet' }));
-  return c.json({ id, amount: b.available, status: 'requested', ibanMasked: maskIban(account!.iban) }, 201);
+  return c.json({ id, amount: b.available, status: 'requested', ibanMasked: maskIban(await ibanText(c.env, account!.iban)) }, 201);
 });

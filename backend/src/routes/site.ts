@@ -16,7 +16,7 @@ import { pickLang } from '../livePage';
 export const site = new Hono<AppEnv>();
 export const siteAdmin = new Hono<AppEnv>();
 
-const TOPICS: Record<string, string> = { customers: 'Customer', companions: 'Companion', safety: 'Safety', press: 'Press', partners: 'Partnerships' };
+const TOPICS: Record<string, string> = { customers: 'Customer', companions: 'Companion', safety: 'Safety', press: 'Press', partners: 'Partnerships', deletion: 'Account deletion' };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Per sender and hour. */
 const LIMIT = { contact: 5, waitlist: 10 } as const;

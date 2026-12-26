@@ -2,10 +2,10 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../types';
 import { toCompanion, type CompanionRow } from '../lib/companions';
 import { slotsChanged } from '../lib/live';
-import { notify } from '../lib/notify';
+import { notify, sendEmail } from '../lib/notify';
 import { berlinWhen, euros, fail, now, parseJson } from '../lib/util';
 import { ACT_LABEL, VIDEO_ACT, type Env } from '../types';
-import { balanceOf, groupIban, maskIban, owesPayout } from './payouts';
+import { balanceOf, groupIban, ibanText, maskIban, owesPayout } from './payouts';
 import { ARRIVAL_KEEP_DAYS, ARRIVAL_KEEP_OPEN_DAYS, refundBooking, releaseBySupport, waitSeconds } from './bookings';
 import { refundPayment, stripeOn } from '../lib/stripe';
 import { freeNowSwitchedOn } from '../lib/hours';
@@ -54,7 +54,24 @@ admin.get('/stats', async (c) => {
     q("SELECT COUNT(*) AS n FROM tickets WHERE status IN ('new', 'open')"),
     q("SELECT COUNT(*) AS n FROM tickets WHERE status <> 'resolved' AND priority = 'urgent'"),
   ]);
-  return c.json({ users, companions, pendingCompanions, bookings, heldCents: held, openReports, sos, pendingIds, pendingPayouts, openFeedback, pendingChanges, live, siteNew, openTickets, urgentTickets });
+  // Deletion requests to carry out, emails sent today (the free email plan has a daily limit), app errors this week,
+  // and the last 7 days from sign-up to a finished meet-up (counted from the data the app keeps anyway; no tracking).
+  const week = now() - 7 * 86400;
+  const [pendingDeletions, emailsToday, appErrors7d, signups7d, idChecks7d, requests7d, paid7d, completed7d] = await Promise.all([
+    q('SELECT COUNT(*) AS n FROM users WHERE delete_requested_at IS NOT NULL'),
+    c.env.DB.prepare('SELECT n FROM email_daily WHERE day = ?').bind(dateIn(now(), DEFAULT_TZ)).first<{ n: number }>().then((r) => r?.n ?? 0),
+    c.env.DB.prepare('SELECT COUNT(*) AS n FROM client_errors WHERE created_at > ?').bind(week).first<{ n: number }>().then((r) => r?.n ?? 0),
+    c.env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE created_at > ?').bind(week).first<{ n: number }>().then((r) => r?.n ?? 0),
+    c.env.DB.prepare('SELECT COUNT(*) AS n FROM id_checks WHERE created_at > ?').bind(week).first<{ n: number }>().then((r) => r?.n ?? 0),
+    c.env.DB.prepare('SELECT COUNT(*) AS n FROM bookings WHERE created_at > ?').bind(week).first<{ n: number }>().then((r) => r?.n ?? 0),
+    c.env.DB.prepare('SELECT COUNT(*) AS n FROM bookings WHERE created_at > ? AND paid = 1').bind(week).first<{ n: number }>().then((r) => r?.n ?? 0),
+    c.env.DB.prepare("SELECT COUNT(*) AS n FROM bookings WHERE status = 'completed' AND ends_at > ? AND ends_at <= unixepoch()").bind(week).first<{ n: number }>().then((r) => r?.n ?? 0),
+  ]);
+  return c.json({
+    users, companions, pendingCompanions, bookings, heldCents: held, openReports, sos, pendingIds, pendingPayouts, openFeedback, pendingChanges, live, siteNew,
+    openTickets, urgentTickets, pendingDeletions, emailsToday, appErrors7d,
+    funnel7d: { signups: signups7d, idChecks: idChecks7d, requests: requests7d, paid: paid7d, completed: completed7d },
+  });
 });
 
 admin.get('/companions', async (c) => {
@@ -768,7 +785,7 @@ admin.get('/users/:id', async (c) => {
     companion: comp ? {
       ...toCompanion(comp), ageValue: comp.age, createdAt: comp.created_at, freeNowUntil: comp.free_now_until,
       money: money ? { ...money, earned: money.available + money.requested + money.paid + money.pending } : null,
-      payoutAccount: account ? maskIban(account.iban) : null,
+      payoutAccount: account ? maskIban(await ibanText(c.env, account.iban)) : null,
     } : null,
     idChecks: checks.results.map(toCheck),
     bookings: {
@@ -824,7 +841,8 @@ async function refundOpen(env: AppEnv['Bindings'], col: 'customer_id' | 'compani
 admin.delete('/users/:id', async (c) => {
   const id = c.req.param('id');
   if (id === c.get('user').id) fail(400, 'You can’t delete your own account here.');
-  const u = await c.env.DB.prepare('SELECT id, email FROM users WHERE id = ?').bind(id).first<{ id: string; email: string }>();
+  const u = await c.env.DB.prepare('SELECT id, email, language, ui_lang, delete_requested_at FROM users WHERE id = ?').bind(id)
+    .first<{ id: string; email: string; language: string | null; ui_lang: string | null; delete_requested_at: number | null }>();
   if (!u) fail(404, 'User not found.');
   // Money ZeitMit still owes them would disappear with the account: pay or reject it first, or force.
   const owed = await owesPayout(c.env, id);
@@ -850,6 +868,11 @@ admin.delete('/users/:id', async (c) => {
     c.env.DB.prepare('DELETE FROM bookings WHERE customer_id = ?1 OR companion_id = ?1').bind(id),
     c.env.DB.prepare('DELETE FROM reports WHERE reporter_id = ?1 OR target_id = ?1').bind(id),
     // Requests they sent go with them; tickets about them stay with the people who raised them.
+    // The deletion request's ticket stays as an anonymous record that it was carried out (GDPR accountability).
+    c.env.DB.prepare(
+      `UPDATE tickets SET requester_id = NULL, requester_email = NULL, requester_name = NULL, subject = 'Account deleted on request',
+         status = 'resolved', resolved_at = unixepoch(), updated_at = unixepoch() WHERE source = 'deletion' AND requester_id = ?1`,
+    ).bind(id),
     c.env.DB.prepare('DELETE FROM tickets WHERE requester_id = ?1').bind(id),
     c.env.DB.prepare('UPDATE gifts SET redeemed_by = NULL WHERE redeemed_by = ?1').bind(id),
     c.env.DB.prepare('DELETE FROM gifts WHERE sender_id = ?1').bind(id),
@@ -861,7 +884,37 @@ admin.delete('/users/:id', async (c) => {
   // D1 rejects an empty batch, so only run it when there is something to update.
   if (reviewed.results.length) await c.env.DB.batch(reviewed.results.map((x) => c.env.DB.prepare(RATING_SQL).bind(x.companion_id)));
   for (const h of holds.results) void slotsChanged(c.env, h.companion_id, c.executionCtx);
+  // They asked for it: confirm by email (as the account deletion page promises).
+  if (u!.delete_requested_at || c.req.query('confirm') === '1') {
+    const de = (u!.language ?? u!.ui_lang) === 'de';
+    c.executionCtx.waitUntil(sendEmail(c.env, u!.email,
+      de ? 'Dein ZeitMit-Konto ist gelöscht' : 'Your ZeitMit account has been deleted',
+      de ? 'Hallo,\n\ndein ZeitMit-Konto und die dazugehörigen Daten sind gelöscht. Rechnungen bewahren wir auf, so lange das Steuerrecht es verlangt.\n\nDanke, dass du ZeitMit genutzt hast.\nDein ZeitMit-Team'
+        : 'Hi,\n\nyour ZeitMit account and the data that belonged to it have been deleted. We keep invoices for as long as tax law requires.\n\nThanks for using ZeitMit.\nThe ZeitMit team').then(() => {}));
+  }
   return c.json({ ok: true, refunded });
+});
+
+/** Account deletion requests waiting to be carried out, oldest first, with the day each is due (one month). */
+admin.get('/deletion-requests', async (c) => {
+  const r = await c.env.DB.prepare(
+    `SELECT u.id, u.email, u.name, u.delete_requested_at FROM users u WHERE u.delete_requested_at IS NOT NULL ORDER BY u.delete_requested_at`,
+  ).all<{ id: string; email: string; name: string | null; delete_requested_at: number }>();
+  return c.json(r.results.map((x) => ({
+    id: x.id, email: x.email, name: x.name?.trim() || '', requestedAt: x.delete_requested_at, dueAt: x.delete_requested_at + 30 * 86400,
+  })));
+});
+
+/** Errors the app ran into (last 30 days), newest first, the same error counted once with how often it happened. */
+admin.get('/client-errors', async (c) => {
+  const r = await c.env.DB.prepare(
+    `SELECT message, MAX(created_at) AS last_at, COUNT(*) AS n, SUM(fatal) AS fatal, COUNT(DISTINCT user_id) AS people,
+            MAX(screen) AS screen, MAX(app_version) AS app_version, MAX(platform) AS platform, MAX(stack) AS stack
+     FROM client_errors GROUP BY message ORDER BY last_at DESC LIMIT 100`,
+  ).all<{ message: string; last_at: number; n: number; fatal: number; people: number; screen: string; app_version: string; platform: string; stack: string }>();
+  return c.json(r.results.map((x) => ({
+    message: x.message, lastAt: x.last_at, count: x.n, fatal: x.fatal, people: x.people, screen: x.screen, appVersion: x.app_version, platform: x.platform, stack: x.stack,
+  })));
 });
 
 /**
@@ -902,7 +955,7 @@ admin.get('/payouts', async (c) => {
     // A refund after the request can leave them owing money: show by how much the request is now too high.
     const shortBy = status === 'requested' ? Math.max(0, -(await balanceOf(c.env, p.companion_id)).available) : 0;
     return {
-      id: p.id, amount: p.amount, status: p.status, holderName: p.holder_name, iban: groupIban(p.iban), reference: p.reference, note: p.note,
+      id: p.id, amount: p.amount, status: p.status, holderName: p.holder_name, iban: groupIban(await ibanText(c.env, p.iban)), reference: p.reference, note: p.note,
       createdAt: p.created_at, decidedAt: p.decided_at, email: p.email, name: p.display_name || p.user_name, accountName: p.user_name, shortBy,
     };
   }));
@@ -917,7 +970,7 @@ admin.post('/payouts/:id/paid', async (c) => {
     .bind((reference ?? '').trim().slice(0, 80) || null, p!.id).run();
   if (!res.meta.changes) fail(409, 'This payout was already handled.');
   await notify(c.env, p!.companion_id, {
-    icon: 'wallet', tone: 'success', title: 'Payout sent', body: `${euros(p!.amount)} is on its way to ${maskIban(p!.iban)}. Bank transfers usually arrive within 1–2 working days.`, go: 'payouts',
+    icon: 'wallet', tone: 'success', title: 'Payout sent', body: `${euros(p!.amount)} is on its way to ${maskIban(await ibanText(c.env, p!.iban))}. Bank transfers usually arrive within 1–2 working days.`, go: 'payouts',
   }, c.executionCtx);
   return c.json({ ok: true });
 });

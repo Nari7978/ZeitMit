@@ -13,6 +13,10 @@ import { companionProfile } from './routes/companionProfile';
 import { endOldCheckins, escalateMissedCheckins, gifts, liveCheckin, safety } from './routes/safety';
 import { livePage, notFoundPage, pickLang } from './livePage';
 import { admin } from './routes/admin';
+import { admin2fa } from './routes/admin2fa';
+import { cleanRateLimits } from './lib/ratelimit';
+import { applyRetention, encryptLegacyIbans, escalateDeletions } from './lib/retention';
+import { clientErrors } from './routes/clientErrors';
 import { chat } from './chat';
 import { calls } from './calls';
 import { photos } from './routes/photos';
@@ -26,13 +30,33 @@ export { CallRoom } from './calls';
 
 const app = new Hono<AppEnv>();
 
-app.use('*', cors({ origin: '*', allowHeaders: ['Authorization', 'Content-Type', 'X-ZeitMit-Api'], allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'] }));
+/**
+ * Browsers may call the API only from ZeitMit's own sites: the admin panel, the website (contact form, waitlist), their
+ * preview builds, local development and any extra origins in ALLOWED_ORIGINS. The phone app sends no Origin, so CORS
+ * doesn't apply to it.
+ */
+const SITES = ['https://zeitmit-admin.pages.dev', 'https://zeitmit.pages.dev'];
+const allowedOrigin = (origin: string, env: Env) => {
+  if (!origin) return null;
+  const extra = (env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (SITES.includes(origin) || extra.includes(origin)) return origin;
+  if (/^https:\/\/[a-z0-9-]+\.(zeitmit-admin|zeitmit)\.pages\.dev$/.test(origin)) return origin;
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return origin;
+  return null;
+};
+app.use('*', cors({
+  origin: (origin, c) => allowedOrigin(origin, c.env as Env),
+  allowHeaders: ['Authorization', 'Content-Type', 'X-ZeitMit-Api'],
+  allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+}));
 
 app.get('/', (c) => c.json({ name: 'zeitmit-api', ok: true, devLoginCodes: c.env.DEV_LOGIN_CODES === 'true', payments: stripeOn(c.env), email: !!(c.env.BREVO_API_KEY || c.env.RESEND_API_KEY) }));
 
 app.route('/auth', auth);
 app.route('/companions', companions);
 app.route('/photos', photos);
+// Error reports from the app (no login needed: an error can happen before it)
+app.route('/client-errors', clientErrors);
 // The website's contact form and waitlist (no login)
 app.route('/site', site);
 
@@ -96,12 +120,13 @@ app.use('/support', requireAuth);
 app.route('/support', support);
 
 app.use('/admin/*', requireAuth, requireAdmin);
+app.route('/admin/2fa', admin2fa);
 app.route('/admin/site', siteAdmin);
 app.route('/admin/tickets', ticketsAdmin);
 app.route('/admin', admin);
 
 app.onError((err, c) => {
-  if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);
+  if (err instanceof HTTPException) return c.json({ error: err.message, ...(typeof err.cause === 'string' ? { code: err.cause } : {}) }, err.status);
   if (err instanceof SyntaxError) return c.json({ error: 'Invalid JSON body.' }, 400);
   console.error(err);
   return c.json({ error: 'Something went wrong. Please try again.' }, 500);
@@ -115,7 +140,8 @@ export default {
     ctx.waitUntil(Promise.all([expirePending(env), expireUnpaid(env), expireReschedules(env), askFeedback(env), escalateMissedCheckins(env), endOldCheckins(env), endVideoDates(env), remindMeetups(env)]));
     // Once an hour (the cron runs every 2 minutes): website messages past their time, "I'm here" selfies past their week
     if (new Date(event.scheduledTime).getUTCMinutes() < 2) {
-      ctx.waitUntil(Promise.all([cleanSiteMessages(env), cleanArrivals(env), ticketHeldPayments(env), backfillTickets(env)]));
+      ctx.waitUntil(Promise.all([cleanSiteMessages(env), cleanArrivals(env), ticketHeldPayments(env), backfillTickets(env), cleanRateLimits(env),
+        applyRetention(env), escalateDeletions(env), encryptLegacyIbans(env)]));
     }
   },
 } satisfies ExportedHandler<Env>;

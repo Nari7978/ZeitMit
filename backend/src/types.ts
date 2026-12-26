@@ -42,12 +42,23 @@ export type Env = {
   EXPO_PUSH_URL?: string;
   /** The public website (its waitlist confirmation page links back to it). */
   SITE_URL?: string;
+  /** Encrypts sensitive fields at rest (bank details, admin two-step secrets). Worker secret made by the deploy workflow. */
+  DATA_KEY?: string;
+  /** Two-step login for the admin panel: required unless this is "off" (local development only). */
+  ADMIN_2FA?: string;
+  /** Extra web origins allowed to call the API from a browser (comma-separated), e.g. a custom website domain. */
+  ALLOWED_ORIGINS?: string;
 };
 
 /** The activity that happens over video in the app (no meeting place, check-in or meet code). */
 export const VIDEO_ACT = 'call';
 
-export type AuthUser = { id: string; email: string; role: 'customer' | 'admin' };
+/**
+ * The signed-in person. `scope` marks special tokens: 'admin' (admin panel, short-lived), 'totp' (waiting for the
+ * authenticator code) and 'ws' (a two-minute ticket for opening a live connection). `mfa`: the admin panel token passed
+ * the authenticator step.
+ */
+export type AuthUser = { id: string; email: string; role: 'customer' | 'admin'; scope?: 'admin' | 'totp' | 'ws'; mfa?: boolean };
 
 /** The signed-in person, with their own time zone (for the times they're shown). */
 export type AppEnv = { Bindings: Env; Variables: { user: AuthUser & { tz: string } } };

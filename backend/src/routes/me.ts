@@ -2,11 +2,12 @@ import { Hono } from 'hono';
 import { openTicket, reportPriority, ticketNo } from '../lib/tickets';
 import type { AppEnv } from '../types';
 import { LANGUAGES } from '../types';
-import { CONTACT_MSG, euros, fail, hasContactDetails, parseJson } from '../lib/util';
+import { berlinWhen, CONTACT_MSG, euros, fail, hasContactDetails, now, parseJson } from '../lib/util';
 import { validTz } from '../lib/time';
 import { signedPhotoUrl } from '../lib/photoLinks';
 import { slotsChanged } from '../lib/live';
 import { owesPayout } from './payouts';
+import { signSession } from '../lib/auth';
 
 export type Prefs = {
   pushMessages: boolean; pushBookings: boolean; emailUpdates: boolean; marketing: boolean;
@@ -18,6 +19,15 @@ export const DEFAULT_PREFS: Prefs = {
 };
 
 export const me = new Hono<AppEnv>();
+
+/**
+ * A two-minute ticket for opening a live connection (chat, calls, live updates). WebSockets can't send headers, so the
+ * app puts this short-lived ticket in the URL instead of its 30-day session token.
+ */
+me.post('/ws-ticket', async (c) => {
+  const u = c.get('user');
+  return c.json({ ticket: await signSession({ id: u.id, email: u.email, role: u.role }, c.env.JWT_SECRET, { scope: 'ws', ttl: 120 }) });
+});
 
 me.get('/', async (c) => {
   const u = c.get('user');
@@ -142,10 +152,19 @@ me.delete('/', async (c) => {
   const owed = await owesPayout(c.env, u.id);
   if (owed.owed) fail(409, `You still have ${euros(owed.available + owed.pending + owed.requested)} in earnings. Withdraw them under Payouts first, or contact support.`);
   await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE users SET delete_requested_at = unixepoch() WHERE id = ? AND delete_requested_at IS NULL').bind(u.id),
     c.env.DB.prepare("UPDATE users SET suspended = 1, push_token = NULL, id_doc_photo_id = NULL, id_selfie_photo_id = NULL, verified_photo_id = NULL, id_status = CASE id_status WHEN 'pending' THEN 'none' ELSE id_status END WHERE id = ?").bind(u.id),
     // The ID check's photos and the verified photo go now ("I'm here" selfies follow their own week: cleanArrivals).
     c.env.DB.prepare("DELETE FROM photos WHERE owner_id = ? AND kind IN ('id', 'face')").bind(u.id),
   ]);
+  // The team gets a ticket with the date it's due (one month), so the request can't be forgotten; it turns urgent
+  // a week before (lib/retention.ts escalateDeletions).
+  const due = berlinWhen(now() + 30 * 86400).day;
+  await openTicket(c.env, {
+    category: 'account', priority: 'high', subject: `Account deletion request · erase by ${due}`, source: 'deletion', sourceRef: u.id,
+    requesterId: u.id, requesterEmail: u.email,
+    system: `${u.email} deleted their account in the app. It is hidden and their ID photos and verified photo are gone. Erase the rest under Users → their page → Delete account by ${due} (GDPR: within one month). Invoices are kept.`,
+  }, c.executionCtx);
   return c.json({ ok: true });
 });
 

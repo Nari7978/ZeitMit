@@ -22,9 +22,17 @@ const intent = async (bookingId) => {
   const ref = JSON.parse(execSync(`npx wrangler d1 execute DB --local --json --command "SELECT payment_ref FROM bookings WHERE id = '${bookingId}'"`, { stdio: 'pipe' }).toString())[0].results[0].payment_ref;
   return (await mockGet('/state')).intents[ref];
 };
+const promoted = new Set();
+/** Admin routes check the role in the database, not only the token: make this test user an admin there. */
+const promoteAdmin = (id) => {
+  if (promoted.has(id)) return;
+  execSync(`npx wrangler d1 execute DB --local --command "UPDATE users SET role = 'admin' WHERE id = '${id}'"`, { stdio: 'pipe' });
+  promoted.add(id);
+};
 const admin = (userId) => {
+  promoteAdmin(userId);
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-  const head = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: userId, email: 'admin@example.com', role: 'admin', exp: Math.floor(Date.now() / 1000) + 600 })}`;
+  const head = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: userId, email: 'admin@example.com', role: 'admin', scope: 'admin', mfa: true, exp: Math.floor(Date.now() / 1000) + 600 })}`;
   return `${head}.${crypto.createHmac('sha256', process.env.JWT_SECRET ?? 'local-dev-secret-change-me').update(head).digest('base64url')}`;
 };
 

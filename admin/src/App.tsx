@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api, eur, photoSrc, session, when } from './api';
+import { PhotoLink } from './photo';
 import { CallLog } from './CallLog';
 import { LiveNow } from './Live';
 import { ProfileChanges } from './ProfileChanges';
@@ -9,7 +10,7 @@ import { Person, PersonLink } from './Person';
 import { Website } from './Website';
 import type { Ctx } from './shared';
 
-type Page = 'overview' | 'live' | 'tickets' | 'ids' | 'companions' | 'changes' | 'bookings' | 'payouts' | 'reviews' | 'users' | 'website' | 'call' | 'person';
+type Page = 'overview' | 'live' | 'tickets' | 'ids' | 'companions' | 'changes' | 'bookings' | 'payouts' | 'reviews' | 'users' | 'website' | 'errors' | 'call' | 'person';
 type Stats = {
   users: number; companions: number; pendingCompanions: number; bookings: number; heldCents: number; openReports: number; sos: number; pendingIds: number; pendingPayouts: number; openFeedback: number;
   /** Support desk: tickets that need the team (new or open), and the urgent ones among those not resolved. */
@@ -18,12 +19,18 @@ type Stats = {
   pendingChanges: number; live: number;
   /** Contact messages from the website nobody has marked done. */
   siteNew: number;
+  /** Account deletions to carry out (GDPR: within a month), emails sent today (the email plan's daily limit), app errors this week. */
+  pendingDeletions: number; emailsToday: number; appErrors7d: number;
+  /** The last 7 days, from sign-up to a finished meet-up. */
+  funnel7d: { signups: number; idChecks: number; requests: number; paid: number; completed: number };
 };
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function App() {
   const [token, setToken] = useState(session.get());
+  // Two-step login isn't set up yet (right after login, or an admin route said so): show its setup page.
+  const [setup2fa, setSetup2fa] = useState(false);
   const [page, setPage] = useState<Page>('overview');
   const [stats, setStats] = useState<Stats | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -41,9 +48,17 @@ export function App() {
   const loadStats = useCallback(() => {
     api<Stats>('GET', '/admin/stats').then(setStats).catch((e) => { say(e.message); if (!session.get()) setToken(null); });
   }, [say]);
-  useEffect(() => { if (token) loadStats(); }, [token, loadStats]);
+  useEffect(() => { if (token && !setup2fa) loadStats(); }, [token, setup2fa, loadStats]);
+  useEffect(() => {
+    const out = () => { setToken(null); setSetup2fa(false); };
+    const need = () => setSetup2fa(true);
+    window.addEventListener('zeitmit:logout', out);
+    window.addEventListener('zeitmit:2fa', need);
+    return () => { window.removeEventListener('zeitmit:logout', out); window.removeEventListener('zeitmit:2fa', need); };
+  }, []);
 
-  if (!token) return <Login onIn={(t) => { session.set(t); setToken(t); }} />;
+  if (!token) return <Login onIn={(t, setup) => { session.set(t); setSetup2fa(setup); setToken(t); }} />;
+  if (setup2fa) return <TwoStepSetup onDone={(t) => { session.set(t); setToken(t); setSetup2fa(false); }} onLogout={() => { session.set(null); setToken(null); setSetup2fa(false); }} />;
 
   const nav: [Page, string, number?][] = [
     ['overview', 'Overview'],
@@ -55,8 +70,9 @@ export function App() {
     ['bookings', 'Bookings & payments'],
     ['payouts', 'Payouts', stats?.pendingPayouts],
     ['reviews', 'Reviews'],
-    ['users', 'Users'],
+    ['users', 'Users', stats?.pendingDeletions],
     ['website', 'Website'],
+    ['errors', 'App errors'],
   ];
   const ctx = { say, refresh: loadStats };
   const openCall = (id: string) => { setCall({ id, from: page === 'call' ? call?.from ?? 'bookings' : page }); setPage('call'); window.scrollTo(0, 0); };
@@ -76,6 +92,12 @@ export function App() {
         <div className="foot">
           <span>Reports, SOS, safety feedback, flagged chats, payment problems and messages arrive under Tickets.</span>
           <span>Changes apply immediately.</span>
+          <button onClick={() => {
+            if (!window.confirm('Make new recovery codes for two-step login? The old ones stop working.')) return;
+            api<{ recoveryCodes: string[] }>('POST', '/admin/2fa/recovery-codes')
+              .then((r) => window.prompt('Your new recovery codes. Copy them somewhere safe; each works once:', r.recoveryCodes.join('  ')))
+              .catch((e) => say(e.message));
+          }}>New recovery codes</button>
           <button onClick={() => { session.set(null); setToken(null); }}>Log out</button>
         </div>
       </nav>
@@ -98,16 +120,21 @@ export function App() {
         {page === 'reviews' && <Reviews {...ctx} />}
         {page === 'users' && <Users {...ctx} openPerson={openPerson} />}
         {page === 'website' && <Website {...ctx} />}
+        {page === 'errors' && <AppErrors {...ctx} />}
       </main>
       {toast ? <div className="toast" role="status">{toast}</div> : null}
     </div>
   );
 }
 
-function Login({ onIn }: { onIn: (token: string) => void }) {
+type LoginStep = { token?: string; needTotp?: boolean; ticket?: string; setup2fa?: boolean; user: { role: string } };
+
+/** Email → emailed code → (once two-step login is on) the authenticator code or a recovery code. */
+function Login({ onIn }: { onIn: (token: string, setup2fa: boolean) => void }) {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
-  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [ticket, setTicket] = useState<string | null>(null);
+  const [step, setStep] = useState<'email' | 'code' | 'totp'>('email');
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const run = async (fn: () => Promise<void>) => {
@@ -119,10 +146,16 @@ function Login({ onIn }: { onIn: (token: string) => void }) {
       <form className="card" onSubmit={(e) => {
         e.preventDefault();
         if (step === 'email') void run(async () => { await api('POST', '/auth/request-code', { email }); setStep('code'); });
+        else if (step === 'code') void run(async () => {
+          const r = await api<LoginStep>('POST', '/auth/verify', { email, code, admin: true });
+          if (r.needTotp && r.ticket) { setTicket(r.ticket); setCode(''); setStep('totp'); return; }
+          if (!r.token) throw new Error('Login failed. Please try again.');
+          onIn(r.token, !!r.setup2fa);
+        });
         else void run(async () => {
-          const r = await api<{ token: string; user: { role: string } }>('POST', '/auth/verify', { email, code });
-          if (r.user.role !== 'admin') throw new Error('This account isn’t an admin. Admin emails are set in backend/wrangler.toml (ADMIN_EMAILS), and admin login needs real email login (not test mode).');
-          onIn(r.token);
+          const r = await api<{ token: string; recoveryLeft?: number }>('POST', '/auth/totp', { ticket, code });
+          if (r.recoveryLeft !== undefined) window.alert(`Recovery code used. ${r.recoveryLeft} left. Make new ones under Two-step login if you're running low.`);
+          onIn(r.token, false);
         });
       }}>
         <h1 className="display" style={{ fontSize: 30 }}>zeitmit<span style={{ color: 'var(--pink)' }}>!</span> admin</h1>
@@ -131,15 +164,78 @@ function Login({ onIn }: { onIn: (token: string) => void }) {
             <label className="small" htmlFor="email">Admin email</label>
             <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </>
-        ) : (
+        ) : step === 'code' ? (
           <>
             <label className="small" htmlFor="code">6-digit code sent to {email}</label>
             <input id="code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required />
           </>
+        ) : (
+          <>
+            <label className="small" htmlFor="totp">Code from your authenticator app (or a recovery code)</label>
+            <input id="totp" autoComplete="one-time-code" autoFocus value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^0-9A-Z-]/g, '').slice(0, 11))} required />
+          </>
         )}
         {err ? <div className="err">{err}</div> : null}
-        <button className="btn dark" disabled={busy}>{busy ? 'Please wait…' : step === 'email' ? 'Send code' : 'Log in'}</button>
+        <button className="btn dark" disabled={busy}>{busy ? 'Please wait…' : step === 'email' ? 'Send code' : step === 'code' ? 'Continue' : 'Log in'}</button>
+        {step === 'totp' ? <button type="button" className="btn" onClick={() => { setStep('email'); setCode(''); setTicket(null); setErr(null); }}>Start again</button> : null}
       </form>
+    </div>
+  );
+}
+
+/** Turning on two-step login: a key for the authenticator app, its first code, then one-time recovery codes. */
+function TwoStepSetup({ onDone, onLogout }: { onDone: (token: string) => void; onLogout: () => void }) {
+  const [key, setKey] = useState<{ secret: string; uri: string } | null>(null);
+  const [code, setCode] = useState('');
+  const [done, setDone] = useState<{ codes: string[]; token: string } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true); setErr(null);
+    try { await fn(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  const grouped = key ? key.secret.replace(/(.{4})/g, '$1 ').trim() : '';
+  return (
+    <div className="login">
+      <div className="card" style={{ maxWidth: 520, display: 'grid', gap: 12 }}>
+        <h1 className="display" style={{ fontSize: 26 }}>Two-step login</h1>
+        {done ? (
+          <>
+            <p>Two-step login is on. Save these recovery codes somewhere safe (a password manager, or printed). Each one works once if you lose your phone.</p>
+            <ol style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 16, lineHeight: 1.7, margin: 0, paddingLeft: 24 }}>
+              {done.codes.map((c) => <li key={c}>{c}</li>)}
+            </ol>
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" className="btn" onClick={() => void navigator.clipboard?.writeText(done.codes.join('\n'))}>Copy codes</button>
+              <button type="button" className="btn dark" onClick={() => onDone(done.token)}>I saved them, continue</button>
+            </div>
+          </>
+        ) : !key ? (
+          <>
+            <p>The admin panel shows ID documents and payout details, so it needs a second step at login: a code from an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator, 2FAS or Aegis (all free).</p>
+            {err ? <div className="err">{err}</div> : null}
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" className="btn dark" disabled={busy} onClick={() => void run(async () => setKey(await api<{ secret: string; uri: string }>('POST', '/admin/2fa/setup')))}>{busy ? 'Please wait…' : 'Set it up'}</button>
+              <button type="button" className="btn" onClick={onLogout}>Log out</button>
+            </div>
+          </>
+        ) : (
+          <form style={{ display: 'grid', gap: 10 }} onSubmit={(e) => {
+            e.preventDefault();
+            void run(async () => {
+              const r = await api<{ recoveryCodes: string[]; token: string }>('POST', '/admin/2fa/enable', { code });
+              setDone({ codes: r.recoveryCodes, token: r.token });
+            });
+          }}>
+            <p><b>1.</b> In your authenticator app, add an account and type in this key (or, on the phone with the app, <a href={key.uri}>open it in the app</a>):</p>
+            <code style={{ fontSize: 18, letterSpacing: 1, background: 'var(--cream)', padding: '10px 12px', borderRadius: 10, overflowWrap: 'anywhere' }}>{grouped}</code>
+            <label className="small" htmlFor="first"><b>2.</b> Enter the 6-digit code the app shows</label>
+            <input id="first" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required />
+            {err ? <div className="err">{err}</div> : null}
+            <button className="btn dark" disabled={busy}>{busy ? 'Please wait…' : 'Turn on two-step login'}</button>
+          </form>
+        )}
+      </div>
     </div>
   );
 }
@@ -154,9 +250,12 @@ function Overview({ stats, go }: { stats: Stats | null; go: (p: Page) => void })
     ['Urgent tickets: answer now', stats.urgentTickets, 'tickets'],
     ['Tickets that need you', stats.openTickets, 'tickets'],
     ['Money held now', eur(stats.heldCents), 'bookings'],
+    ['Account deletions to carry out', stats.pendingDeletions, 'users'],
     ['Bookings', stats.bookings, 'bookings'],
     ['Live companions', stats.companions, 'companions'],
     ['Users', stats.users, 'users'],
+    ['Emails sent today (free email plan: about 300 a day)', stats.emailsToday, 'overview'],
+    ['App errors in the last 7 days', stats.appErrors7d, 'errors'],
   ] : [];
   return (
     <>
@@ -171,7 +270,81 @@ function Overview({ stats, go }: { stats: Stats | null; go: (p: Page) => void })
           ))}
         </div>
       )}
+      {stats?.funnel7d ? (
+        <div className="card" style={{ marginTop: 16 }}>
+          <h2 style={{ marginTop: 0 }}>Last 7 days</h2>
+          <p className="small muted" style={{ marginTop: -6 }}>From sign-up to a finished meet-up, counted from the data ZeitMit keeps anyway (no tracking).</p>
+          <div className="row" style={{ gap: 18, flexWrap: 'wrap' }}>
+            {([['Sign-ups', stats.funnel7d.signups], ['ID checks done', stats.funnel7d.idChecks], ['Booking requests', stats.funnel7d.requests], ['Paid', stats.funnel7d.paid], ['Meet-ups finished', stats.funnel7d.completed]] as const).map(([l, n]) => (
+              <div key={l}><div style={{ fontSize: 26, fontWeight: 800 }}>{n}</div><div className="small muted">{l}</div></div>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </>
+  );
+}
+
+type ClientError = { message: string; lastAt: number; count: number; fatal: number; people: number; screen: string; appVersion: string; platform: string; stack: string };
+
+/** Errors the app ran into (last 30 days): the same error once, with how often and for how many people. */
+function AppErrors({ say }: Ctx) {
+  const [list, setList] = useState<ClientError[] | null>(null);
+  useEffect(() => { api<ClientError[]>('GET', '/admin/client-errors').then(setList).catch((e) => say(e.message)); }, [say]);
+  return (
+    <>
+      <h1>App errors</h1>
+      <p className="muted">When a screen in the app crashes, the app sends a short report: the error, the screen, the app version and the phone type (no messages or photos). Kept 30 days.</p>
+      {!list ? <p className="muted">Loading…</p> : !list.length ? <div className="card"><p style={{ margin: 0 }}>No errors in the last 30 days.</p></div> : (
+        <div style={{ display: 'grid', gap: 10 }}>
+          {list.map((e) => (
+            <details key={e.message} className="card">
+              <summary style={{ cursor: 'pointer', display: 'grid', gap: 4 }}>
+                <b style={{ overflowWrap: 'anywhere' }}>{e.message}</b>
+                <span className="small muted">{e.count}× · {e.people} {e.people === 1 ? 'person' : 'people'}{e.fatal ? ` · ${e.fatal} closed the app` : ''} · last {when(e.lastAt)} · {e.screen || 'unknown screen'} · app {e.appVersion || '?'} · {e.platform}</span>
+              </summary>
+              <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 12, margin: '10px 0 0' }}>{e.stack || 'No stack trace.'}</pre>
+            </details>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+type DeletionRequest = { id: string; email: string; name: string; requestedAt: number; dueAt: number };
+
+/** Accounts whose owners asked for deletion in the app: carry it out within the month (GDPR). */
+function DeletionRequests({ say, openPerson }: Ctx & { openPerson: (id: string) => void }) {
+  const [list, setList] = useState<DeletionRequest[] | null>(null);
+  const load = useCallback(() => { api<DeletionRequest[]>('GET', '/admin/deletion-requests').then(setList).catch((e) => say(e.message)); }, [say]);
+  useEffect(load, [load]);
+  if (!list?.length) return null;
+  const erase = async (r: DeletionRequest) => {
+    if (!confirm(`Delete ${r.email} now, as they asked?\n\nTheir account and everything linked to it is removed; invoices are kept. They get a confirmation email.`)) return;
+    try {
+      await api('DELETE', `/admin/users/${r.id}?confirm=1`);
+      say(`${r.email} deleted. They got a confirmation email.`);
+    } catch (e) { say((e as Error).message); }
+    load();
+  };
+  const days = (u: number) => Math.ceil((u - Date.now() / 1000) / 86400);
+  return (
+    <div className="card" style={{ marginBottom: 16, borderColor: 'var(--pink)' }}>
+      <h2 style={{ marginTop: 0 }}>Deletion requests ({list.length})</h2>
+      <p className="small muted" style={{ marginTop: -6 }}>These people deleted their account in the app. It is hidden already; erase the rest before the due date (GDPR: within one month).</p>
+      <table>
+        <thead><tr><th>Email</th><th>Asked</th><th>Due</th><th /></tr></thead>
+        <tbody>{list.map((r) => (
+          <tr key={r.id}>
+            <td><PersonLink id={r.id} name={r.email} open={openPerson} /></td>
+            <td>{when(r.requestedAt)}</td>
+            <td style={{ color: days(r.dueAt) <= 7 ? '#b3263f' : undefined, fontWeight: days(r.dueAt) <= 7 ? 700 : undefined }}>{when(r.dueAt)} ({days(r.dueAt)} days)</td>
+            <td><button className="btn red" onClick={() => void erase(r)}>Delete now</button></td>
+          </tr>
+        ))}</tbody>
+      </table>
+    </div>
   );
 }
 
@@ -286,7 +459,7 @@ function IdCheckCard({ u, say, onDone, openPerson }: { u: IdCheck; say: (m: stri
         {([['ID document', u.idPhotoUrl, '1 1 260px'], [u.selfieKind === 'face' ? 'Selfie (becomes their verified photo)' : 'Selfie with ID', u.selfieUrl, '0 1 220px']] as const).map(([l, url, flex]) => (
           <div key={l} style={{ display: 'grid', gap: 4, flex, minWidth: 0 }}>
             <div className="small" style={{ fontWeight: 700 }}>{l}</div>
-            {url ? <a href={photoSrc(url, true)} target="_blank" rel="noreferrer"><img className="idphoto" src={photoSrc(url, true)} alt={l} /></a> : <div className="err">Missing</div>}
+            {url ? <PhotoLink url={url} priv alt={l} className="idphoto" /> : <div className="err">Missing</div>}
           </div>
         ))}
         <div style={{ flex: '1 1 240px', minWidth: 0, background: 'var(--cream)', borderRadius: 14, padding: '12px 14px', display: 'grid', gap: 6, fontSize: 14 }}>
@@ -326,7 +499,7 @@ function CompanionCheck({ a, decide }: { a: Applicant; decide: (a: Applicant, d:
   return (
     <>
       <div className="small" style={{ fontWeight: 700, marginTop: 6 }}>ID check: selfie holding ID</div>
-      {a.idPhotoUrl ? <a href={photoSrc(a.idPhotoUrl, true)} target="_blank" rel="noreferrer"><img className="idphoto" src={photoSrc(a.idPhotoUrl, true)} alt="ID verification photo" /></a> : <div className="err">No ID photo uploaded.</div>}
+      {a.idPhotoUrl ? <PhotoLink url={a.idPhotoUrl} priv alt="ID verification photo" className="idphoto" /> : <div className="err">No ID photo uploaded.</div>}
       <Checklist name={a.name} faceText="The face matches the ID they hold" value={v} onChange={setV} />
       <div className="row" style={{ marginTop: 6 }}>
         <button className="btn green" disabled={!a.idPhotoUrl || !allTicked(v)} onClick={() => void decide(a, 'approve', v)}>Approve</button>
@@ -586,6 +759,7 @@ function Users({ say, openPerson }: Ctx & { openPerson: (id: string) => void }) 
   return (
     <>
       <h1>Users</h1>
+      <DeletionRequests say={say} refresh={() => {}} openPerson={openPerson} />
       <input className="search" placeholder="Search email or name" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search users" />
       <div className="card" style={{ overflowX: 'auto' }}>
         {!list ? <p className="muted">Loading…</p> : (

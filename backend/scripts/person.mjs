@@ -20,9 +20,17 @@ const login = async (email) => {
   const r = await call('POST', '/auth/request-code', null, { email });
   return (await call('POST', '/auth/verify', null, { email, code: r.data.devCode })).data;
 };
+const promoted = new Set();
+/** Admin routes check the role in the database, not only the token: make this test user an admin there. */
+const promoteAdmin = (id) => {
+  if (promoted.has(id)) return;
+  execSync(`npx wrangler d1 execute DB --local --command "UPDATE users SET role = 'admin' WHERE id = '${id}'"`, { stdio: 'pipe' });
+  promoted.add(id);
+};
 const adminToken = (userId) => {
+  promoteAdmin(userId);
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-  const head = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: userId, email: 'admin@example.com', role: 'admin', exp: Math.floor(Date.now() / 1000) + 1800 })}`;
+  const head = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: userId, email: 'admin@example.com', role: 'admin', scope: 'admin', mfa: true, exp: Math.floor(Date.now() / 1000) + 1800 })}`;
   return `${head}.${crypto.createHmac('sha256', SECRET).update(head).digest('base64url')}`;
 };
 const sql = (q) => execSync(`npx wrangler d1 execute DB --local --command "${q}"`, { stdio: 'pipe' });
@@ -76,7 +84,8 @@ ok(p?.idStatus === 'approved' && p.verifiedPhotoUrl === `/photos/${face}` && p.i
 ok(p?.companion === null && p.bookings.asCustomer === 0 && p.bookings.recent.length === 0 && p.tickets.length === 0 && p.warnings === 0, 'no listing, bookings, tickets or warnings yet');
 ok((await call('GET', `/admin/users/${C.user.id}`, C.token)).status === 403, 'only admins can open it');
 ok((await admin('GET', '/users/u_nobody')).status === 404, 'an unknown person: not found');
-const vf = await fetch(`${BASE}/photos/${face}?token=${encodeURIComponent(A)}`);
+// The panel fetches private photos with the session in the header (never in the URL).
+const vf = await fetch(`${BASE}/photos/${face}`, { headers: { Authorization: `Bearer ${A}` } });
 ok(vf.status === 200, 'the panel can show her verified photo');
 
 console.log('\n— A rejected check is recorded too');

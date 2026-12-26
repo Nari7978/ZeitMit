@@ -15,14 +15,21 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    if (res.status === 401) session.set(null);
-    throw Object.assign(new Error(data?.error ?? `Request failed (${res.status})`), { status: res.status, code: data?.code as string | undefined });
+    const code = data?.code as string | undefined;
+    // Signed out, or the session isn't an admin-panel session (any more): back to the login screen.
+    if (res.status === 401 || code === 'admin_login') {
+      session.set(null);
+      window.dispatchEvent(new Event('zeitmit:logout'));
+    }
+    // Two-step login isn't set up yet: the panel shows its setup page.
+    if (code === '2fa_required') window.dispatchEvent(new Event('zeitmit:2fa'));
+    throw Object.assign(new Error(data?.error ?? `Request failed (${res.status})`), { status: res.status, code });
   }
   return data as T;
 }
 
-/** Image URL; private ID photos need the session token as a query parameter. */
-export const photoSrc = (url: string, priv = false) => `${API_URL}${url}${priv ? `?token=${encodeURIComponent(session.get() ?? '')}` : ''}`;
+/** Public image URL (listing and profile photos). Private photos go through usePhoto / PhotoLink (photo.tsx). */
+export const photoSrc = (url: string) => `${API_URL}${url}`;
 
 export const eur = (cents: number) => '€' + (cents / 100).toFixed(cents % 100 ? 2 : 0);
 export const when = (unix: number) =>

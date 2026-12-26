@@ -343,10 +343,19 @@ export function feedbackTicket(f: { id: string; bookingId: string; from: string;
   };
 }
 
-const TOPIC_LABEL: Record<string, string> = { customers: 'Customer', companions: 'Companion', safety: 'Safety', press: 'Press', partners: 'Partnerships' };
+const TOPIC_LABEL: Record<string, string> = { customers: 'Customer', companions: 'Companion', safety: 'Safety', press: 'Press', partners: 'Partnerships', deletion: 'Account deletion' };
 /** The ticket for a message from the website's contact form: answered by email. */
 export function websiteTicket(m: { id: string; topic: string; name: string | null; email: string; message: string; lang?: string }): Open {
   const safety = m.topic === 'safety';
+  // Deleting an account without the app (Google Play requires this way): the team checks the sender is the account's
+  // owner and erases it within a month (GDPR).
+  if (m.topic === 'deletion') {
+    return {
+      category: 'account', priority: 'high', subject: `Account deletion (website): ${m.name || m.email}`, source: 'website', sourceRef: m.id,
+      requesterEmail: m.email, requesterName: m.name || null, message: m.message,
+      system: `Sent with the website's contact form${m.lang ? ` (language: ${m.lang.toUpperCase()})` : ''}: a request to delete an account without the app. Check that ${m.email} is the account's email (otherwise ask them to write from it), then delete it under Users → their page within one month (GDPR). Replies go to ${m.email} by email.`,
+    };
+  }
   return {
     category: safety ? 'safety' : 'website', priority: safety ? 'high' : 'low',
     subject: `Website · ${TOPIC_LABEL[m.topic] ?? 'Message'}: ${m.name || m.email}`, source: 'website', sourceRef: m.id,

@@ -169,8 +169,10 @@ const login = async (email) => {
   return (await call('POST', '/auth/verify', null, { email, code })).data;
 };
 const user = await login(who('staff'));
+// Admin routes check the role in the database, not only the token.
+execSync(`npx wrangler d1 execute DB --local --command "UPDATE users SET role = 'admin' WHERE id = '${user.user.id}'"`, { stdio: 'pipe' });
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-const head = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: user.user.id, email: 'admin@example.com', role: 'admin', exp: Math.floor(Date.now() / 1000) + 1800 })}`;
+const head = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: user.user.id, email: 'admin@example.com', role: 'admin', scope: 'admin', mfa: true, exp: Math.floor(Date.now() / 1000) + 1800 })}`;
 const admin = `${head}.${crypto.createHmac('sha256', process.env.JWT_SECRET ?? 'local-dev-secret-change-me').update(head).digest('base64url')}`;
 
 r = await call('GET', '/admin/site?kind=contact', user.token);

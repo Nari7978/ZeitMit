@@ -66,7 +66,8 @@ photos.get('/:id', async (c) => {
   const priv = PRIVATE.has(p!.kind);
   if (priv && !(p!.kind === 'face' && (await signatureOk(c.env, id, c.req.query('exp'), c.req.query('sig'))))) {
     const h = c.req.header('Authorization') ?? '';
-    const token = h.startsWith('Bearer ') ? h.slice(7) : c.req.query('token') ?? '';
+    // The token comes in the header only (the admin panel fetches private photos with it), never in the URL.
+    const token = h.startsWith('Bearer ') ? h.slice(7) : '';
     const viewer = token ? await verifySession(token, c.env.JWT_SECRET) : null;
     if (!viewer || (viewer.role !== 'admin' && viewer.id !== p!.owner_id)) fail(403, 'Not allowed.');
   }
