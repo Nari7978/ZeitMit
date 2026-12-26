@@ -16,6 +16,9 @@ import { JOIN_EARLY_S, PING_MAX } from '../calls';
 import { dropUnusedGallery, waitingOf, type ChangeRow, type Field } from '../lib/profileChanges';
 import { reviewHints } from '../lib/reviewHints';
 import { GALLERY_MIN } from '../lib/companions';
+import { checklist, CHECKS_SQL, recordCheck, toCheck, type CheckRow } from '../lib/idChecks';
+import { sendWarning, ticketNo } from '../lib/tickets';
+import { DEFAULT_PREFS, type Prefs } from './me';
 
 /** Endpoints for the admin panel (admin/ folder). All require role = admin. */
 export const admin = new Hono<AppEnv>();
@@ -56,19 +59,23 @@ admin.get('/stats', async (c) => {
 
 admin.get('/companions', async (c) => {
   const status = c.req.query('status') ?? 'pending';
-  const r = await c.env.DB.prepare('SELECT c.*, u.email FROM companions c JOIN users u ON u.id = c.user_id WHERE c.status = ? ORDER BY c.created_at LIMIT 200')
-    .bind(status).all<CompanionRow & { email: string }>();
-  return c.json(r.results.map((x) => ({ ...toCompanion(x), email: x.email, ageValue: x.age, idPhotoUrl: x.id_photo_id ? `/photos/${x.id_photo_id}` : null })));
+  const r = await c.env.DB.prepare(`SELECT c.*, u.email, ${CHECK_COLS} FROM companions c JOIN users u ON u.id = c.user_id ${LATEST_CHECK('companion')}
+    WHERE c.status = ? ORDER BY ${status === 'pending' ? 'c.created_at' : 'COALESCE(k.created_at, c.created_at) DESC'} LIMIT 200`)
+    .bind(status).all<CompanionRow & { email: string } & CheckCols>();
+  return c.json(r.results.map((x) => ({ ...toCompanion(x), email: x.email, ageValue: x.age, idPhotoUrl: x.id_photo_id ? `/photos/${x.id_photo_id}` : null, check: checkOf(x) })));
 });
 
 admin.post('/companions/:id/:decision', async (c) => {
   const decision = c.req.param('decision');
   if (decision !== 'approve' && decision !== 'reject') fail(400, 'Use approve or reject.');
   const id = c.req.param('id');
+  const body = await c.req.json<{ docType?: string; confirmed?: string[] }>().catch(() => ({}));
   const row = await c.env.DB.prepare('SELECT id_photo_id FROM companions WHERE user_id = ?').bind(id).first<{ id_photo_id: string | null }>();
   if (!row) fail(404, 'Companion not found.');
-  // The ID photo is only needed for this decision: delete it right away (GDPR data minimisation).
+  const list = checklist(body, decision as 'approve' | 'reject');
+  // The ID photo is only needed for this decision: delete it right away (GDPR data minimisation). The record stays.
   await c.env.DB.batch([
+    recordCheck(c.env, { userId: id, kind: 'companion', decision: decision as 'approve' | 'reject', docType: list.docType, confirmed: list.confirmed, by: c.get('user').id }),
     c.env.DB.prepare('UPDATE companions SET status = ?, id_verified = ?, id_photo_id = NULL WHERE user_id = ?')
       .bind(decision === 'approve' ? 'approved' : 'rejected', decision === 'approve' ? 1 : 0, id),
     c.env.DB.prepare('DELETE FROM photos WHERE id = ?').bind(row!.id_photo_id ?? ''),
@@ -207,19 +214,32 @@ admin.post('/profile-changes/:id', async (c) => {
 
 // ---- Customer ID checks (before the first booking) ----
 
+/** The latest ID check record of each listed person (`u` = users, `?kind` = 'customer' or 'companion', or any). */
+const LATEST_CHECK = (kind: string | null) => `LEFT JOIN id_checks k ON k.id = (SELECT id FROM id_checks WHERE user_id = u.id${kind ? ` AND kind = '${kind}'` : ''} ORDER BY created_at DESC, rowid DESC LIMIT 1)
+  LEFT JOIN users cu ON cu.id = k.checked_by`;
+const CHECK_COLS = 'k.kind AS k_kind, k.decision AS k_decision, k.doc_type AS k_doc_type, k.confirmed AS k_confirmed, k.reason AS k_reason, k.created_at AS k_at, cu.name AS k_by_name, cu.email AS k_by_email';
+type CheckCols = { k_kind: CheckRow['kind'] | null; k_decision: CheckRow['decision']; k_doc_type: CheckRow['doc_type']; k_confirmed: string; k_reason: string | null; k_at: number; k_by_name: string | null; k_by_email: string | null };
+const checkOf = (x: CheckCols) => (x.k_kind ? toCheck({
+  kind: x.k_kind, decision: x.k_decision, doc_type: x.k_doc_type, confirmed: x.k_confirmed, reason: x.k_reason, created_at: x.k_at, checker_name: x.k_by_name, checker_email: x.k_by_email,
+}) : null);
+
 admin.get('/verifications', async (c) => {
   const status = c.req.query('status') ?? 'pending';
   const r = await c.env.DB.prepare(
-    `SELECT id, email, name, id_status, id_doc_photo_id, id_selfie_photo_id, id_submitted_at, id_note, created_at,
-       (SELECT kind FROM photos p WHERE p.id = users.id_selfie_photo_id) AS selfie_kind
-     FROM users WHERE id_status = ? ORDER BY id_submitted_at LIMIT 200`,
-  ).bind(status).all<{ id: string; email: string; name: string; id_status: string; id_doc_photo_id: string | null; id_selfie_photo_id: string | null; id_submitted_at: number | null; id_note: string | null; created_at: number; selfie_kind: string | null }>();
+    `SELECT u.id, u.email, u.name, u.id_status, u.id_doc_photo_id, u.id_selfie_photo_id, u.id_submitted_at, u.id_note, u.created_at, u.age, u.gender, u.avatar_id,
+       (SELECT kind FROM photos p WHERE p.id = u.id_selfie_photo_id) AS selfie_kind,
+       (SELECT COUNT(*) FROM bookings b WHERE b.customer_id = u.id AND b.paid = 1) AS bookings, ${CHECK_COLS}
+     FROM users u ${LATEST_CHECK(null)} WHERE u.id_status = ? ORDER BY ${status === 'pending' ? 'u.id_submitted_at' : 'COALESCE(k.created_at, u.id_submitted_at) DESC'} LIMIT 200`,
+  ).bind(status).all<{ id: string; email: string; name: string; id_status: string; id_doc_photo_id: string | null; id_selfie_photo_id: string | null; id_submitted_at: number | null; id_note: string | null; created_at: number; age: number | null; gender: string | null; avatar_id: string | null; selfie_kind: string | null; bookings: number } & CheckCols>();
   return c.json(r.results.map((x) => ({
     id: x.id, email: x.email, name: x.name, status: x.id_status, submittedAt: x.id_submitted_at, note: x.id_note, createdAt: x.created_at,
     idPhotoUrl: x.id_doc_photo_id ? `/photos/${x.id_doc_photo_id}` : null,
     selfieUrl: x.id_selfie_photo_id ? `/photos/${x.id_selfie_photo_id}` : null,
     // 'face': a selfie of just the face, kept as their verified photo when approved. 'id': a selfie holding the ID (older apps).
     selfieKind: x.selfie_kind === 'face' ? 'face' : x.id_selfie_photo_id ? 'id' : null,
+    // Their profile, to compare with the ID; and the decision's record once decided.
+    age: x.age, gender: x.gender, avatarUrl: x.avatar_id ? `/photos/${x.avatar_id}` : null, bookings: x.bookings,
+    check: checkOf(x),
   })));
 });
 
@@ -227,11 +247,15 @@ admin.post('/verifications/:id/:decision', async (c) => {
   const decision = c.req.param('decision');
   if (decision !== 'approve' && decision !== 'reject') fail(400, 'Use approve or reject.');
   const id = c.req.param('id');
-  const { reason } = await c.req.json<{ reason?: string }>().catch(() => ({}) as { reason?: string });
+  type Body = { reason?: string; docType?: string; confirmed?: string[] };
+  const body = await c.req.json<Body>().catch((): Body => ({}));
+  const { reason } = body;
   const row = await c.env.DB.prepare(
     'SELECT id_doc_photo_id, id_selfie_photo_id, verified_photo_id, (SELECT kind FROM photos p WHERE p.id = users.id_selfie_photo_id) AS selfie_kind FROM users WHERE id = ?',
   ).bind(id).first<{ id_doc_photo_id: string | null; id_selfie_photo_id: string | null; verified_photo_id: string | null; selfie_kind: string | null }>();
   if (!row) fail(404, 'User not found.');
+  // What the admin checked: kept as the record of this decision, in place of the photos.
+  const list = checklist(body, decision as 'approve' | 'reject');
   const note = decision === 'reject' ? (reason?.trim().slice(0, 200) || 'The photos weren’t clear enough to verify you.') : null;
   // An approved selfie of just the face stays as their verified photo (companions they book see it). Everything else
   // is only needed for this decision and is deleted right away (GDPR data minimisation): the ID document, a selfie
@@ -243,6 +267,7 @@ admin.post('/verifications/:id/:decision', async (c) => {
     c.env.DB.prepare('UPDATE users SET id_status = ?, id_note = ?, id_doc_photo_id = NULL, id_selfie_photo_id = NULL, verified_photo_id = COALESCE(?, verified_photo_id) WHERE id = ?')
       .bind(decision === 'approve' ? 'approved' : 'rejected', note, keep, id),
     ...gone.map((x) => c.env.DB.prepare('DELETE FROM photos WHERE id = ?').bind(x)),
+    recordCheck(c.env, { userId: id, kind: 'customer', decision: decision as 'approve' | 'reject', docType: list.docType, confirmed: list.confirmed, reason: note, by: c.get('user').id }),
   ]);
   await notify(c.env, id, decision === 'approve'
     ? { icon: 'badge-check', tone: 'success', title: 'You’re verified', body: 'Your ID check is done. You can book companions now.', go: 'home' }
@@ -267,7 +292,7 @@ admin.get('/bookings', async (c) => {
   const [r, counts] = await Promise.all([
     c.env.DB.prepare(
       `SELECT b.id, b.status, b.kind, b.pay_status, b.activity, b.starts_at, b.ends_at, b.created_at, b.expires_at, b.decided_at, b.conflict_with,
-         b.total, b.fee, b.subtotal, b.topup, b.refunded, b.billed_minutes, b.cancel_note, b.cancelled_by, b.cancel_reason, u.email AS customer, cp.display_name AS companion, cp.timezone AS companion_tz,
+         b.total, b.fee, b.subtotal, b.topup, b.refunded, b.billed_minutes, b.cancel_note, b.cancelled_by, b.cancel_reason, u.email AS customer, cp.display_name AS companion, cp.timezone AS companion_tz, b.customer_id, b.companion_id,
          (SELECT a.at FROM arrivals a WHERE a.booking_id = b.id AND a.side = 'customer') AS arr_customer,
          (SELECT a.at FROM arrivals a WHERE a.booking_id = b.id AND a.side = 'companion') AS arr_companion,
          (SELECT COUNT(*) FROM reports r WHERE r.booking_id = b.id) AS meet_reports
@@ -678,6 +703,104 @@ admin.post('/users/:id/suspend', async (c) => {
   if (c.req.param('id') === c.get('user').id) fail(400, 'You can’t suspend yourself.');
   await c.env.DB.prepare('UPDATE users SET suspended = ? WHERE id = ?').bind(suspended ? 1 : 0, c.req.param('id')).run();
   return c.json({ ok: true });
+});
+
+type PersonRow = {
+  id: string; email: string; name: string | null; role: string; suspended: number; created_at: number; avatar_id: string | null; bio: string | null;
+  gender: string | null; age: number | null; age_confirmed: number; languages: string | null; interests: string | null; prefs: string | null; credit: number;
+  language: string | null; ui_lang: string | null; id_status: string; id_note: string | null; verified_photo_id: string | null; warnings: number; warned_at: number | null;
+};
+type PersonBooking = {
+  id: string; activity: keyof typeof ACT_LABEL; starts_at: number; status: string; pay_status: string; total: number; subtotal: number; refunded: number | null;
+  customer_id: string; companion_id: string; customer_name: string | null; companion_name: string | null;
+};
+
+/**
+ * Everything about one person for the team, on one page: what they wrote in their profile, their companion listing and
+ * money, the record of their ID check (the photos themselves are deleted after the decision), bookings, how safe others
+ * felt with them, and their tickets.
+ */
+admin.get('/users/:id', async (c) => {
+  const id = c.req.param('id');
+  const u = await c.env.DB.prepare(
+    `SELECT id, email, name, role, suspended, created_at, avatar_id, bio, gender, age, age_confirmed, languages, interests, prefs, credit, language, ui_lang,
+       id_status, id_note, verified_photo_id, warnings, warned_at FROM users WHERE id = ?`,
+  ).bind(id).first<PersonRow>();
+  if (!u) fail(404, 'User not found.');
+  const [comp, checks, counts, recent, safety, tickets, account] = await Promise.all([
+    c.env.DB.prepare('SELECT * FROM companions WHERE user_id = ?').bind(id).first<CompanionRow & { created_at: number }>(),
+    c.env.DB.prepare(CHECKS_SQL).bind(id).all<CheckRow>(),
+    c.env.DB.prepare(`SELECT (SELECT COUNT(*) FROM bookings WHERE customer_id = ?1 AND paid = 1) AS as_customer,
+        (SELECT COUNT(*) FROM bookings WHERE companion_id = ?1 AND paid = 1) AS as_companion`).bind(id).first<{ as_customer: number; as_companion: number }>(),
+    c.env.DB.prepare(
+      `SELECT b.id, b.activity, b.starts_at, b.status, b.pay_status, b.total, b.subtotal, b.refunded, b.customer_id, b.companion_id,
+         cu.name AS customer_name, cp.display_name AS companion_name
+       FROM bookings b LEFT JOIN users cu ON cu.id = b.customer_id LEFT JOIN companions cp ON cp.user_id = b.companion_id
+       WHERE (b.customer_id = ?1 OR b.companion_id = ?1) AND b.paid = 1 ORDER BY b.starts_at DESC LIMIT 8`,
+    ).bind(id).all<PersonBooking>(),
+    c.env.DB.prepare(
+      `SELECT (SELECT COUNT(*) FROM reports WHERE target_id = ?1 AND created_at > ?2) AS reports60, (SELECT COUNT(*) FROM reports WHERE target_id = ?1) AS reports_total,
+         (SELECT COUNT(*) FROM reports WHERE reporter_id = ?1) AS reports_sent, (SELECT ROUND(AVG(stars), 1) FROM meet_feedback WHERE about_id = ?1) AS respect,
+         (SELECT COUNT(*) FROM meet_feedback WHERE about_id = ?1) AS answers, (SELECT COUNT(*) FROM meet_feedback WHERE about_id = ?1 AND safe = 'no') AS unsafe,
+         (SELECT COUNT(*) FROM blocks WHERE blocked_id = ?1) AS blocked_by`,
+    ).bind(id, now() - 60 * 86400).first<{ reports60: number; reports_total: number; reports_sent: number; respect: number | null; answers: number; unsafe: number; blocked_by: number }>(),
+    c.env.DB.prepare(
+      `SELECT id, number, subject, status, created_at, CASE WHEN requester_id = ?1 THEN 'raised' ELSE 'about' END AS role
+       FROM tickets WHERE requester_id = ?1 OR about_id = ?1 ORDER BY created_at DESC LIMIT 12`,
+    ).bind(id).all<{ id: string; number: number; subject: string; status: string; created_at: number; role: 'raised' | 'about' }>(),
+    c.env.DB.prepare('SELECT iban FROM payout_accounts WHERE user_id = ?').bind(id).first<{ iban: string }>(),
+  ]);
+  const money = comp ? await balanceOf(c.env, id) : null;
+  const prefs = { ...DEFAULT_PREFS, ...parseJson<Partial<Prefs>>(u!.prefs, {}) };
+  return c.json({
+    id: u!.id, email: u!.email, name: u!.name?.trim() || '', role: u!.role, admin: u!.role === 'admin', suspended: !!u!.suspended, createdAt: u!.created_at,
+    lang: (u!.language ?? u!.ui_lang) === 'de' ? 'de' : 'en',
+    avatarUrl: u!.avatar_id ? `/photos/${u!.avatar_id}` : null,
+    // The selfie from the customer's ID check that companions they book see (private: the panel adds its session).
+    verifiedPhotoUrl: u!.verified_photo_id ? `/photos/${u!.verified_photo_id}` : null,
+    profile: {
+      bio: u!.bio ?? '', gender: u!.gender, age: u!.age, ageConfirmed: !!u!.age_confirmed,
+      languages: parseJson<string[]>(u!.languages, []), interests: parseJson<string[]>(u!.interests, []),
+      lookingFor: { gender: prefs.discoveryPref, maxRate: prefs.discoveryMaxRate },
+    },
+    // Companions had their ID checked when they applied (older approvals didn't mark the customer side too).
+    credit: u!.credit, idStatus: comp?.id_verified ? 'approved' : u!.id_status, idNote: u!.id_note, warnings: u!.warnings, warnedAt: u!.warned_at,
+    companion: comp ? {
+      ...toCompanion(comp), ageValue: comp.age, createdAt: comp.created_at, freeNowUntil: comp.free_now_until,
+      money: money ? { ...money, earned: money.available + money.requested + money.paid + money.pending } : null,
+      payoutAccount: account ? maskIban(account.iban) : null,
+    } : null,
+    idChecks: checks.results.map(toCheck),
+    bookings: {
+      asCustomer: counts?.as_customer ?? 0, asCompanion: counts?.as_companion ?? 0,
+      recent: recent.results.map((b) => {
+        const mine = b.customer_id === id ? 'customer' : 'companion';
+        return {
+          id: b.id, act: ACT_LABEL[b.activity], video: b.activity === VIDEO_ACT, when: berlinWhen(b.starts_at).full, startsAt: b.starts_at, role: mine,
+          other: mine === 'customer' ? { id: b.companion_id, name: b.companion_name || 'Companion' } : { id: b.customer_id, name: b.customer_name?.trim().split(/\s+/)[0] || 'Customer' },
+          status: b.status, payStatus: b.pay_status,
+          // What they paid in the end, or what they earned from it as the companion.
+          amount: mine === 'customer' ? b.total - (b.refunded ?? 0) : b.pay_status === 'released' ? b.subtotal : 0,
+        };
+      }),
+    },
+    safety: {
+      reports60: safety?.reports60 ?? 0, reportsTotal: safety?.reports_total ?? 0, reportsSent: safety?.reports_sent ?? 0,
+      respect: safety?.respect ?? null, answers: safety?.answers ?? 0, unsafe: safety?.unsafe ?? 0, blockedBy: safety?.blocked_by ?? 0,
+    },
+    tickets: tickets.results.map((t) => ({ id: t.id, number: ticketNo(t.number), subject: t.subject, status: t.status, role: t.role, createdAt: t.created_at })),
+  });
+});
+
+/** The formal warning, from someone's person page (from a ticket it's the ticket's Send a warning). */
+admin.post('/users/:id/warn', async (c) => {
+  const id = c.req.param('id');
+  const u = await c.env.DB.prepare('SELECT u.name, u.email, u.role, cp.display_name, cp.status FROM users u LEFT JOIN companions cp ON cp.user_id = u.id WHERE u.id = ?')
+    .bind(id).first<{ name: string | null; email: string; role: string; display_name: string | null; status: string | null }>();
+  if (!u) fail(404, 'User not found.');
+  if (u!.role === 'admin') fail(400, 'You can’t do that to an admin.');
+  await sendWarning(c.env, id, c.executionCtx);
+  return c.json({ ok: true, done: `Warning sent to ${(u!.status === 'approved' && u!.display_name) || u!.name?.trim() || u!.email}.` });
 });
 
 // ---- Deleting ----

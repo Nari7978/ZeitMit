@@ -233,7 +233,7 @@ const comp = () => one(`SELECT bio, tagline, photo_id, gallery, status FROM comp
 r = await call('PATCH', '/companion', R.token, { about: ABOUT1 + ' Still applying.' });
 ok(r.status === 200 && r.data.review.length === 0 && comp().bio === ABOUT1 + ' Still applying.', 'while still applying, changes apply directly (the whole listing is reviewed anyway)');
 await call('PATCH', '/companion', R.token, { about: ABOUT1 });
-await admin('POST', `/companions/${RID}/approve`);
+await admin('POST', `/companions/${RID}/approve`, { docType: 'id-card', confirmed: ['genuine', 'adult', 'name', 'face'] });
 ok(comp().status === 'approved', 'Rosa is approved');
 
 const ABOUT2 = ABOUT1 + ' Write me on Insta for more pics, and I also do evening walks.';

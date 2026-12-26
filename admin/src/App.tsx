@@ -5,10 +5,11 @@ import { LiveNow } from './Live';
 import { ProfileChanges } from './ProfileChanges';
 import { MeetUp } from './MeetUp';
 import { Tickets } from './Tickets';
+import { Person, PersonLink } from './Person';
 import { Website } from './Website';
 import type { Ctx } from './shared';
 
-type Page = 'overview' | 'live' | 'tickets' | 'ids' | 'companions' | 'changes' | 'bookings' | 'payouts' | 'reviews' | 'users' | 'website' | 'call';
+type Page = 'overview' | 'live' | 'tickets' | 'ids' | 'companions' | 'changes' | 'bookings' | 'payouts' | 'reviews' | 'users' | 'website' | 'call' | 'person';
 type Stats = {
   users: number; companions: number; pendingCompanions: number; bookings: number; heldCents: number; openReports: number; sos: number; pendingIds: number; pendingPayouts: number; openFeedback: number;
   /** Support desk: tickets that need the team (new or open), and the urgent ones among those not resolved. */
@@ -30,6 +31,8 @@ export function App() {
   const [call, setCall] = useState<{ id: string; from: Page } | null>(null);
   // The ticket open under Tickets (kept here, so it's still open after its booking's call log).
   const [ticket, setTicket] = useState<string | null>(null);
+  // A person's page, opened from a name, and the page to go back to.
+  const [person, setPerson] = useState<{ id: string; from: Page } | null>(null);
   const say = useCallback((m: string) => {
     clearTimeout(toastTimer);
     setToast(m);
@@ -57,7 +60,9 @@ export function App() {
   ];
   const ctx = { say, refresh: loadStats };
   const openCall = (id: string) => { setCall({ id, from: page === 'call' ? call?.from ?? 'bookings' : page }); setPage('call'); window.scrollTo(0, 0); };
-  const shown = page === 'call' ? call?.from ?? 'bookings' : page;
+  const openPerson = (id: string) => { setPerson({ id, from: page === 'person' ? person?.from ?? 'users' : page === 'call' ? call?.from ?? 'bookings' : page }); setPage('person'); window.scrollTo(0, 0); };
+  const openTicketPage = (id: string) => { setTicket(id); setPage('tickets'); window.scrollTo(0, 0); };
+  const shown = page === 'call' ? call?.from ?? 'bookings' : page === 'person' ? person?.from ?? 'users' : page;
   return (
     <div className="shell">
       <nav className="side">
@@ -77,17 +82,21 @@ export function App() {
       <main className="main">
         {page === 'overview' && <Overview stats={stats} go={setPage} />}
         {page === 'live' && <LiveNow {...ctx} openCall={openCall} openTicket={(id) => { setTicket(id); setPage('tickets'); window.scrollTo(0, 0); }} />}
-        {page === 'tickets' && <Tickets {...ctx} open={ticket} setOpen={(id) => { setTicket(id); window.scrollTo(0, 0); }} openCall={openCall} />}
+        {page === 'tickets' && <Tickets {...ctx} open={ticket} setOpen={(id) => { setTicket(id); window.scrollTo(0, 0); }} openCall={openCall} openPerson={openPerson} />}
+        {page === 'person' && person ? (
+          <Person key={person.id} {...ctx} id={person.id} back={() => setPage(person.from)} openPerson={openPerson} openTicket={openTicketPage}
+            backLabel={person.from === 'tickets' && ticket ? 'Back to the ticket' : nav.find(([k]) => k === person.from)?.[1] ?? 'Back'} />
+        ) : null}
         {page === 'changes' && <ProfileChanges {...ctx} />}
         {page === 'call' && call ? (
           <CallLog key={call.id} {...ctx} id={call.id} back={() => setPage(call.from)} backLabel={call.from === 'tickets' && ticket ? 'Back to the ticket' : nav.find(([k]) => k === call.from)?.[1] ?? 'Back'} />
         ) : null}
-        {page === 'ids' && <IdChecks {...ctx} />}
-        {page === 'companions' && <Companions {...ctx} />}
-        {page === 'bookings' && <Bookings {...ctx} openCall={openCall} />}
+        {page === 'ids' && <IdChecks {...ctx} openPerson={openPerson} />}
+        {page === 'companions' && <Companions {...ctx} openPerson={openPerson} />}
+        {page === 'bookings' && <Bookings {...ctx} openCall={openCall} openPerson={openPerson} />}
         {page === 'payouts' && <Payouts {...ctx} />}
         {page === 'reviews' && <Reviews {...ctx} />}
-        {page === 'users' && <Users {...ctx} />}
+        {page === 'users' && <Users {...ctx} openPerson={openPerson} />}
         {page === 'website' && <Website {...ctx} />}
       </main>
       {toast ? <div className="toast" role="status">{toast}</div> : null}
@@ -166,86 +175,178 @@ function Overview({ stats, go }: { stats: Stats | null; go: (p: Page) => void })
   );
 }
 
-/** `selfieKind`: 'face' (a selfie of just the face, kept as their verified photo when approved) or 'id' (holding the ID, older apps). */
-type IdCheck = { id: string; email: string; name: string; status: string; submittedAt: number | null; note: string | null; idPhotoUrl: string | null; selfieUrl: string | null; selfieKind: 'face' | 'id' | null };
+/** `selfieKind`: 'face' (a selfie of just the face, kept as their verified photo when approved) or 'id' (holding the ID, older apps). `check`: the decision's record. */
+type IdCheck = {
+  id: string; email: string; name: string; status: string; submittedAt: number | null; note: string | null; idPhotoUrl: string | null; selfieUrl: string | null;
+  selfieKind: 'face' | 'id' | null; createdAt: number; age: number | null; gender: string | null; avatarUrl: string | null; bookings: number; check: CheckRecord | null;
+};
+type CheckRecord = { kind: string; decision: 'approved' | 'rejected'; at: number; document: string | null; confirmedText: string; reason: string | null; by: string | null };
+const DOCS: [string, string][] = [['id-card', 'ID card'], ['passport', 'Passport'], ['residence-permit', 'Residence permit'], ['driving-licence', 'Driving licence']];
+type Ticks = { ticks: string[]; doc: string };
+const allTicked = (v: Ticks) => !!v.doc && v.ticks.length === 4;
 
-function IdChecks({ say, refresh }: Ctx) {
+/** What the admin checks before approving: the four ticks and the document type (kept as the record of the check). */
+function Checklist({ name, faceText, value, onChange }: { name: string; faceText: string; value: Ticks; onChange: (v: Ticks) => void }) {
+  const items: [string, string][] = [
+    ['genuine', 'The ID looks genuine and isn’t expired'],
+    ['adult', 'They are 18 or older (date of birth on the ID)'],
+    ['name', `The name matches the account${name ? `: ${name}` : ''}`],
+    ['face', faceText],
+  ];
+  const flip = (k: string) => onChange({ ...value, ticks: value.ticks.includes(k) ? value.ticks.filter((x) => x !== k) : [...value.ticks, k] });
+  return (
+    <div className="row" style={{ alignItems: 'flex-start', gap: 18, borderTop: '1px solid var(--hair)', paddingTop: 12 }}>
+      <fieldset style={{ border: 0, margin: 0, padding: 0, flex: '2 1 360px', minWidth: 0, display: 'grid', gap: 8 }}>
+        <legend className="small" style={{ fontWeight: 700, padding: 0, marginBottom: 8 }}>Tick what you checked</legend>
+        {items.map(([k, l]) => (
+          <label key={k} className="small" style={{ display: 'flex', gap: 10, alignItems: 'center', cursor: 'pointer', fontSize: 14 }}>
+            <input type="checkbox" checked={value.ticks.includes(k)} onChange={() => flip(k)} style={{ width: 18, height: 18, accentColor: '#111111', flex: 'none' }} />{l}
+          </label>
+        ))}
+      </fieldset>
+      <label className="small" style={{ flex: '1 1 200px', display: 'grid', gap: 6, fontWeight: 700 }}>Document
+        <select value={value.doc} onChange={(e) => onChange({ ...value, doc: e.target.value })} style={{ border: '2px solid var(--ink)', borderRadius: 12, padding: '8px 10px', background: 'var(--white)', font: 'inherit', fontWeight: 700 }}>
+          <option value="">Choose…</option>
+          {DOCS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+      </label>
+    </div>
+  );
+}
+
+/** One line about a decided check: who, when, which document and what they confirmed. */
+function CheckLine({ check }: { check: CheckRecord | null }) {
+  if (!check) return <div className="small muted">Decided before ZeitMit kept a record of each check.</div>;
+  return (
+    <div className="small">
+      {check.decision === 'approved' ? 'Approved' : 'Rejected'} by <b>{check.by ?? 'an admin (account deleted)'}</b> · {when(check.at)}
+      {check.document ? ` · ${check.document}` : ''}{check.confirmedText ? ` · ${check.confirmedText}` : ''}
+    </div>
+  );
+}
+
+function IdChecks({ say, refresh, openPerson }: Ctx & { openPerson: (id: string) => void }) {
   const [status, setStatus] = useState<'pending' | 'approved' | 'rejected'>('pending');
   const [list, setList] = useState<IdCheck[] | null>(null);
   const load = useCallback(() => { setList(null); api<IdCheck[]>('GET', `/admin/verifications?status=${status}`).then(setList).catch((e) => say(e.message)); }, [status, say]);
   useEffect(load, [load]);
-  const decide = async (u: IdCheck, d: 'approve' | 'reject') => {
-    let reason: string | undefined;
-    if (d === 'reject') {
-      const r = prompt(`Why can’t ${u.email} be verified? They’ll see this message.`, 'The photos weren’t clear enough to verify you.');
-      if (r === null) return;
-      reason = r;
-    }
-    try {
-      await api('POST', `/admin/verifications/${u.id}/${d}`, { reason });
-      say(d === 'reject' ? `${u.email} rejected. Photos deleted.` : u.selfieKind === 'face' ? `${u.email} can book now. ID photo deleted, selfie kept as their verified photo.` : `${u.email} can book now. Photos deleted.`);
-      load(); refresh();
-    } catch (e) { say((e as Error).message); }
-  };
   return (
     <>
       <h1>ID checks</h1>
-      <p className="muted">Customers verify once before their first booking. Approved companions are verified automatically.</p>
+      <p className="muted">Customers verify once before their first booking. Approved companions were checked when they applied.</p>
       <div className="tabs">
-        {(['pending', 'approved', 'rejected'] as const).map((s) => <button key={s} className={status === s ? 'on' : ''} onClick={() => setStatus(s)}>{s[0].toUpperCase() + s.slice(1)}</button>)}
+        {(['pending', 'approved', 'rejected'] as const).map((s) => <button key={s} className={status === s ? 'on' : ''} onClick={() => setStatus(s)}>{s === 'pending' ? 'Waiting' : s[0].toUpperCase() + s.slice(1)}</button>)}
       </div>
       {!list ? <p className="muted">Loading…</p> : !list.length ? <p className="muted">Nothing here.</p> : (
-        <div className="grid">
-          {list.map((u) => (
-            <div key={u.id} className="card" style={{ display: 'grid', gap: 10 }}>
-              <div className="row" style={{ justifyContent: 'space-between' }}>
-                <h2 style={{ fontSize: 22 }}>{u.name || '—'}</h2>
-                <span className="muted small">{u.email}{u.submittedAt ? ` · sent ${when(u.submittedAt)}` : ''}</span>
+        <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr)' }}>
+          {list.map((u) => status === 'pending'
+            ? <IdCheckCard key={u.id} u={u} say={say} openPerson={openPerson} onDone={() => { load(); refresh(); }} />
+            : (
+              <div key={u.id} className="card" style={{ display: 'grid', gap: 8 }}>
+                <div className="row" style={{ justifyContent: 'space-between' }}>
+                  <h2 style={{ fontSize: 20, overflowWrap: 'anywhere', minWidth: 0 }}><PersonLink id={u.id} name={u.name || u.email} open={openPerson} /></h2>
+                  <span className="muted small" style={{ overflowWrap: 'anywhere', minWidth: 0 }}>{u.email}{u.submittedAt ? ` · sent ${when(u.submittedAt)}` : ''}</span>
+                </div>
+                <CheckLine check={u.check} />
+                {u.note && u.status === 'rejected' ? <div className="small muted">They were told: {u.note}</div> : null}
               </div>
-              {status === 'pending' ? (
-                <>
-                  <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                    {([['ID document', u.idPhotoUrl], [u.selfieKind === 'face' ? 'Selfie (becomes their verified photo)' : 'Selfie with ID', u.selfieUrl]] as const).map(([l, url]) => (
-                      <div key={l} style={{ display: 'grid', gap: 4 }}>
-                        <div className="small" style={{ fontWeight: 700 }}>{l}</div>
-                        {url ? <a href={photoSrc(url, true)} target="_blank" rel="noreferrer"><img className="idphoto" src={photoSrc(url, true)} alt={l} /></a> : <div className="err">Missing</div>}
-                      </div>
-                    ))}
-                  </div>
-                  {u.selfieKind === 'face' ? (
-                    <div className="small muted">Check: the ID looks genuine, the person is 18+, the face in the selfie matches the ID photo, and the name matches the account. The selfie must show just their face, clearly: companions they book see it to know who’s coming. Approving deletes the ID photo and keeps the selfie as their verified photo; rejecting deletes both. Click a photo to enlarge it.</div>
-                  ) : (
-                    <div className="small muted">Check: the ID looks genuine, the person is 18+, the face in the selfie matches the ID, and the name matches the account. Click a photo to enlarge it. Both photos are deleted when you decide (sent from an older app, so there’s no verified photo).</div>
-                  )}
-                  <div className="row">
-                    <button className="btn green" disabled={!u.idPhotoUrl || !u.selfieUrl} onClick={() => void decide(u, 'approve')}>Approve</button>
-                    <button className="btn red" onClick={() => void decide(u, 'reject')}>Reject</button>
-                  </div>
-                </>
-              ) : u.note ? <div className="small muted">Reason: {u.note}</div> : null}
-            </div>
-          ))}
+            ))}
         </div>
       )}
     </>
   );
 }
 
+/** A waiting check: the ID photo and selfie, their profile beside them, the four ticks and the document type. */
+function IdCheckCard({ u, say, onDone, openPerson }: { u: IdCheck; say: (m: string) => void; onDone: () => void; openPerson: (id: string) => void }) {
+  const [v, setV] = useState<Ticks>({ ticks: [], doc: '' });
+  const [busy, setBusy] = useState(false);
+  const decide = async (d: 'approve' | 'reject') => {
+    let reason: string | undefined;
+    if (d === 'reject') {
+      const r = prompt(`Why can’t ${u.email} be verified? They’ll see this message.`, 'The photos weren’t clear enough to verify you.');
+      if (r === null) return;
+      reason = r;
+    }
+    setBusy(true);
+    try {
+      await api('POST', `/admin/verifications/${u.id}/${d}`, { reason, docType: v.doc || undefined, confirmed: v.ticks });
+      say(d === 'reject' ? `${u.email} rejected. Photos deleted.` : u.selfieKind === 'face' ? `${u.email} can book now. ID photo deleted, selfie kept as their verified photo.` : `${u.email} can book now. Photos deleted.`);
+      onDone();
+    } catch (e) { say((e as Error).message); } finally { setBusy(false); }
+  };
+  const fact = (k: string, val: ReactNode) => <div className="kv"><span className="muted">{k}</span><b style={{ textAlign: 'right' }}>{val}</b></div>;
+  return (
+    <div className="card" style={{ display: 'grid', gap: 14 }}>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <h2 style={{ fontSize: 22, overflowWrap: 'anywhere', minWidth: 0 }}><PersonLink id={u.id} name={u.name || '—'} open={openPerson} /></h2>
+        <span className="muted small" style={{ overflowWrap: 'anywhere', minWidth: 0 }}>{u.email}{u.submittedAt ? ` · sent ${when(u.submittedAt)}` : ''}</span>
+      </div>
+      <div className="row" style={{ alignItems: 'flex-start', gap: 16 }}>
+        {([['ID document', u.idPhotoUrl, '1 1 260px'], [u.selfieKind === 'face' ? 'Selfie (becomes their verified photo)' : 'Selfie with ID', u.selfieUrl, '0 1 220px']] as const).map(([l, url, flex]) => (
+          <div key={l} style={{ display: 'grid', gap: 4, flex, minWidth: 0 }}>
+            <div className="small" style={{ fontWeight: 700 }}>{l}</div>
+            {url ? <a href={photoSrc(url, true)} target="_blank" rel="noreferrer"><img className="idphoto" src={photoSrc(url, true)} alt={l} /></a> : <div className="err">Missing</div>}
+          </div>
+        ))}
+        <div style={{ flex: '1 1 240px', minWidth: 0, background: 'var(--cream)', borderRadius: 14, padding: '12px 14px', display: 'grid', gap: 6, fontSize: 14 }}>
+          <div className="small" style={{ fontWeight: 700 }}>Their profile, to compare</div>
+          {fact('Name on the account', u.name || '—')}
+          {fact('Age on their profile', u.age ?? 'Not given')}
+          {fact('Gender', u.gender === 'w' ? 'Woman' : u.gender === 'm' ? 'Man' : u.gender === 'nb' ? 'Non-binary' : 'Not given')}
+          {fact('Joined', when(u.createdAt))}
+          {fact('Bookings', u.bookings || 'None yet')}
+          <button className="link" style={{ justifySelf: 'start' }} onClick={() => openPerson(u.id)}>Open their person page →</button>
+        </div>
+      </div>
+      <Checklist name={u.name} faceText={u.selfieKind === 'face' ? 'The face in the selfie matches the ID photo' : 'The face in the selfie matches the ID they hold'} value={v} onChange={setV} />
+      <div className="row">
+        <button className="btn green" disabled={busy || !u.idPhotoUrl || !u.selfieUrl || !allTicked(v)} onClick={() => void decide('approve')}>Approve</button>
+        <button className="btn red" disabled={busy} onClick={() => void decide('reject')}>Reject</button>
+        {!allTicked(v) ? <span className="small muted">Approve works once all four are ticked and the document is chosen.</span> : null}
+      </div>
+      <div className="small muted" style={{ background: 'var(--cream)', borderRadius: 10, padding: '8px 10px', lineHeight: 1.5 }}>
+        {u.selfieKind === 'face'
+          ? 'The selfie must show just their face, clearly: companions they book see it to know who’s coming. Approving deletes the ID photo and keeps the selfie as their verified photo; rejecting deletes both. ZeitMit keeps a record instead: who checked, when, the document type and what you ticked. Click a photo to enlarge it.'
+          : 'Sent from an older app, so there’s no verified photo. Both photos are deleted when you decide; ZeitMit keeps a record: who checked, when, the document type and what you ticked. Click a photo to enlarge it.'}
+      </div>
+    </div>
+  );
+}
+
 type Applicant = {
   id: string; name: string; email: string; ageValue: number | null; area: string; tagline: string; bio: string; rate: number;
   interests: string[]; langs: [string, string][]; acts: string[]; ok: string[]; okVideo?: string[]; photoUrl: string | null; idPhotoUrl: string | null; status: string;
-  g: 'w' | 'm' | 'nb'; pron?: string; gallery?: string[];
+  g: 'w' | 'm' | 'nb'; pron?: string; gallery?: string[]; check: CheckRecord | null;
 };
 
-function Companions({ say, refresh }: Ctx) {
+/** A companion application's ID check: the selfie holding their ID, the four ticks and the document type. */
+function CompanionCheck({ a, decide }: { a: Applicant; decide: (a: Applicant, d: 'approve' | 'reject', v: Ticks) => Promise<void> }) {
+  const [v, setV] = useState<Ticks>({ ticks: [], doc: '' });
+  return (
+    <>
+      <div className="small" style={{ fontWeight: 700, marginTop: 6 }}>ID check: selfie holding ID</div>
+      {a.idPhotoUrl ? <a href={photoSrc(a.idPhotoUrl, true)} target="_blank" rel="noreferrer"><img className="idphoto" src={photoSrc(a.idPhotoUrl, true)} alt="ID verification photo" /></a> : <div className="err">No ID photo uploaded.</div>}
+      <Checklist name={a.name} faceText="The face matches the ID they hold" value={v} onChange={setV} />
+      <div className="row" style={{ marginTop: 6 }}>
+        <button className="btn green" disabled={!a.idPhotoUrl || !allTicked(v)} onClick={() => void decide(a, 'approve', v)}>Approve</button>
+        <button className="btn red" onClick={() => void decide(a, 'reject', v)}>Reject</button>
+        {!allTicked(v) ? <span className="small muted">Approve works once all four are ticked and the document is chosen.</span> : null}
+      </div>
+      <div className="small muted">The photo is deleted when you decide. ZeitMit keeps a record: who checked, when, the document type and what you ticked.</div>
+    </>
+  );
+}
+
+function Companions({ say, refresh, openPerson }: Ctx & { openPerson: (id: string) => void }) {
   const [status, setStatus] = useState<'pending' | 'approved' | 'rejected'>('pending');
   const [list, setList] = useState<Applicant[] | null>(null);
   const load = useCallback(() => { setList(null); api<Applicant[]>('GET', `/admin/companions?status=${status}`).then(setList).catch((e) => say(e.message)); }, [status, say]);
   useEffect(load, [load]);
-  const decide = async (a: Applicant, d: 'approve' | 'reject') => {
+  const decide = async (a: Applicant, d: 'approve' | 'reject', v: Ticks) => {
     if (d === 'reject' && !confirm(`Reject ${a.name}? Their ID photo will be deleted.`)) return;
     try {
-      await api('POST', `/admin/companions/${a.id}/${d}`);
+      await api('POST', `/admin/companions/${a.id}/${d}`, { docType: v.doc || undefined, confirmed: v.ticks });
       say(d === 'approve' ? `${a.name} is live. ID photo deleted.` : `${a.name} rejected. ID photo deleted.`);
       load(); refresh();
     } catch (e) { say((e as Error).message); }
@@ -273,7 +374,7 @@ function Companions({ say, refresh }: Ctx) {
               {a.photoUrl ? <img className="photo" src={photoSrc(a.photoUrl)} alt={`${a.name}’s listing photo`} /> : <div className="photo">No listing photo</div>}
               <div style={{ display: 'grid', gap: 8 }}>
                 <div className="row" style={{ justifyContent: 'space-between' }}>
-                  <h2 style={{ fontSize: 24 }}>{a.name}{a.ageValue ? `, ${a.ageValue}` : ''}</h2>
+                  <h2 style={{ fontSize: 24 }}><PersonLink id={a.id} name={a.name} open={openPerson} />{a.ageValue ? `, ${a.ageValue}` : ''}</h2>
                   <span className="muted small">{a.email}</span>
                 </div>
                 <div className="small"><b>{eur(a.rate * 100)}/h</b> · {({ w: 'Woman', m: 'Man', nb: 'Non-binary' } as const)[a.g]}{a.pron ? ` (${a.pron})` : ''} · {a.area} · “{a.tagline}”</div>
@@ -284,20 +385,13 @@ function Companions({ say, refresh }: Ctx) {
                   {(a.gallery ?? []).map((u) => <a key={u} href={photoSrc(u)} target="_blank" rel="noreferrer"><img className="thumb" src={photoSrc(u)} alt={`${a.name}’s photo`} /></a>)}
                   <span className="small muted">{(a.gallery ?? []).length} more photo{(a.gallery ?? []).length === 1 ? '' : 's'} · check they show the same person and nothing explicit</span>
                 </div>
-                {status === 'pending' ? (
+                {status === 'pending' ? <CompanionCheck a={a} decide={decide} /> : (
                   <>
-                    <div className="small" style={{ fontWeight: 700, marginTop: 6 }}>ID check: selfie holding ID</div>
-                    {a.idPhotoUrl ? <img className="idphoto" src={photoSrc(a.idPhotoUrl, true)} alt="ID verification photo" /> : <div className="err">No ID photo uploaded.</div>}
-                    <div className="small muted">Check: face matches the ID, the person is 18+, the ID looks genuine. The photo is deleted when you decide.</div>
+                    <CheckLine check={a.check} />
                     <div className="row" style={{ marginTop: 6 }}>
-                      <button className="btn green" disabled={!a.idPhotoUrl} onClick={() => void decide(a, 'approve')}>Approve</button>
-                      <button className="btn red" onClick={() => void decide(a, 'reject')}>Reject</button>
+                      <button className="btn red" onClick={() => void remove(a)}>Remove listing</button>
                     </div>
                   </>
-                ) : (
-                  <div className="row" style={{ marginTop: 6 }}>
-                    <button className="btn red" onClick={() => void remove(a)}>Remove listing</button>
-                  </div>
                 )}
               </div>
             </div>
@@ -311,6 +405,7 @@ function Companions({ say, refresh }: Ctx) {
 type BookingRow = {
   id: string; status: string; kind: 'meet' | 'video'; pay_status: string; activity: string; starts_at: number; ends_at: number; created_at: number;
   expires_at: number; decided_at: number | null; conflict_with: string | null; total: number; customer: string; companion: string; companion_tz: string | null;
+  customer_id: string; companion_id: string;
   cancel_note: string | null; cancelled_by: string | null; cancel_reason: string | null;
   /** ZeitMit's fee (kept once accepted), the companion's share (what they earned, once settled), what went back. */
   fee: number; subtotal: number; refunded: number;
@@ -341,7 +436,7 @@ const span = (s: number, e: number, tz?: string | null) => {
   return `${d}, ${t(s)}–${t(e)}${zone !== 'Europe/Berlin' ? ` (${zone})` : ''}`;
 };
 
-function Bookings({ say, refresh, openCall }: Ctx & { openCall: (id: string) => void }) {
+function Bookings({ say, refresh, openCall, openPerson }: Ctx & { openCall: (id: string) => void; openPerson: (id: string) => void }) {
   const [status, setStatus] = useState<string>('');
   const [q, setQ] = useState('');
   const [list, setList] = useState<{ bookings: BookingRow[]; counts: Record<string, number> } | null>(null);
@@ -416,7 +511,7 @@ function Bookings({ say, refresh, openCall }: Ctx & { openCall: (id: string) => 
                 <tr key={b.id}>
                   <td>{span(b.starts_at, b.ends_at, b.companion_tz)}<div className="small muted">booked {when(b.created_at)}</div></td>
                   <td>{b.kind === 'video' ? 'Video' : 'In person'}</td>
-                  <td>{b.customer}</td><td>{b.companion}</td><td>{b.activity}</td>
+                  <td><PersonLink id={b.customer_id} name={b.customer} open={openPerson} /></td><td><PersonLink id={b.companion_id} name={b.companion} open={openPerson} /></td><td>{b.activity}</td>
                   <td><span className={`status s-${b.status}`}>{STATUS_LABEL[b.status] ?? b.status}</span>{b.status === 'pending' ? <div className="small muted">accept by {when(b.expires_at)}</div> : null}</td>
                   <td>{b.pay_status}</td>
                   <td>
@@ -459,7 +554,7 @@ function Bookings({ say, refresh, openCall }: Ctx & { openCall: (id: string) => 
 
 type UserRow = { id: string; email: string; name: string; role: string; suspended: number; id_status: string; created_at: number };
 
-function Users({ say }: Ctx) {
+function Users({ say, openPerson }: Ctx & { openPerson: (id: string) => void }) {
   const [q, setQ] = useState('');
   const [list, setList] = useState<UserRow[] | null>(null);
   const load = useCallback(() => { api<UserRow[]>('GET', `/admin/users?q=${encodeURIComponent(q)}`).then(setList).catch((e) => say(e.message)); }, [q, say]);
@@ -498,7 +593,7 @@ function Users({ say }: Ctx) {
             <thead><tr><th>Email</th><th>Name</th><th>Role</th><th>ID</th><th>Joined</th><th /></tr></thead>
             <tbody>{list.map((u) => (
               <tr key={u.id} style={{ opacity: u.suspended ? 0.55 : 1 }}>
-                <td>{u.email}</td><td>{u.name || '—'}</td><td>{u.role}</td><td>{u.id_status}</td><td>{when(u.created_at)}</td>
+                <td><PersonLink id={u.id} name={u.email} open={openPerson} /></td><td>{u.name || '—'}</td><td>{u.role}</td><td>{u.id_status}</td><td>{when(u.created_at)}</td>
                 <td>{u.role !== 'admin' ? (
                   <div className="row" style={{ flexWrap: 'nowrap' }}>
                     <button className={`btn ${u.suspended ? '' : 'red'}`} onClick={() => void toggle(u)}>{u.suspended ? 'Reactivate' : 'Suspend'}</button>

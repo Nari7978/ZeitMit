@@ -53,6 +53,12 @@ export const WARNING = {
   body: 'We received a report about you. Please keep to our community guidelines: public places, nothing sexual, no contact or payment outside ZeitMit. If it happens again, we may suspend your account.',
 };
 
+/** Sends someone the formal warning (a notification and a push) and counts it on their account. */
+export async function sendWarning(env: Env, userId: string, ctx?: Ctx) {
+  await env.DB.prepare('UPDATE users SET warnings = warnings + 1, warned_at = ? WHERE id = ?').bind(now(), userId).run();
+  await notify(env, userId, { icon: 'shield-alert', tone: 'warning', title: WARNING.title, body: WARNING.body, go: '' }, ctx);
+}
+
 /** Ready-made answers for the team; `action` runs with it when they tick the box. {name}: the requester's first name. */
 export const SAVED_REPLIES: { id: string; title: string; action?: 'refund' | 'release' | 'warn' | 'suspend'; en: string; de: string }[] = [
   {

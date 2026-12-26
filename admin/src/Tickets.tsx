@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { api, when } from './api';
 import { MeetUp } from './MeetUp';
+import { PersonLink } from './Person';
 import { clock, type Ctx } from './shared';
 
 type Category = 'safety' | 'report' | 'feedback' | 'payment' | 'account' | 'website' | 'other';
@@ -96,9 +97,9 @@ function Due({ at, now }: { at: number | null; now: number }) {
 }
 
 /** The Tickets page: the queue, or one ticket. `open` lives in App, so the ticket stays open around a call log. */
-export function Tickets({ say, refresh, open, setOpen, openCall }: Ctx & { open: string | null; setOpen: (id: string | null) => void; openCall: (id: string) => void }) {
+export function Tickets({ say, refresh, open, setOpen, openCall, openPerson }: Ctx & { open: string | null; setOpen: (id: string | null) => void; openCall: (id: string) => void; openPerson: (id: string) => void }) {
   return open
-    ? <Ticket key={open} id={open} say={say} refresh={refresh} back={() => { setOpen(null); refresh(); }} go={setOpen} openCall={openCall} />
+    ? <Ticket key={open} id={open} say={say} refresh={refresh} back={() => { setOpen(null); refresh(); }} go={setOpen} openCall={openCall} openPerson={openPerson} />
     : <TicketQueue say={say} open={setOpen} />;
 }
 
@@ -232,7 +233,7 @@ function NewTicket({ say, done }: { say: Ctx['say']; done: (id: string) => void 
 
 // ---------------------------------------------------------------- One ticket
 
-function Ticket({ id, say, refresh, back, go, openCall }: Ctx & { id: string; back: () => void; go: (id: string) => void; openCall: (id: string) => void }) {
+function Ticket({ id, say, refresh, back, go, openCall, openPerson }: Ctx & { id: string; back: () => void; go: (id: string) => void; openCall: (id: string) => void; openPerson: (id: string) => void }) {
   const [t, setT] = useState<Detail | null>(null);
   const [now, setNow] = useState(nowS());
   const [evidence, setEvidence] = useState(false);
@@ -395,8 +396,8 @@ function Ticket({ id, say, refresh, back, go, openCall }: Ctx & { id: string; ba
         <div style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="card" style={{ display: 'grid', gap: 12 }}>
             <h2 style={{ fontSize: 18 }}>People</h2>
-            {req ? <PersonBlock p={req} label="raised it" role={visitor ? 'Website · not signed up' : roleOf(req)} /> : <div className="small muted">Opened automatically by ZeitMit.</div>}
-            {about ? <div style={{ borderTop: '1px solid var(--hair)', paddingTop: 12 }}><PersonBlock p={about} label={t.category === 'report' ? 'reported' : 'about'} role={roleOf(about)} /></div> : null}
+            {req ? <PersonBlock p={req} label="raised it" role={visitor ? 'Website · not signed up' : roleOf(req)} open={openPerson} /> : <div className="small muted">Opened automatically by ZeitMit.</div>}
+            {about ? <div style={{ borderTop: '1px solid var(--hair)', paddingTop: 12 }}><PersonBlock p={about} label={t.category === 'report' ? 'reported' : 'about'} role={roleOf(about)} open={openPerson} /></div> : null}
           </div>
 
           {b ? (
@@ -449,14 +450,14 @@ const tabStyle = (on: boolean): CSSProperties => ({
   background: on ? 'var(--ink)' : 'var(--white)', color: on ? 'var(--white)' : 'var(--ink)',
 });
 
-function PersonBlock({ p, label, role }: { p: Person | Visitor; label: string; role: string }) {
+function PersonBlock({ p, label, role, open }: { p: Person | Visitor; label: string; role: string; open: (id: string) => void }) {
   if (isVisitor(p)) {
     return <div style={{ display: 'grid', gap: 2 }}><b>{p.name} <span style={{ fontWeight: 400, color: 'var(--gray)' }}>· {label}</span></b><span className="small muted">{role} · {p.email}</span></div>;
   }
   const facts = [role, p.idChecked ? 'ID checked' : 'ID not checked', `${p.bookings} booking${p.bookings === 1 ? '' : 's'}`, p.lang === 'de' ? 'uses the app in German' : null].filter(Boolean).join(' · ');
   return (
     <div style={{ display: 'grid', gap: 2 }}>
-      <b>{p.name} <span style={{ fontWeight: 400, color: 'var(--gray)' }}>· {label}</span></b>
+      <b><PersonLink id={p.id} name={p.name} open={open} /> <span style={{ fontWeight: 400, color: 'var(--gray)' }}>· {label}</span></b>
       <span className="small muted" style={{ overflowWrap: 'anywhere' }}>{p.email}</span>
       <span className="small">{facts}</span>
       <span className="small" style={{ fontWeight: p.reports60 ? 700 : 400, color: p.reports60 > 1 ? '#b3263f' : undefined }}>

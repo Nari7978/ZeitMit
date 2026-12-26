@@ -39,7 +39,7 @@ async function verifyId(user) {
   const doc = await call('POST', '/photos', user.token, { kind: 'id', data: PIXEL });
   const selfie = await call('POST', '/photos', user.token, { kind: 'id', data: PIXEL });
   const sub = await call('POST', '/me/verification', user.token, { idPhotoId: doc.data.id, selfiePhotoId: selfie.data.id });
-  const dec = await call('POST', `/admin/verifications/${user.user.id}/approve`, adminToken(user.user.id));
+  const dec = await call('POST', `/admin/verifications/${user.user.id}/approve`, adminToken(user.user.id), { docType: 'id-card', confirmed: ['genuine', 'adult', 'name', 'face'] });
   return { sub, dec, doc: doc.data, selfie: selfie.data };
 }
 

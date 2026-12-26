@@ -7,7 +7,7 @@ import { ACT_LABEL, type ActId } from '../types';
 import { alertAdmins, notify } from '../lib/notify';
 import {
   addEvent, backfillTickets, CATEGORIES, endOfToday, loadTicket, openTicket, PRIORITIES, PRIORITY_LABEL, REOPEN_S, REOPENED_TEXT, REPLY_S,
-  replyToRequester, SAVED_REPLIES, setStatus, STATUSES, ticketNo, WARNING, type Category, type Priority, type Status, type TicketRow,
+  replyToRequester, SAVED_REPLIES, sendWarning, setStatus, STATUSES, ticketNo, type Category, type Priority, type Status, type TicketRow,
 } from '../lib/tickets';
 import { berlinWhen, euros, fail, now, parseJson } from '../lib/util';
 import { releaseBySupport } from './bookings';
@@ -358,7 +358,7 @@ ticketsAdmin.post('/:id/action', async (c) => {
     if (!p) fail(404, 'That account doesn’t exist any more.');
     if (p!.admin) fail(400, 'You can’t do that to an admin.');
     if (b.action === 'warn') {
-      await notify(c.env, target!, { icon: 'shield-alert', tone: 'warning', title: WARNING.title, body: WARNING.body, go: '' }, c.executionCtx);
+      await sendWarning(c.env, target!, c.executionCtx);
       done = `Warning sent to ${p!.name}.`;
     } else {
       if (p!.suspended) fail(409, `${p!.name} is suspended already.`);

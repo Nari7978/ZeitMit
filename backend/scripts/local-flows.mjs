@@ -116,7 +116,7 @@ ok(r.status === 409, 'a booking can only be refunded once');
     adult: true, rules: true, idPhotoId: idp.id,
   });
   ok(r.status === 201, 'new companion applies');
-  await call('POST', `/admin/companions/${co.user.id}/approve`, A);
+  await call('POST', `/admin/companions/${co.user.id}/approve`, A, { docType: 'id-card', confirmed: ['genuine', 'adult', 'name', 'face'] });
 
   const janaSlots = spaced((await call('GET', `/companions/${co.user.id}`)).data.slots, 2, 2);
   const earn = async ([date, time]) => {
