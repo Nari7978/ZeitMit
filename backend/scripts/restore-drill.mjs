@@ -23,9 +23,11 @@ const started = Date.now();
 
 // Wrangler runs outside the project folder, so databases are found by name through the Cloudflare API.
 const wrangler = (args) => execFileSync(WRANGLER, args, { cwd: work, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
-const rows = (db, sql) => JSON.parse(wrangler(['d1', 'execute', db, '--remote', '--json', '--command', sql]))[0].results;
+// One or more SQL statements (separated by ";"); the result rows of all of them.
+const rows = (db, sql) => JSON.parse(wrangler(['d1', 'execute', db, '--remote', '--json', '--command', sql])).flatMap((r) => r.results ?? []);
+// Row counts per table: one small statement per table, sent together.
 const countRows = (db, tables) =>
-  Object.fromEntries(rows(db, tables.map((t) => `SELECT '${t}' AS t, COUNT(*) AS n FROM "${t}"`).join(' UNION ALL ')).map((r) => [r.t, r.n]));
+  Object.fromEntries(rows(db, tables.map((t) => `SELECT '${t}' AS t, COUNT(*) AS n FROM "${t}"`).join('; ')).map((r) => [r.t, r.n]));
 const dropCopy = () => {
   try {
     wrangler(['d1', 'delete', COPY, '-y']);
@@ -33,7 +35,8 @@ const dropCopy = () => {
     // not there
   }
 };
-const why = (e) => String(e?.stderr || e?.message || e).replace(/\s+/g, ' ').slice(0, 400);
+// A failed wrangler call: its own error text (the end of what it printed), not the command line.
+const why = (e) => `${e?.stdout ?? ''} ${e?.stderr ?? ''}`.replace(/\s+/g, ' ').trim().slice(-500) || String(e?.message ?? e).slice(0, 300);
 
 // The test server's database is made by the first deploy that includes the test server.
 const exists = JSON.parse(wrangler(['d1', 'list', '--json'])).some((d) => d.name === SOURCE);
