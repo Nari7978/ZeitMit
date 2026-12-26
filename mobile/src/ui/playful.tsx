@@ -77,8 +77,9 @@ export function FaceMarquee({ people, running, onOpen }: { people: Companion[]; 
     loop.start();
     return () => loop.stop();
   }, [moving, width, people.length, x]);
+  // The extra copies only fill the moving row: screen readers and the keyboard get each face once.
   const faces = useMemo(() => (canMove ? Array.from({ length: copies }, () => people).flat() : people).map((c, k) => (
-    <Pressable key={c.id + ':' + k} accessibilityRole="button" accessibilityLabel={c.name} onPress={() => onOpen(c.id)} style={{ width: FACE, alignItems: 'center', gap: 6 }}>
+    <Pressable key={c.id + ':' + k} accessibilityRole="button" accessibilityLabel={c.name} aria-hidden={k >= people.length || undefined} focusable={k < people.length} onPress={() => onOpen(c.id)} style={{ width: FACE, alignItems: 'center', gap: 6 }}>
       <View style={{ width: FACE, height: FACE, borderRadius: FACE / 2, borderWidth: 2.5, borderColor: colors.ink, overflow: 'hidden', backgroundColor: colors.white, transform: [{ rotate: k % 2 ? '4deg' : '-4deg' }] }}>
         <Photo hue={c.hue} url={c.photoUrl} />
       </View>

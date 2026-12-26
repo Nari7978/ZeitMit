@@ -204,6 +204,13 @@ jobs:
                 echo "::notice::Availability of $FIRST: $A — older apps' start times this week: $SLOTS — boundaries picked: $B"
                 case "$A$SLOTS$B" in *failed*) echo "::warning::A companion check didn't answer as expected: $A / $SLOTS / $B";; esac
               fi
+              # Speed: 20 read-only calls each to the health check and the public companion list. Measured from
+              # GitHub's servers (usually in the US), so people in Germany get faster answers. Shown; never fails the deploy.
+              speed() { for n in $(seq 1 20); do curl -s -o /dev/null -m 20 -w '%{time_total}\n' "$URL$1"; done | sort -n | awk '{a[NR]=$1} END {printf "%d %d", a[int(NR*0.5)]*1000, a[int(NR*0.95)]*1000}'; }
+              read -r H50 H95 <<< "$(speed /)"
+              read -r L50 L95 <<< "$(speed /companions)"
+              echo "::notice::Speed from GitHub's servers (usually in the US): health check p50 ${H50} ms, p95 ${H95} ms · companion list p50 ${L50} ms, p95 ${L95} ms"
+              if [ "${L95:-0}" -gt 1500 ]; then echo "::warning::The companion list was slow: p95 ${L95} ms from GitHub's servers."; fi
               exit 0
             fi
             sleep 10

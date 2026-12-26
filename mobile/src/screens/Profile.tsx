@@ -12,7 +12,7 @@ import { canMessage, goBack, messageCompanion, openBooking, openInstant, openQui
 import { daysOf, firstStart, timeOf, useAvailability, type Availability } from '../lib/avail';
 import { whenAt } from '../lib/dates';
 import { Icon } from '../ui/Icon';
-import { Chip, fitSize, H, PressBox, Row, Stripes, Txt, Photo } from '../ui/primitives';
+import { Chip, fitSize, H, PressBox, Row, Txt, Photo } from '../ui/primitives';
 import { CircleButton, SaveButton, SecondaryButton, Unavailable, usePullRefresh, useTopPad } from '../ui/common';
 import { getLang, locale, t } from '../i18n';
 import { useAppWidth } from '../ui/layout';
@@ -293,7 +293,7 @@ export default function Profile() {
                   key={day?.date ?? i}
                   accessibilityRole="button"
                   accessibilityLabel={t(d ? (n ? `${d.full}, free from ${first}` : `${d.full}, not free`) : 'Loading')}
-                  accessibilityState={{ disabled: !n }}
+                  aria-disabled={!n}
                   onPress={() => n && openBooking(c.id, day!.date, kinds.length > 1 ? stripKind : undefined)}
                   style={{ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: n ? colors.ink : colors.cream, backgroundColor: n ? colors.white : colors.cream }}
                 >

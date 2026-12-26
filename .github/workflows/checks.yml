@@ -1,0 +1,55 @@
+name: Code checks
+
+# Runs on every push: the code checker (ESLint) for the server, admin panel and app, and the click-through test
+# (app and admin panel against a local API with demo data, with an accessibility scan).
+# It deploys nothing, needs no secrets and never touches production.
+on:
+  push:
+    branches: [claude/awesome-knuth-6avmg9, main]
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Code checker (ESLint)
+        run: npm run lint
+
+  click-through:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+            admin/package-lock.json
+            mobile/package-lock.json
+      - name: Install (repo checks, server, admin panel, app)
+        run: |
+          npm ci
+          (cd backend && npm ci)
+          (cd admin && npm ci)
+          (cd mobile && npm ci)
+      - name: Browser for the test
+        run: npx playwright install --with-deps chromium
+      - name: Click-through test (app and admin panel, with accessibility scan)
+        run: bash e2e/run.sh
+      - name: Server log
+        if: failure()
+        run: tail -80 .e2e/api.log || true

@@ -6,7 +6,7 @@ import { untilLabel } from '../lib/dates';
 import { CODE_OPENS_HOURS, FREE_CANCEL_HOURS, hasArrived, priceOf, useStore, type Booking } from '../store';
 import { bookAgain, joinVideoDate, openBookingChat, openProfile, openReschedule } from '../nav';
 import { Icon } from '../ui/Icon';
-import { Box, Enter, H, Row, Stripes, Txt, Photo } from '../ui/primitives';
+import { Box, Enter, H, Row, Txt, Photo } from '../ui/primitives';
 import { EmptyState, Pill, PrimaryButton, StatusCover, TextButton, usePullRefresh, useTopPad } from '../ui/common';
 import { BellButton } from '../ui/HeaderButtons';
 import { useNavBottom } from '../ui/chrome';
@@ -50,7 +50,7 @@ export default function Bookings() {
                 <Pressable
                   key={k}
                   accessibilityRole="tab"
-                  accessibilityState={{ selected: on }}
+                  aria-selected={on}
                   onPress={() => useStore.setState({ btab: k })}
                   style={{ flex: 1, height: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: narrow ? 2 : 4, paddingHorizontal: 2 }}
                 >

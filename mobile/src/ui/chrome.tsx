@@ -22,6 +22,7 @@ export function NavBar({ state, navigateToTab, items }: BottomTabBarProps & { it
   const bottom = useNavBottom();
   return (
     <View
+      accessibilityRole="tablist"
       style={{
         position: 'absolute', left: 14, right: 14, bottom, height: 66, paddingHorizontal: 4, borderRadius: 999, backgroundColor: colors.ink,
         flexDirection: 'row', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 10 }, elevation: 12,
@@ -36,7 +37,7 @@ export function NavBar({ state, navigateToTab, items }: BottomTabBarProps & { it
             key={it.name}
             accessibilityRole="tab"
             accessibilityLabel={t(it.label)}
-            accessibilityState={{ selected: on }}
+            aria-selected={on}
             onPress={() => {
               useStore.getState().closeSheet();
               if (!on) navigateToTab(state.routes[idx].key);

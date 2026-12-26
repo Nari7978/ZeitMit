@@ -228,7 +228,7 @@ export function Toggle({ on, onPress, label, bordered, dark }: { on: boolean; on
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={t(label)}
-      accessibilityState={{ checked: on }}
+      aria-checked={on}
       onPress={onPress}
       // 30 px tall to look at, 46 px to tap (Apple: at least 44 pt)
       hitSlop={8}

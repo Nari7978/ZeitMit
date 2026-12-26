@@ -2,6 +2,7 @@
 node_modules/
 
 # Expo / build output
+.e2e/
 .expo/
 dist/
 web-build/

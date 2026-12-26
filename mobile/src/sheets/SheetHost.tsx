@@ -16,7 +16,7 @@ import { ArrivalStep, HereStatus, NotSamePerson, WhoToMeet } from '../ui/Arrival
 import { goBack, openBooking, openProfile } from '../nav';
 import { router } from 'expo-router';
 import { Icon } from '../ui/Icon';
-import { Box, Chip, Confetti, Enter, H, PressBox, Row, Stripes, Toggle, Txt, Photo } from '../ui/primitives';
+import { Box, Chip, Confetti, Enter, H, PressBox, Row, Toggle, Txt, Photo } from '../ui/primitives';
 import { CircleButton, PrimaryButton, SecondaryButton, TextButton, useKeyboardShown, useKeyboardTop } from '../ui/common';
 import { t } from '../i18n';
 import { sendSms, sendWhatsApp } from '../lib/whatsapp';
@@ -45,7 +45,7 @@ export function SheetHost() {
   return (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 80 }}>
       <Enter style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} duration={200}>
-        <Pressable accessibilityLabel={t('Close sheet')} onPress={close} style={{ flex: 1, backgroundColor: colors.scrim }} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Close sheet')} onPress={close} style={{ flex: 1, backgroundColor: colors.scrim }} />
       </Enter>
       <KeyboardAvoidingView behavior="padding" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: 0, justifyContent: 'flex-end' }} pointerEvents="box-none">
         <Animated.View
@@ -105,7 +105,7 @@ const BigTitle = ({ children }: { children: ReactNode }) => <H size={24} ls={-0.
 
 function OptionRow({ label, on, onPress, color = colors.ink, note, last, height = 54, size = 15 }: { label: string; on: boolean; onPress: () => void; color?: string; note?: string; last?: boolean; height?: number; size?: number }) {
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.hairline }}>
+    <Pressable accessibilityRole="radio" aria-checked={on} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.hairline }}>
       <Txt size={size} color={color} style={{ flex: 1 }}>{label}</Txt>
       {note ? <Txt size={12} color={colors.gray600}>{note}</Txt> : null}
       <Icon name={on ? 'circle-check' : 'circle'} size={20} color={on ? colors.ink : colors.gray400} />
@@ -199,7 +199,7 @@ function InstantSheet() {
         {options.map((m) => {
           const on = m === minutes;
           return (
-            <Pressable key={m} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => set({ minutes: m })}
+            <Pressable key={m} accessibilityRole="radio" aria-checked={on} onPress={() => set({ minutes: m })}
               style={{ width: '47.5%', flexGrow: 1, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, borderWidth: 2, borderColor: colors.ink, backgroundColor: on ? colors.butter : colors.white, gap: 2 }}>
               <Txt size={16} weight={700}>{lengthOf(m)}</Txt>
               <Txt size={14} color={colors.gray600}>{eur(Math.round(c.rate * m / 60 * 100) / 100)}</Txt>
@@ -210,7 +210,7 @@ function InstantSheet() {
       {c.okVideo?.length ? (
         <Txt size={12.5} lh={1.45} color={colors.gray600} style={{ marginTop: 12 }}>{`${c.name} is fine with: ${c.okVideo.map((x) => t(x)).join(', ')}.`}</Txt>
       ) : null}
-      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: ask.agree }} onPress={() => set({ agree: !ask.agree })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 }}>
+      <Pressable accessibilityRole="checkbox" aria-checked={ask.agree} onPress={() => set({ agree: !ask.agree })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 }}>
         <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: ask.agree ? colors.ink : colors.ink, backgroundColor: ask.agree ? colors.ink : colors.white, alignItems: 'center', justifyContent: 'center' }}>
           {ask.agree ? <Icon name="check" size={15} color={colors.white} /> : null}
         </View>
@@ -465,7 +465,7 @@ function FeedbackSheet() {
           const on = f.safe === o.k;
           return (
             <Pressable
-              key={o.k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={t(o.label)} onPress={() => set({ safe: o.k })}
+              key={o.k} accessibilityRole="radio" aria-checked={on} accessibilityLabel={t(o.label)} onPress={() => set({ safe: o.k })}
               style={{ flex: 1, height: 64, borderRadius: 16, borderWidth: 2, borderColor: on ? colors.ink : colors.hairline, backgroundColor: on ? o.bg : colors.white, alignItems: 'center', justifyContent: 'center', gap: 4 }}
             >
               <Icon name={o.icon} size={19} color={on ? o.fg : colors.gray600} />
@@ -720,7 +720,7 @@ const DateStrip = memo(function DateStrip({ today, selected, marked, onPick }: {
 function ClockField({ label, value, open, onToggle }: { label: string; value: number; open: boolean; onToggle: () => void }) {
   return (
     <Pressable
-      accessibilityRole="button" accessibilityLabel={`${t(label)} ${clockText(value)}`} accessibilityState={{ expanded: open }} onPress={onToggle}
+      accessibilityRole="button" accessibilityLabel={`${t(label)} ${clockText(value)}`} aria-expanded={open} onPress={onToggle}
       style={{ flex: 1, minWidth: 0, height: 56, borderRadius: 14, borderWidth: 2, borderColor: colors.ink, backgroundColor: open ? colors.butter : colors.white, alignItems: 'center', justifyContent: 'center' }}
     >
       <Txt size={11} color={colors.gray600}>{label}</Txt>
@@ -761,7 +761,7 @@ function ClockGrid({ value, min, max, onChange }: { value: number; min: number; 
           const on = m === value;
           return (
             <Pressable
-              key={q} accessibilityRole="button" accessibilityLabel={clockText(m)} accessibilityState={{ selected: on, disabled: !ok(m) }} disabled={!ok(m)} onPress={() => onChange(m)}
+              key={q} accessibilityRole="button" accessibilityLabel={clockText(m)} accessibilityState={{ selected: on }} aria-disabled={!ok(m)} disabled={!ok(m)} onPress={() => onChange(m)}
               style={{ flex: 1, height: 38, borderRadius: 10, borderWidth: 1, borderColor: ok(m) ? colors.ink : colors.butter, backgroundColor: on ? colors.ink : ok(m) ? colors.white : colors.butter, alignItems: 'center', justifyContent: 'center' }}
             >
               <Txt size={14} weight={600} color={on ? colors.white : ok(m) ? colors.ink : colors.gray350}>{`:${String(q).padStart(2, '0')}`}</Txt>

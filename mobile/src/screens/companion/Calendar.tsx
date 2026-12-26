@@ -101,7 +101,7 @@ export default function Calendar() {
         {WEEK.map((d, i) => {
           const ranges = (cal?.week ?? []).filter((r) => r.day === i);
           return (
-            <Pressable key={d} accessibilityRole="button" accessibilityLabel={`${t(d)}: ${rangesText(ranges, both)}`} onPress={() => editDay(i)}
+            <Pressable key={d} accessibilityRole="button" onPress={() => editDay(i)}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.hairline }}>
               <Txt size={14} weight={700} style={{ width: 40 }}>{d}</Txt>
               <Txt size={13.5} color={ranges.length ? colors.ink : colors.gray500} style={{ flex: 1 }}>{ranges.length ? rangesText(ranges, both) : 'Not available'}</Txt>
@@ -116,7 +116,7 @@ export default function Calendar() {
         <Txt size={15} weight={700}>Specific dates</Txt>
         <Txt size={12.5} lh={1.45} color={colors.gray600}>Set your own hours for a date, or take a day off. They replace your weekly hours that day. Customers can book up to 7 days ahead.</Txt>
         {dates.map((d) => (
-          <Pressable key={d.date} accessibilityRole="button" accessibilityLabel={`${dateLabel(d.date)}, ${rangesText(d.ranges, both)}`} onPress={() => editDate(d.date)}
+          <Pressable key={d.date} accessibilityRole="button" onPress={() => editDate(d.date)}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.hairline }}>
             <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: d.ranges.length ? colors.mintSoft : colors.redSoft, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name={d.ranges.length ? 'clock' : 'calendar-x'} size={17} color={d.ranges.length ? colors.greenDeep : colors.redDeep} />

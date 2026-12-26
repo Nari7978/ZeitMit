@@ -4,7 +4,7 @@ import { AM, msgTime, ST, whenShort } from '../data';
 import { useStore, type Convo } from '../store';
 import { openChat } from '../nav';
 import { Icon } from '../ui/Icon';
-import { Enter, H, Row, Stripes, Txt, Photo } from '../ui/primitives';
+import { Enter, H, Row, Txt, Photo } from '../ui/primitives';
 import { t } from '../i18n';
 import { StatusCover, usePullRefresh, useTopPad } from '../ui/common';
 import { BellButton } from '../ui/HeaderButtons';
@@ -21,7 +21,6 @@ export function ConvoRow({ x }: { x: Convo }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t(`${x.name}${unread ? `, ${unread} unread` : ''}`)}
       onPress={() => openChat(x.id)}
       style={({ pressed }) => ({ flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 20, backgroundColor: pressed ? colors.butter : 'transparent' })}
     >

@@ -7,7 +7,7 @@ import { A, ageStr, eur, freeOf, isDateCompanion, PREF, ratingStr, reviewsStr, S
 import { filterCount, filtered, toggleIn, useStore, type Filters } from '../store';
 import { openProfile } from '../nav';
 import { Icon } from '../ui/Icon';
-import { Chip, Enter, H, PressBox, Row, Stripes, Txt, Photo } from '../ui/primitives';
+import { Chip, Enter, H, PressBox, Row, Txt, Photo } from '../ui/primitives';
 import { EmptyState, SaveButton, SecondaryButton, StatusCover, TextButton, useTopPad, usePullRefresh } from '../ui/common';
 import { BellButton } from '../ui/HeaderButtons';
 import { useNavBottom } from '../ui/chrome';
@@ -150,7 +150,7 @@ export default function Search() {
             <View style={{ gap: 12, paddingHorizontal: 20 }}>
               {results.slice(0, shown).map((c) => (
                 <Enter key={c.id}>
-                  <PressBox shadow={4} fx="scale" onPress={() => openProfile(c.id)} accessibilityLabel={t(`${c.name}, ${eur(c.rate)} per hour`)} style={{ flexDirection: 'row', gap: 14, padding: 10, borderRadius: 22, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
+                  <PressBox shadow={4} fx="scale" onPress={() => openProfile(c.id)} style={{ flexDirection: 'row', gap: 14, padding: 10, borderRadius: 22, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
                     <View style={{ width: narrow ? 88 : 104, height: narrow ? 116 : 132, borderRadius: 16, overflow: 'hidden' }}>
                       <Photo hue={c.hue} url={c.photoUrl} />
                       <Txt kind="mono" size={9} weight={500} lh={1.35} color="rgba(23,21,43,.5)" style={{ position: 'absolute', left: 8, right: 8, bottom: 8 }}>{c.photoUrl ? '' : c.photo}</Txt>
@@ -161,7 +161,8 @@ export default function Search() {
                           <Txt size={17} weight={700} ls={-0.01} numberOfLines={2} style={{ flexShrink: 1 }}>{c.name}{ageStr(c)}</Txt>
                           {c.verified ? <Icon name="badge-check" size={16} /> : null}
                         </Row>
-                        <SaveButton id={c.id} variant="light" size={32} iconSize={15} style={{ marginTop: -4, marginRight: -2 }} />
+                        {/* Room for the heart, which sits on top of the card (a button inside a button can't be reached with a screen reader). */}
+                        <View style={{ width: 32, height: 32, marginTop: -4, marginRight: -2 }} />
                       </Row>
                       <Txt size={13} color={colors.gray600}>
                         {c.area} · {c.dist} · <Txt size={13}><Txt size={13} color={colors.amber}>★</Txt> {ratingStr(c)}</Txt> {reviewsStr(c)}
@@ -194,6 +195,7 @@ export default function Search() {
                       </Row>
                     </View>
                   </PressBox>
+                  <SaveButton id={c.id} variant="light" size={32} iconSize={15} style={{ position: 'absolute', top: 12, right: 12 }} />
                 </Enter>
               ))}
             </View>

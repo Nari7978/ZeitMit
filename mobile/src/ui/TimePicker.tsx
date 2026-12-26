@@ -20,7 +20,7 @@ export function DayStrip({ days, selected, onPick }: { days: Day[]; selected: st
         const on = selected === d.date;
         return (
           <Pressable
-            key={d.date} accessibilityRole="button" accessibilityLabel={open ? x.full : t(`${x.full}, not free`)} accessibilityState={{ selected: on, disabled: !open }}
+            key={d.date} accessibilityRole="button" accessibilityLabel={open ? x.full : t(`${x.full}, not free`)} accessibilityState={{ selected: on }} aria-disabled={!open}
             onPress={() => open && onPick(d.date)}
             style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: 4, paddingTop: 10, paddingBottom: 8, borderRadius: 14, borderWidth: 1, borderColor: colors.ink, backgroundColor: on ? colors.ink : open ? colors.white : 'transparent' }}
           >
@@ -112,7 +112,7 @@ export function StartPicker({ day, value, onPick }: { day: Day; value: number | 
               const on = u !== undefined && u === value;
               return (
                 <Pressable
-                  key={m} accessibilityRole="button" accessibilityLabel={`${cur.label}:${m}`} accessibilityState={{ selected: on, disabled: u === undefined }}
+                  key={m} accessibilityRole="button" accessibilityLabel={`${cur.label}:${m}`} accessibilityState={{ selected: on }} aria-disabled={u === undefined}
                   onPress={() => u !== undefined && onPick(u)}
                   style={{ flex: 1, height: 44, borderRadius: 12, borderWidth: 1, borderColor: u === undefined ? colors.butter : colors.ink, backgroundColor: on ? colors.ink : u === undefined ? colors.butter : colors.white, alignItems: 'center', justifyContent: 'center' }}
                 >
@@ -146,7 +146,7 @@ export function LengthPicker({ video, minutes, min, max, rate, onChange }: {
           const open = m >= min && m <= max;
           return (
             <Pressable
-              key={m} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !open }} onPress={() => open && onChange(m)}
+              key={m} accessibilityRole="radio" aria-checked={on} aria-disabled={!open} onPress={() => open && onChange(m)}
               style={{ width: '30%', flexGrow: 1, gap: 3, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1.5, borderColor: open ? colors.ink : colors.butter, backgroundColor: on ? colors.butter : open ? colors.white : colors.butter }}
             >
               {/* Small phones: "1½ hours" just fits (and shrinks a little on Android and iOS if it has to). */}
@@ -172,7 +172,7 @@ export function LengthPicker({ video, minutes, min, max, rate, onChange }: {
 function StepButton({ icon, label, on, onPress }: { icon: string; label: string; on: boolean; onPress: () => void }) {
   return (
     <Pressable
-      accessibilityRole="button" accessibilityLabel={t(label)} accessibilityState={{ disabled: !on }} disabled={!on} hitSlop={6} onPress={onPress}
+      accessibilityRole="button" accessibilityLabel={t(label)} aria-disabled={!on} disabled={!on} hitSlop={6} onPress={onPress}
       style={{ width: 44, height: 44, borderRadius: 14, borderWidth: 2, borderColor: on ? colors.ink : colors.gray350, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}
     >
       <Icon name={icon} size={18} color={on ? colors.ink : colors.gray350} />

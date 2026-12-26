@@ -263,7 +263,7 @@ export default function BookingFlow() {
               {acts.map((x) => {
                 const on = b.act === x;
                 return (
-                  <Pressable key={x} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => pickAct(x)}
+                  <Pressable key={x} accessibilityRole="radio" aria-checked={on} onPress={() => pickAct(x)}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: 42, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: on ? colors.ink : colors.white }}>
                     <Icon name={AM[x].icon} size={16} color={on ? colors.white : colors.ink} />
                     <Txt size={14} weight={600} color={on ? colors.white : colors.ink}>{AM[x].label}</Txt>
@@ -308,7 +308,7 @@ export default function BookingFlow() {
               {acts.map((x) => {
                 const on = b.act === x;
                 return (
-                  <Pressable key={x} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => pickAct(x)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: on ? colors.butter : colors.white }}>
+                  <Pressable key={x} accessibilityRole="radio" aria-checked={on} onPress={() => pickAct(x)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: on ? colors.butter : colors.white }}>
                     <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center' }}><Icon name={AM[x].icon} size={20} /></View>
                     <View style={{ flex: 1 }}>
                       <Txt size={16} weight={600}>{AM[x].label}</Txt>
@@ -518,7 +518,7 @@ function Boundaries({ c, kind, agree, onToggle }: { c: { name: string; ok: strin
         {(bd.ok.length ? bd.ok : [bd.none]).map((o) => <BoundaryChip key={o} label={o} icon="check" color={colors.greenDeep} />)}
         {bd.no.map((o) => <BoundaryChip key={o} label={o} icon="x" color={colors.redDeep} />)}
       </View>
-      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: agree }} onPress={onToggle} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 4 }}>
+      <Pressable accessibilityRole="checkbox" aria-checked={agree} onPress={onToggle} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 4 }}>
         <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: agree ? colors.roseDeep : colors.ink, backgroundColor: agree ? colors.roseDeep : colors.white, alignItems: 'center', justifyContent: 'center' }}>
           {agree ? <Icon name="check" size={14} color={colors.white} /> : null}
         </View>

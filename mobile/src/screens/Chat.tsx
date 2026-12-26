@@ -9,7 +9,7 @@ import { api, ApiError, wsUrl } from '../api';
 import { asksForCode, sharesCode } from '../lib/meetCode';
 import { bookAgain, goBack, openCustomer, toBookings } from '../nav';
 import { Icon } from '../ui/Icon';
-import { Box, Enter, Row, Stripes, Txt, TypingDots, Photo } from '../ui/primitives';
+import { Box, Enter, Row, Txt, TypingDots, Photo } from '../ui/primitives';
 import { CircleButton, PrimaryButton, TextButton, useKeyboardShown, usePullRefresh } from '../ui/common';
 import { convoContext } from './Messages';
 import { locale, t } from '../i18n';
@@ -311,7 +311,7 @@ export default function Chat() {
           placeholderTextColor={colors.gray500}
           style={[font('body'), { flex: 1, minWidth: 0, height: 46, paddingHorizontal: 18, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.sun, fontSize: 15, color: colors.ink, outlineStyle: 'none' } as object]}
         />
-        <Pressable accessibilityRole="button" accessibilityLabel={t('Send')} accessibilityState={{ disabled: !canSend }} onPress={() => void send()} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: canSend ? colors.ink : colors.track, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Send')} aria-disabled={!canSend} onPress={() => void send()} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: canSend ? colors.ink : colors.track, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="arrow-up" size={20} color={canSend ? colors.white : colors.gray500} />
         </Pressable>
       </Row>

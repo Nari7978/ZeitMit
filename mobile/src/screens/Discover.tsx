@@ -130,7 +130,7 @@ export default function Discover() {
           </Row>
 
           {ask ? (
-            <PressBox shadow={4} fx="push" onPress={() => openFeedback(ask.id)} accessibilityLabel={t(`How did it go with ${ask.companionName}?`)}
+            <PressBox shadow={4} fx="push" onPress={() => openFeedback(ask.id)}
               style={{ marginTop: 16, marginHorizontal: 20, padding: 14, borderRadius: 20, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.lilac, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="shield-check" size={20} />
@@ -185,7 +185,6 @@ export default function Discover() {
                       fx="push"
                       shadow={4}
                       onPress={() => searchWith({ acts: [st.id] })}
-                      accessibilityLabel={t(AM[st.id].label)}
                       style={{ flex: 1, aspectRatio: 1 / 0.98, borderRadius: 20, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: st.bg, padding: 12, justifyContent: 'space-between', transform: [{ rotate: st.tilt }] }}
                     >
                       <Icon name={AM[st.id].icon} size={26} color={st.fg} />
@@ -290,7 +289,7 @@ export default function Discover() {
             </View>
             {plenty && dateList.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingTop: 16, paddingHorizontal: 20 }}>
               {dateList.slice(0, 20).map((c) => (
-                <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={c.name} onPress={() => openProfile(c.id)} style={{ width: 132, gap: 8 }}>
+                <Pressable key={c.id} accessibilityRole="button" onPress={() => openProfile(c.id)} style={{ width: 132, gap: 8 }}>
                   <View style={{ height: 160, borderRadius: 18, overflow: 'hidden' }}><Photo hue={c.hue} url={c.photoUrl} /></View>
                   <View style={{ paddingHorizontal: 2 }}>
                     <Txt size={14} weight={600} numberOfLines={1}>{c.name}{ageStr(c)}</Txt>
@@ -328,11 +327,11 @@ export default function Discover() {
           <SectionHead dot title="Available today" onSeeAll={() => searchWith({ when: 'today' })} style={{ marginTop: 32, marginBottom: 14 }} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 20, paddingBottom: 4 }}>
             {today.slice(0, 20).map((c) => (
-              <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={c.name} onPress={() => openProfile(c.id)} style={{ width: 148, gap: 10 }}>
+              <View key={c.id} style={{ width: 148 }}>
+              <Pressable accessibilityRole="button" onPress={() => openProfile(c.id)} style={{ width: 148, gap: 10 }}>
                 <View style={{ height: 184, borderRadius: 20, overflow: 'hidden' }}>
                   <Photo hue={c.hue} url={c.photoUrl} />
                   <Txt kind="mono" size={9} weight={500} lh={1.4} color="rgba(23,21,43,.5)" style={{ position: 'absolute', left: 10, right: 10, bottom: 10 }}>{c.photoUrl ? '' : c.photo}</Txt>
-                  <SaveButton id={c.id} variant="photo" size={32} iconSize={15} style={{ position: 'absolute', top: 8, right: 8 }} />
                 </View>
                 <View style={{ gap: 2, paddingHorizontal: 2 }}>
                   <Txt size={15} weight={600}>{c.name}{ageStr(c)}</Txt>
@@ -340,6 +339,9 @@ export default function Discover() {
                   <FreeLine c={c} />
                 </View>
               </Pressable>
+              {/* Next to the card, not inside it: a button inside a button can't be reached with a screen reader. */}
+              <SaveButton id={c.id} variant="photo" size={32} iconSize={15} style={{ position: 'absolute', top: 8, right: 8 }} />
+              </View>
             ))}
           </ScrollView>
           </> : null}
@@ -500,7 +502,6 @@ function FeaturedCard({ c, i, wide }: { c: Companion; i: number; wide?: number }
         <View pointerEvents="none" style={{ position: 'absolute', top: 5, left: 5, width: w, height: 336, borderRadius: 24, backgroundColor: colors.ink }} />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${c.name}, ${c.tagline}`}
           onPress={() => openProfile(c.id)}
           style={{ width: w, height: 336, borderRadius: 24, overflow: 'hidden', borderWidth: 2.5, borderColor: colors.ink, backgroundColor: oklch(0.885, 0.04, c.hue) }}
         >
@@ -510,7 +511,6 @@ function FeaturedCard({ c, i, wide }: { c: Companion; i: number; wide?: number }
               <Txt kind="display" weight={800} size={14} color={badge.fg}>{badge.text}</Txt>
             </Sticker>
           </View>
-          <SaveButton id={c.id} variant="photo" size={38} iconSize={18} style={{ position: 'absolute', top: 12, right: 12 }} />
           <LinearGradient colors={['rgba(18,14,38,0)', 'rgba(18,14,38,.86)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '62%' }} />
           <View style={{ position: 'absolute', left: 16, right: 16, bottom: 16, gap: 6 }}>
             <Row style={{ gap: 6 }}>
@@ -534,6 +534,7 @@ function FeaturedCard({ c, i, wide }: { c: Companion; i: number; wide?: number }
             </Row>
           </View>
         </Pressable>
+        <SaveButton id={c.id} variant="photo" size={38} iconSize={18} style={{ position: 'absolute', top: 12, right: 17 }} />
       </View>
     </Enter>
   );

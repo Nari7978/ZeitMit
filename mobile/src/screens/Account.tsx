@@ -77,7 +77,7 @@ export default function Account() {
       <ScrollView showsVerticalScrollIndicator={false} refreshControl={refresh} contentContainerStyle={{ paddingTop: top, paddingBottom: bottom }}>
         <Enter>
           <Row style={{ paddingTop: 16, paddingHorizontal: 20, gap: 16 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('Change profile photo')} onPress={changePhoto} style={{ width: 76, height: 76, borderRadius: 26, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={user.avatarUrl ? t('Change profile photo') : `${t('Change profile photo')}, ${initials(user.name)}`} onPress={changePhoto} style={{ width: 76, height: 76, borderRadius: 26, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
               {user.avatarUrl ? <Photo hue={0} url={user.avatarUrl} /> : <H size={26}>{initials(user.name)}</H>}
               <View style={{ position: 'absolute', right: 4, bottom: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="camera" size={13} color={colors.white} />

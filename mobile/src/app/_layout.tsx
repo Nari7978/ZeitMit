@@ -72,6 +72,7 @@ const LINK_AFTER_LOGIN = /^\/(profile|chat|book|instant|support|reschedule|custo
 void SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ duration: 250, fade: true });
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- React Native loads images with require()
 const SPLASH = require('../../assets/splash-icon.png');
 const SPLASH_WIDTH = 168; // as in app.json
 const SPLASH_RATIO = 1426 / 356; // assets/splash-icon.png

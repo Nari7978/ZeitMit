@@ -161,7 +161,7 @@ export default function Overview() {
         <PrimaryButton label="Withdraw" icon="wallet" height={44} radius={12} size={14} weight={700} onPress={() => router.push('/payouts')} />
       </Box>
       {ask ? (
-        <PressBox shadow={4} fx="push" onPress={() => openFeedback(ask.id)} accessibilityLabel={t(`How did it go with ${ask.who.split(' ')[0]}?`)} style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.lilac }]}>
+        <PressBox shadow={4} fx="push" onPress={() => openFeedback(ask.id)} style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.lilac }]}>
           <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="shield-check" size={22} />
           </View>
@@ -173,7 +173,7 @@ export default function Overview() {
         </PressBox>
       ) : null}
       {status !== 'rejected' && gallery !== null && gallery < GALLERY_MIN ? (
-        <PressBox shadow={4} fx="push" onPress={() => router.navigate('/companion/listing')} accessibilityLabel={t('Add more photos')} style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.blush }]}>
+        <PressBox shadow={4} fx="push" onPress={() => router.navigate('/companion/listing')} style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.blush }]}>
           <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="images" size={22} />
           </View>
@@ -212,7 +212,7 @@ const card = { padding: 16, borderRadius: 20, backgroundColor: colors.white, bor
 
 function StatTile({ n, label, onPress }: { n: number; label: string; onPress: () => void }) {
   return (
-    <PressBox shadow={4} fx="push" onPress={onPress} accessibilityLabel={`${n} ${t(label)}`} style={{ flex: 1, gap: 4, padding: 16, borderRadius: 20, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white }}>
+    <PressBox shadow={4} fx="push" onPress={onPress} style={{ flex: 1, gap: 4, padding: 16, borderRadius: 20, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white }}>
       <H size={30}>{String(n)}</H>
       <Txt size={13} color={colors.gray600}>{label}</Txt>
     </PressBox>

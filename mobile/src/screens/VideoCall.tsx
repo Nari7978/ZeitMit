@@ -261,7 +261,7 @@ function PingButton({ peer, startsAt, ping, onPing }: { peer: string; startsAt: 
   return (
     <View style={{ alignItems: 'center', gap: 8, marginTop: 6 }}>
       <Pressable
-        testID="ping" accessibilityRole="button" accessibilityLabel={t(label)} accessibilityState={{ disabled: !ready }} disabled={!ready} onPress={() => void press()}
+        testID="ping" accessibilityRole="button" accessibilityLabel={t(label)} aria-disabled={!ready} disabled={!ready} onPress={() => void press()}
         style={({ pressed }) => ({
           minHeight: 46, maxWidth: '100%', paddingHorizontal: 20, paddingVertical: 8, borderRadius: 23, flexDirection: 'row', alignItems: 'center', gap: 8,
           opacity: pressed ? 0.85 : 1, backgroundColor: ready ? colors.mint : 'rgba(255,255,255,.14)',

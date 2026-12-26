@@ -121,7 +121,7 @@ export function toCompanionMode() {
 
 /** On start: back to companion mode if that's where the app was last, while `stillHome()` (nothing else opened). */
 export async function restoreMode(stillHome: () => boolean) {
-  let mode: string | null = null;
+  let mode: string | null;
   try {
     mode = Platform.OS === 'web' ? globalThis.localStorage?.getItem(MODE_KEY) ?? null : await SecureStore.getItemAsync(MODE_KEY);
   } catch {

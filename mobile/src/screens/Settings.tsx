@@ -74,7 +74,7 @@ function ToggleRow({ title, sub, on, onPress, last }: { title: string; sub?: str
 
 function RadioRow({ title, sub, on, onPress, last }: { title: string; sub?: string; on: boolean; onPress: () => void; last?: boolean }) {
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.hairline }}>
+    <Pressable accessibilityRole="radio" aria-checked={on} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.hairline }}>
       <View style={{ flex: 1 }}>
         <Txt size={15} weight={600}>{title}</Txt>
         {sub ? <Txt size={12} color={colors.gray600} style={{ marginTop: 2 }}>{sub}</Txt> : null}

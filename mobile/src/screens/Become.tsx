@@ -291,7 +291,7 @@ export default function Become() {
               </Box>
               {([['adult', 'I’m 18 or older', 'ZeitMit is for adults only.'], ['rules', 'I’ll keep every booking non-sexual and in public', 'As set out in the Community Guidelines.']] as const).map(([k, t, d]) => (
                 <Box key={k} shadow={4} style={{ borderRadius: 18 }}>
-                  <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: b[k] }} onPress={() => upd({ [k]: !b[k] })} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
+                  <Pressable accessibilityRole="checkbox" aria-checked={b[k]} onPress={() => upd({ [k]: !b[k] })} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
                     <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: b[k] ? colors.ink : colors.white, alignItems: 'center', justifyContent: 'center' }}>
                       {b[k] ? <Icon name="check" size={15} color={colors.white} /> : null}
                     </View>

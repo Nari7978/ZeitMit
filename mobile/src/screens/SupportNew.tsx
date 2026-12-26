@@ -70,7 +70,7 @@ export default function SupportNew() {
           <Txt size={15} weight={700}>What’s it about?</Txt>
           <Box shadow={4} style={{ backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, borderRadius: 18, overflow: 'hidden' }}>
             {TOPICS.map((x, i) => (
-              <Pressable key={x.k} accessibilityRole="radio" accessibilityState={{ checked: topic === x.k }} onPress={() => setTopic(x.k)}
+              <Pressable key={x.k} accessibilityRole="radio" aria-checked={topic === x.k} onPress={() => setTopic(x.k)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingHorizontal: 14, borderBottomWidth: i < TOPICS.length - 1 ? 1 : 0, borderBottomColor: colors.hairline, backgroundColor: topic === x.k ? colors.butter : colors.white }}>
                 <Icon name={x.icon} size={19} color={x.k === 'safety' ? colors.redDeep : colors.ink} />
                 <View style={{ flex: 1, gap: 2 }}>
@@ -95,7 +95,7 @@ export default function SupportNew() {
                 {[{ id: '', label: t('Not about a booking'), startsAt: 0 }, ...shown].map((b, i, all) => {
                   const on = (booking ?? '') === b.id;
                   return (
-                    <Pressable key={b.id || 'none'} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setBooking(b.id || null)}
+                    <Pressable key={b.id || 'none'} accessibilityRole="radio" aria-checked={on} onPress={() => setBooking(b.id || null)}
                       style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingVertical: 8, paddingHorizontal: 14, borderBottomWidth: i < all.length - 1 ? 1 : 0, borderBottomColor: colors.hairline }}>
                       <View style={{ flex: 1, gap: 1 }}>
                         <Txt size={14.5} weight={on ? 600 : 400} numberOfLines={1} raw>{b.label}</Txt>

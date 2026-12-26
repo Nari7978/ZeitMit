@@ -110,7 +110,7 @@ export function PastRow({ b, first }: { b: CompBooking; first: boolean }) {
         <Pill label={st.l} bg={st.bg} fg={st.fg} height={24} />
       </Row>
       {ask ? (
-        <PressBox shadow={3} fx="push" onPress={() => useStore.getState().openFeedback(b.id)} accessibilityLabel={t(`How did it go with ${b.who.split(' ')[0]}?`)}
+        <PressBox shadow={3} fx="push" onPress={() => useStore.getState().openFeedback(b.id)}
           style={{ height: 40, borderRadius: 12, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.lilac, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
           <Icon name="shield-check" size={15} />
           <Txt size={13} weight={700}>How did it go?</Txt>

@@ -7,7 +7,7 @@ import { AM, ageStr, eur } from '../data';
 import { useStore } from '../store';
 import { goBack, openBooking } from '../nav';
 import { Icon } from '../ui/Icon';
-import { Box, Enter, H, PressBox, Row, Stripes, Txt, Photo } from '../ui/primitives';
+import { Box, Enter, H, PressBox, Row, Txt, Photo } from '../ui/primitives';
 import { CircleButton, useTopPad } from '../ui/common';
 
 export default function Swipe() {

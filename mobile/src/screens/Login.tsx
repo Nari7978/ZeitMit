@@ -125,7 +125,7 @@ export default function Login() {
               <Field value={name} onChangeText={setName} placeholder={t("e.g. Mira Hoffmann")} autoComplete="name" />
               <Txt size={12} color={colors.gray600} style={{ marginTop: 6 }}>Companions see your first name only.</Txt>
               <Box shadow={4} style={{ marginTop: 18, borderRadius: 18 }}>
-                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: adult }} onPress={() => setAdult(!adult)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
+                <Pressable accessibilityRole="checkbox" aria-checked={adult} onPress={() => setAdult(!adult)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
                   <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: adult ? colors.ink : colors.white, alignItems: 'center', justifyContent: 'center' }}>
                     {adult ? <Icon name="check" size={15} color={colors.white} /> : null}
                   </View>
