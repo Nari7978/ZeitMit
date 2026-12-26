@@ -32,6 +32,30 @@ async function stripe<T>(env: Env, method: 'GET' | 'POST', path: string, params?
   return data;
 }
 
+/**
+ * API version for Stripe's v2 endpoints (Accounts v2 for companion payouts): v2 needs one in every request, and this is
+ * the version the requests below were checked against (.github/workflows/stripe-connect-check.yml).
+ */
+export const STRIPE_V2_VERSION = '2026-09-30.endive';
+
+/** Stripe's v2 API: JSON in and out, with the version header. */
+async function stripeV2<T>(env: Env, method: 'GET' | 'POST', path: string, body?: Record<string, unknown>, idempotencyKey?: string): Promise<T> {
+  const base = env.STRIPE_API_BASE || 'https://api.stripe.com';
+  const res = await fetch(`${base}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+      'Stripe-Version': STRIPE_V2_VERSION,
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = (await res.json().catch(() => ({}))) as T & { error?: { message?: string } };
+  if (!res.ok) throw new Error(`Stripe: ${data.error?.message ?? res.status}`);
+  return data;
+}
+
 export type CheckoutSession = { id: string; url: string; status?: 'open' | 'complete' | 'expired'; payment_status: 'paid' | 'unpaid' | 'no_payment_required'; payment_intent: string | { id: string; status: string } | null };
 
 /**
@@ -90,33 +114,46 @@ export function intentOf(s: CheckoutSession) {
 export const connectOn = (env: Env) => env.STRIPE_CONNECT === 'on' || env.STRIPE_CONNECT === 'only';
 export const connectOnly = (env: Env) => env.STRIPE_CONNECT === 'only';
 
-export type ConnectAccount = { id: string; details_submitted?: boolean; payouts_enabled?: boolean; capabilities?: { transfers?: string } };
-const testAccount = (id: string): ConnectAccount => ({ id, details_submitted: true, payouts_enabled: true, capabilities: { transfers: 'active' } });
+/**
+ * A companion's Stripe account (Accounts v2): a recipient that can receive transfers into its Stripe balance, with the
+ * Express dashboard. Stripe pays it out to their bank. Only the fields used here.
+ */
+export type ConnectAccount = {
+  id: string;
+  configuration?: { recipient?: { capabilities?: { stripe_balance?: { stripe_transfers?: { status?: string } } } } };
+};
+const testAccount = (id: string): ConnectAccount => ({ id, configuration: { recipient: { capabilities: { stripe_balance: { stripe_transfers: { status: 'active' } } } } } });
 
-/** Ready for transfers: onboarding finished, payouts and transfers switched on by Stripe. */
-export const accountReady = (a: ConnectAccount) => !!a.details_submitted && !!a.payouts_enabled && a.capabilities?.transfers === 'active';
+/** Ready for transfers: Stripe has switched on transfers into the account (onboarding done, nothing missing). */
+export const accountReady = (a: ConnectAccount) => a.configuration?.recipient?.capabilities?.stripe_balance?.stripe_transfers?.status === 'active';
 
-export function createConnectAccount(env: Env, o: { userId: string; email: string }) {
+export function createConnectAccount(env: Env, o: { userId: string; email: string; name: string }) {
   if (!stripeOn(env)) return Promise.resolve(testAccount(`acct_test_${o.userId}`));
-  return stripe<ConnectAccount>(env, 'POST', '/v1/accounts', {
-    type: 'express', country: 'DE', email: o.email, business_type: 'individual',
-    capabilities: { transfers: { requested: true } },
-    business_profile: { product_description: 'Company for activities, booked through ZeitMit' },
+  return stripeV2<ConnectAccount>(env, 'POST', '/v2/core/accounts', {
+    contact_email: o.email,
+    display_name: o.name,
+    identity: { country: 'de', entity_type: 'individual' },
+    configuration: { recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } } },
+    // ZeitMit takes the payments and pays Stripe's fees; companions only receive transfers.
+    defaults: { responsibilities: { fees_collector: 'application', losses_collector: 'application' } },
+    dashboard: 'express',
+    include: ['configuration.recipient', 'requirements'],
     metadata: { user_id: o.userId },
-  }, `connect-account-${o.userId}`);
+  }, `connect-account-v2-${o.userId}`);
 }
 
 /** Stripe's onboarding page for the account (identity and bank details); it sends the person back to `origin`. */
 export function connectLink(env: Env, accountId: string, origin: string) {
   if (!stripeOn(env)) return Promise.resolve({ url: `${origin}/payouts/stripe-return?test=1` });
-  return stripe<{ url: string }>(env, 'POST', '/v1/account_links', {
-    account: accountId, type: 'account_onboarding', refresh_url: `${origin}/payouts/stripe-refresh`, return_url: `${origin}/payouts/stripe-return`,
+  return stripeV2<{ url: string }>(env, 'POST', '/v2/core/account_links', {
+    account: accountId,
+    use_case: { type: 'account_onboarding', account_onboarding: { refresh_url: `${origin}/payouts/stripe-refresh`, return_url: `${origin}/payouts/stripe-return` } },
   });
 }
 
 export function getConnectAccount(env: Env, accountId: string) {
   if (!stripeOn(env)) return Promise.resolve(testAccount(accountId));
-  return stripe<ConnectAccount>(env, 'GET', `/v1/accounts/${accountId}`);
+  return stripeV2<ConnectAccount>(env, 'GET', `/v2/core/accounts/${encodeURIComponent(accountId)}?include=configuration.recipient&include=requirements`);
 }
 
 /** Sends a payout to the companion's Stripe account (once per payout, whatever happens to the request). */

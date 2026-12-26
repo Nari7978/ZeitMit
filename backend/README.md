@@ -142,7 +142,8 @@ Add `--var ADMIN_EMAILS:safety@example.com` and run `node scripts/feedback.mjs h
 ## Payouts through Stripe (`STRIPE_CONNECT`)
 - With `STRIPE_CONNECT=on`, companions can set up payouts with Stripe (`POST /companion/payouts/stripe` gives the onboarding link; `GET` checks if the account is ready). Their payout requests are then sent as a transfer to their Stripe account when an admin approves them (once per payout), and Stripe pays their bank. `only` makes this the only way.
 - Needs Connect switched on in the Stripe dashboard (Express accounts, Germany). Without a Stripe key, accounts and transfers are simulated (`scripts/connect.mjs`).
-- With a test key, each deploy checks that Connect works (it makes a throwaway Express account and deletes it) and says so in the log.
+- Payout accounts use Stripe's Accounts v2 (Stripe refuses v1 account creation for new Connect platforms): a recipient account with the Express dashboard, `Stripe-Version` from `STRIPE_V2_VERSION` in `src/lib/stripe.ts`. Transfers stay on `/v1/transfers`.
+- With a test key, each deploy runs `scripts/stripe-connect-check.sh` (a throwaway account, its onboarding link and status, then closed) and says in the log whether Connect works. It also runs by hand: Actions → Stripe Connect check.
 
 ## Payouts (sent by hand)
 - A booking's money is earned when the meet code is entered (or the customer cancels late). It becomes withdrawable `PAYOUT_HOLD_DAYS` (2) days later, so there's time for complaints and refunds.

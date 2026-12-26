@@ -1,12 +1,12 @@
 name: Stripe Connect check
 
-# Tries the Stripe calls that companion payouts use, with the repository's Stripe key: create a recipient account
-# (Accounts v2, Express dashboard), an onboarding link and its status, then close the account again.
-# Test keys only: with a live key, or none, it does nothing. The key goes to curl on stdin and is never printed.
+# Checks the Stripe calls behind companion payouts with the repository's Stripe key (backend/scripts/stripe-connect-check.sh):
+# a payout account (Accounts v2), its onboarding link and status, then closes it. Test keys only; never prints the key.
+# Runs when those calls change, and by hand: Actions → Stripe Connect check → Run workflow.
 on:
   push:
     branches: [claude/awesome-knuth-6avmg9, main]
-    paths: ['.github/workflows/stripe-connect-check.yml']
+    paths: ['backend/scripts/stripe-connect-check.sh', 'backend/src/lib/stripe.ts', '.github/workflows/stripe-connect-check.yml']
   workflow_dispatch:
 
 jobs:
@@ -15,44 +15,6 @@ jobs:
     env:
       STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
     steps:
-      - name: Accounts v2 round trip
-        run: |
-          case "$STRIPE_SECRET_KEY" in sk_test_*|rk_test_*) ;; *) echo "::notice::No Stripe test key: nothing to check."; exit 0;; esac
-          VERSION=""
-          # req METHOD URL [JSON] → prints the body, then the HTTP status on the last line.
-          req() {
-            { printf 'header = "Authorization: Bearer %s"\n' "$STRIPE_SECRET_KEY"; [ -n "$VERSION" ] && printf 'header = "Stripe-Version: %s"\n' "$VERSION"; } |
-              curl -s -K - -X "$1" -H 'Content-Type: application/json' ${3:+--data "$3"} -w '\n%{http_code}' "$2"
-          }
-          # show LABEL OUTPUT FIELD → status, Stripe's error message (if any) and one field of the answer.
-          show() {
-            printf '%s' "$2" | node -e "
-              let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{
-                const i=s.lastIndexOf('\n'),code=s.slice(i+1),body=s.slice(0,i);let j={};try{j=JSON.parse(body)}catch{}
-                const pick=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
-                const e=j.error?(' · error: '+(j.error.type||'')+' '+(j.error.code||'')+' '+(j.error.param||'')+' — '+(j.error.message||'')).slice(0,600):'';
-                console.log('$1: HTTP '+code+(process.argv[1]?' · '+process.argv[1]+' = '+JSON.stringify(pick(j,process.argv[1])):'')+e);
-              })" "${3:-}"
-          }
-          # The account's default API version (from a harmless read).
-          DEFAULT=$({ printf 'header = "Authorization: Bearer %s"\n' "$STRIPE_SECRET_KEY"; } | curl -s -K - -D - -o /dev/null https://api.stripe.com/v1/balance | tr -d '\r' | sed -n 's/^[Ss]tripe-[Vv]ersion: //p')
-          echo "Account's default API version: ${DEFAULT:-unknown}"
-          BODY='{"contact_email":"deploy-check@example.com","display_name":"ZeitMit check","identity":{"country":"de","entity_type":"individual"},"configuration":{"recipient":{"capabilities":{"stripe_balance":{"stripe_transfers":{"requested":true}}}}},"defaults":{"responsibilities":{"fees_collector":"application","losses_collector":"application"}},"dashboard":"express","include":["configuration.recipient","requirements"],"metadata":{"purpose":"deploy-check"}}'
-          ACCT=""
-          for V in "" "$DEFAULT" "${DEFAULT%%.*}.preview"; do
-            VERSION="$V"
-            OUT=$(req POST https://api.stripe.com/v2/core/accounts "$BODY")
-            show "create (version: ${V:-none})" "$OUT" id
-            ACCT=$(printf '%s' "$OUT" | sed '$d' | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).id||'')}catch{console.log('')}})")
-            [ -n "$ACCT" ] && break
-          done
-          if [ -z "$ACCT" ]; then echo "::warning::Couldn't create a v2 recipient account (see above)."; exit 0; fi
-          echo "Works with Stripe-Version: ${VERSION:-none}"
-          URLS='"refresh_url":"https://zeitmit-api.zeitmit.workers.dev/payouts/stripe-refresh","return_url":"https://zeitmit-api.zeitmit.workers.dev/payouts/stripe-return"'
-          for F in '"applied_configurations":["recipient"],' '' '"configurations":{"recipient":{}},'; do
-            LINK='{"account":"'"$ACCT"'","use_case":{"type":"account_onboarding","account_onboarding":{'"$F$URLS"'}}}'
-            OUT=$(req POST https://api.stripe.com/v2/core/account_links "$LINK"); show "onboarding link (${F:-no configurations field})" "$OUT" object
-            if printf '%s' "$OUT" | sed '$d' | grep -q '"url"'; then echo "onboarding link works with: ${F:-no configurations field}"; printf '%s' "$OUT" | sed '$d' | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);console.log('link fields: '+Object.keys(j).join(', ')+' · use_case: '+JSON.stringify(j.use_case))})"; break; fi
-          done
-          OUT=$(req GET "https://api.stripe.com/v2/core/accounts/$ACCT?include=configuration.recipient&include=requirements"); show "status" "$OUT" configuration.recipient.capabilities.stripe_balance.stripe_transfers.status
-          OUT=$(req POST "https://api.stripe.com/v2/core/accounts/$ACCT/close" '{"applied_configurations":["recipient"]}'); show "close" "$OUT" closed
+      - uses: actions/checkout@v5
+      - name: Payout accounts, onboarding link and status
+        run: bash backend/scripts/stripe-connect-check.sh

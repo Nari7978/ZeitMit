@@ -171,7 +171,9 @@ payouts.post('/stripe', async (c) => {
   const u = c.get('user');
   let row = await c.env.DB.prepare('SELECT account_id FROM connect_accounts WHERE user_id = ?').bind(u.id).first<{ account_id: string }>();
   if (!row) {
-    const acct = await createConnectAccount(c.env, { userId: u.id, email: u.email }).catch((e: Error) => fail(409, `Stripe didn’t answer: ${e.message.replace(/^Stripe: /, '')}`));
+    // The name Stripe shows on the account: their listing name.
+    const who = await c.env.DB.prepare('SELECT display_name FROM companions WHERE user_id = ?').bind(u.id).first<{ display_name: string }>();
+    const acct = await createConnectAccount(c.env, { userId: u.id, email: u.email, name: who?.display_name || u.email.split('@')[0] }).catch((e: Error) => fail(409, `Stripe didn’t answer: ${e.message.replace(/^Stripe: /, '')}`));
     await c.env.DB.prepare('INSERT INTO connect_accounts (user_id, account_id, ready) VALUES (?, ?, ?) ON CONFLICT (user_id) DO NOTHING')
       .bind(u.id, acct!.id, accountReady(acct!) ? 1 : 0).run();
     row = { account_id: acct!.id };
