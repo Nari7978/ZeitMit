@@ -14,7 +14,7 @@ Cloudflare Workers backend for the ZeitMit app, using only free-plan services.
 ## Deploys
 Every push that changes `backend/` runs `.github/workflows/backend.yml`: first every test suite against a local copy (`scripts/ci-test.sh`), then, only if they all pass, it creates the D1 database on first run, records a restore point, applies migrations, deploys the Worker and generates `JWT_SECRET` and `DATA_KEY`. It needs two GitHub Actions secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Rolling back, secrets and Google Play: `docs/RELEASE.md`.
 
-Optional switches (repository variables): `STRIPE_CONNECT` (`on` or `only`: payouts through Stripe), `PHOTOS_R2` (`true`: photos in Cloudflare R2), `ALLOW_TEST_LOGIN` (`true`: test deployments without email; never with real users).
+Optional switches (repository variables): `STRIPE_CONNECT` (`on` or `only`: payouts through Stripe; set to `on` in `wrangler.toml`, a repository variable wins over it), `PHOTOS_R2` (`true`: photos in Cloudflare R2), `ALLOW_TEST_LOGIN` (`true`: test deployments without email; never with real users).
 
 ## Security
 - Login codes: 6 digits, 10 minutes, 5 tries each; per hour at most 6 codes per address, 20 per network and 10 wrong codes per address (networks are hashed IPs, kept a day: `src/lib/ratelimit.ts`). Local runs without `CF-Connecting-IP` aren't limited.
@@ -142,6 +142,7 @@ Add `--var ADMIN_EMAILS:safety@example.com` and run `node scripts/feedback.mjs h
 ## Payouts through Stripe (`STRIPE_CONNECT`)
 - With `STRIPE_CONNECT=on`, companions can set up payouts with Stripe (`POST /companion/payouts/stripe` gives the onboarding link; `GET` checks if the account is ready). Their payout requests are then sent as a transfer to their Stripe account when an admin approves them (once per payout), and Stripe pays their bank. `only` makes this the only way.
 - Needs Connect switched on in the Stripe dashboard (Express accounts, Germany). Without a Stripe key, accounts and transfers are simulated (`scripts/connect.mjs`).
+- With a test key, each deploy checks that Connect works (it makes a throwaway Express account and deletes it) and says so in the log.
 
 ## Payouts (sent by hand)
 - A booking's money is earned when the meet code is entered (or the customer cancels late). It becomes withdrawable `PAYOUT_HOLD_DAYS` (2) days later, so there's time for complaints and refunds.

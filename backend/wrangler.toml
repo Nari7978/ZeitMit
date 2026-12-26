@@ -18,6 +18,9 @@ DEV_LOGIN_CODES = "false"
 INVOICE_DETAILS = ""
 # The public website; the waitlist confirmation page links back to it.
 SITE_URL = "https://zeitmit.pages.dev"
+# Companion payouts through Stripe Connect: "on" (offered next to bank transfer) or "only" (required); empty = off.
+# Needs Connect switched on in the Stripe dashboard. The STRIPE_CONNECT repository variable, if set, wins over this.
+STRIPE_CONNECT = "on"
 
 [[d1_databases]]
 binding = "DB"

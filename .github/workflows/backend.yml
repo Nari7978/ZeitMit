@@ -211,6 +211,26 @@ jobs:
               read -r L50 L95 <<< "$(speed /companions)"
               echo "::notice::Speed from GitHub's servers (usually in the US): health check p50 ${H50} ms, p95 ${H95} ms · companion list p50 ${L50} ms, p95 ${L95} ms"
               if [ "${L95:-0}" -gt 1500 ]; then echo "::warning::The companion list was slow: p95 ${L95} ms from GitHub's servers."; fi
+              # Stripe Connect: proves it's switched on in Stripe by making a throwaway Express account and deleting it.
+              # Test keys only: nothing is made with a live key. The key goes to curl on stdin, never on a command line or in the log.
+              MODE="${STRIPE_CONNECT:-$(sed -nE 's/^STRIPE_CONNECT *= *"([a-z]*)".*/\1/p' wrangler.toml)}"
+              if [ -n "$MODE" ]; then
+                case "$STRIPE_SECRET_KEY" in
+                  sk_test_*|rk_test_*)
+                    stripe() { printf 'header = "Authorization: Bearer %s"\n' "$STRIPE_SECRET_KEY" | curl -s -K - "$@"; }
+                    OUT=$(stripe https://api.stripe.com/v1/accounts -d type=express -d country=DE -d "capabilities[transfers][requested]=true" -d "metadata[purpose]=deploy-check")
+                    ACCT=$(echo "$OUT" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).id||'')}catch{console.log('')}})")
+                    if [ -n "$ACCT" ]; then
+                      stripe -o /dev/null -X DELETE "https://api.stripe.com/v1/accounts/$ACCT"
+                      echo "::notice::Stripe Connect: switched on in Stripe and working (test mode, payouts: $MODE)"
+                    else
+                      WHY=$(echo "$OUT" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).error?.message||'no answer')}catch{console.log('no answer')}})")
+                      echo "::warning::Stripe Connect isn't switched on in Stripe yet ($WHY). Stripe dashboard, test mode: Connect → Get started."
+                    fi ;;
+                  "") echo "::notice::Stripe Connect: $MODE, but there's no Stripe key, so payouts through Stripe are simulated." ;;
+                  *) echo "::notice::Stripe Connect: $MODE (live key: not checked here)" ;;
+                esac
+              fi
               exit 0
             fi
             sleep 10

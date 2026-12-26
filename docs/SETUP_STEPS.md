@@ -119,4 +119,5 @@ Tell me anything that sounds wrong or gets cut off, with a screenshot.
 
 Parked until everything above is done. What's needed then: Stripe activates your account (business details, ID,
 bank account), you put the live key into the `STRIPE_SECRET_KEY` secret, switch on Stripe Connect for companion
-payouts (`STRIPE_CONNECT`), and decide the booking window (card holds last at most 7 days).
+payouts (already `on` in `backend/wrangler.toml`; it needs Connect switched on in the Stripe dashboard), and decide the
+booking window (card holds last at most 7 days).
