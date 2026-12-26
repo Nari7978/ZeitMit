@@ -48,8 +48,11 @@ jobs:
           done
           if [ -z "$ACCT" ]; then echo "::warning::Couldn't create a v2 recipient account (see above)."; exit 0; fi
           echo "Works with Stripe-Version: ${VERSION:-none}"
-          LINK='{"account":"'"$ACCT"'","use_case":{"type":"account_onboarding","account_onboarding":{"configurations":["recipient"],"refresh_url":"https://zeitmit-api.zeitmit.workers.dev/payouts/stripe-refresh","return_url":"https://zeitmit-api.zeitmit.workers.dev/payouts/stripe-return"}}}'
-          OUT=$(req POST https://api.stripe.com/v2/core/account_links "$LINK"); show "onboarding link" "$OUT" object
-          printf '%s' "$OUT" | sed '$d' | grep -q '"url"' && echo "onboarding link: has a url"
+          URLS='"refresh_url":"https://zeitmit-api.zeitmit.workers.dev/payouts/stripe-refresh","return_url":"https://zeitmit-api.zeitmit.workers.dev/payouts/stripe-return"'
+          for F in '"applied_configurations":["recipient"],' '' '"configurations":{"recipient":{}},'; do
+            LINK='{"account":"'"$ACCT"'","use_case":{"type":"account_onboarding","account_onboarding":{'"$F$URLS"'}}}'
+            OUT=$(req POST https://api.stripe.com/v2/core/account_links "$LINK"); show "onboarding link (${F:-no configurations field})" "$OUT" object
+            if printf '%s' "$OUT" | sed '$d' | grep -q '"url"'; then echo "onboarding link works with: ${F:-no configurations field}"; printf '%s' "$OUT" | sed '$d' | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);console.log('link fields: '+Object.keys(j).join(', ')+' · use_case: '+JSON.stringify(j.use_case))})"; break; fi
+          done
           OUT=$(req GET "https://api.stripe.com/v2/core/accounts/$ACCT?include=configuration.recipient&include=requirements"); show "status" "$OUT" configuration.recipient.capabilities.stripe_balance.stripe_transfers.status
           OUT=$(req POST "https://api.stripe.com/v2/core/accounts/$ACCT/close" '{"applied_configurations":["recipient"]}'); show "close" "$OUT" closed
