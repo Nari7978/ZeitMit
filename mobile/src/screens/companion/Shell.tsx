@@ -1,13 +1,15 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Image, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { useFocusEffect, useIsFocused } from 'expo-router';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../theme';
 import { AM, hours, type ActId } from '../../data';
 import { toCompanionMode, toCustomerMode } from '../../nav';
 import { Enter, H, Row, tint, Toggle, Txt } from '../../ui/primitives';
 import { StatusCover, usePullRefresh } from '../../ui/common';
+import { Icon } from '../../ui/Icon';
+import { t } from '../../i18n';
 import { photoUri } from '../../lib/photos';
 import { useNavBottom } from '../../ui/chrome';
 
@@ -30,7 +32,14 @@ export function CompShell({ title, children, pad = true, footer }: { title: stri
               <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.sun }} />
               <Txt size={12} weight={600} color={colors.white}>Companion mode</Txt>
             </Row>
-            <ModeSwitch on dark />
+            <Row style={{ gap: 10 }}>
+              {/* Help & support without switching to customer mode */}
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Help & support')} hitSlop={8} onPress={() => router.push('/support')}
+                style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,.1)', alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="life-buoy" size={18} color={colors.white} />
+              </Pressable>
+              <ModeSwitch on dark />
+            </Row>
           </Row>
           <H size={30} ls={-0.035} color={colors.white}>{title}</H>
         </View>
