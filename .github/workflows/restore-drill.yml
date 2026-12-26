@@ -1,0 +1,38 @@
+name: Backup test
+
+# Practises bringing a database back (backend/scripts/restore-drill.mjs) on the TEST SERVER's database, which holds
+# demo data only: exports it, loads the export into a temporary database, checks every table's row count, proves
+# Time Travel restore on the copy, then deletes the copy. The live database is never exported here.
+# Runs on the 1st of every month, when the drill changes, and by hand: Actions → Backup test → Run workflow.
+on:
+  schedule:
+    - cron: '30 4 1 * *'
+  push:
+    branches: [claude/awesome-knuth-6avmg9, main]
+    paths: ['backend/scripts/restore-drill.mjs', '.github/workflows/restore-drill.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: restore-drill
+  cancel-in-progress: false
+
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Copy the test server's database and check the copy
+        run: node scripts/restore-drill.mjs

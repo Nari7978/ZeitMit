@@ -8,7 +8,10 @@ Every push to `claude/awesome-knuth-6avmg9` or `main` runs the GitHub Actions wo
 
 | Workflow | What it does | Gate |
 |---|---|---|
-| Deploy backend | Type check, **all backend test suites against a local copy** (`backend/scripts/ci-test.sh`), then a restore point, database migrations and the Worker deploy | The deploy only runs if every suite passes |
+| Deploy backend | Type check, **all backend test suites against a local copy** (`backend/scripts/ci-test.sh`); then the **test server** (its own Worker and database with demo data: migrations, deploy, a test login); then production: a restore point, database migrations, the Worker deploy and checks (speed, Stripe Connect) | The test server only updates if every suite passes; production only if the test server came up and answers |
+| Code checks | The code checker (ESLint) and the click-through tests of the app and admin panel with an accessibility scan | Shown on every push |
+| Backup test | Monthly (and by hand): copies the test server's database into a temporary one, checks every table, proves Time Travel restore on the copy, deletes it | Shown on its run |
+| Stripe Connect check | When the payout code changes (and by hand): tries the Stripe payout calls with the sandbox key | Shown on its run |
 | Deploy admin panel | Builds and publishes `admin/` to Cloudflare Pages | Type check and build |
 | Deploy website | Builds and publishes `website/` | Build |
 | Android build check | Builds the release APK (arm64) for test phones | Build and manifest checks |
@@ -18,6 +21,14 @@ The backend deploy also refuses to publish **test-mode login** (codes shown in t
 
 Optional: to require a click before each production deploy, create a GitHub environment called `production` with
 yourself as a required reviewer (Settings → Environments) and add `environment: production` to the deploy job.
+
+## The test server
+
+`zeitmit-api-staging` (address in the "Check the test server answers" step of each Deploy backend run) is a private
+copy of the API with its own database `zeitmit-staging`: demo companions only, login codes shown on screen (anyone with
+the address can log in, so never put real data there), payments simulated, no emails, no scheduled jobs. Every deploy
+updates it first, including database migrations, so a migration that fails on a real D1 database stops before
+production. To point a test build of the app at it, build with `EXPO_PUBLIC_API_URL` set to its address.
 
 ## Rolling back
 
@@ -40,7 +51,7 @@ npx wrangler d1 time-travel restore zeitmit --bookmark=<bookmark from the log>
 
 This puts the whole database back to that moment: anything written after it (bookings, messages) is lost, so only do it
 for a migration that damaged data. D1 keeps these restore points for a limited time (check the plan’s retention in the
-Cloudflare docs). Never upload database exports to GitHub: the repository is public.
+Cloudflare docs). Never upload database exports to GitHub: the repository is public. The monthly **Backup test** practises the export/import/Time Travel steps on the test server's database only, never the live one.
 
 **Admin panel / website:** Cloudflare dashboard → Workers & Pages → zeitmit-admin (or zeitmit) → Deployments →
 pick an earlier one → Rollback.

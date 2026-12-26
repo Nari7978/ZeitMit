@@ -56,3 +56,45 @@ enabled = true
 # The API shares the app's translations (mobile/src/i18n.ts) for push texts; it never asks for the phone's language.
 [alias]
 "expo-localization" = "./src/shims/expo-localization.ts"
+
+# ---------- Test server (staging) ----------
+# A private copy of the API with its own database: demo data only, login codes shown on screen, payments simulated
+# (no Stripe key), no emails, no scheduled jobs. Every deploy updates it and applies migrations to it before production
+# (.github/workflows/backend.yml). Deploy by hand: npx wrangler deploy --env staging
+[env.staging]
+name = "zeitmit-api-staging"
+
+[env.staging.vars]
+APP_NAME = "ZeitMit (test server)"
+ADMIN_EMAILS = ""
+EMAIL_FROM = "ZeitMit <login@zeitmit.app>"
+DEV_LOGIN_CODES = "true"
+INVOICE_DETAILS = ""
+SITE_URL = "https://zeitmit.pages.dev"
+STRIPE_CONNECT = "on"
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "zeitmit-staging"
+# Filled in automatically by the deploy workflow.
+database_id = "11111111-1111-1111-1111-111111111111"
+migrations_dir = "migrations"
+
+[[env.staging.durable_objects.bindings]]
+name = "CHAT"
+class_name = "ChatRoom"
+
+[[env.staging.durable_objects.bindings]]
+name = "CALLS"
+class_name = "CallRoom"
+
+[[env.staging.migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChatRoom"]
+
+[[env.staging.migrations]]
+tag = "v2"
+new_sqlite_classes = ["CallRoom"]
+
+[env.staging.triggers]
+crons = []
