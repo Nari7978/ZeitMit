@@ -52,7 +52,8 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 /** An admin-panel session like the real one after two-step login, for a user made admin in the local database. */
 const adminToken = (userId) => {
   if (!/^[\w-]+$/.test(userId)) throw new Error(`Unexpected user id: ${userId}`);
-  execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', '--command', `UPDATE users SET role = 'admin' WHERE id = '${userId}'`], { cwd: BACKEND, stdio: 'pipe' });
+  const persist = process.env.D1_PERSIST_TO ? ['--persist-to', process.env.D1_PERSIST_TO] : []; // a separate local database, if the API uses one
+  execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', ...persist, '--command', `UPDATE users SET role = 'admin' WHERE id = '${userId}'`], { cwd: BACKEND, stdio: 'pipe' });
   const claims = { sub: userId, email: 'smoke-admin@example.com', role: 'admin', scope: 'admin', mfa: true, exp: Math.floor(Date.now() / 1000) + 1800 };
   const head = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64(claims)}`;
   return `${head}.${crypto.createHmac('sha256', SECRET).update(head).digest('base64url')}`;

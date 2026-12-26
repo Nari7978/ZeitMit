@@ -95,7 +95,7 @@ export default function Overview() {
           video date "now" isn't among them: it rings full screen with its own 2-minute countdown and buttons. */}
       {waiting.slice(0, 3).map((r) => (
         <Box key={r.id} shadow={4} style={card}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t(`Request from ${r.who}`)} onPress={() => router.navigate('/companion/requests')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Pressable accessibilityRole="button" onPress={() => router.navigate('/companion/requests')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Initial who={r.who} hue={hueOf(r.customerId)} url={r.verifiedPhotoUrl ?? r.avatarUrl} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt size={12} weight={700} color={colors.roseDeep}>New request</Txt>
@@ -119,7 +119,7 @@ export default function Overview() {
       ))}
       {waiting.length > 3 ? <TextButton label={`See all ${requests.length} requests`} icon="inbox" size={14} weight={700} onPress={() => router.navigate('/companion/requests')} style={{ alignSelf: 'center', paddingVertical: 6 }} /> : null}
       {push.access && push.access !== 'on' ? (
-        <PressBox shadow={4} fx="push" onPress={() => void push.turnOn()} accessibilityLabel={t('Turn on notifications')} style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.butter }]}>
+        <PressBox shadow={4} fx="push" onPress={() => void push.turnOn()} style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.butter }]}>
           <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="bell-ring" size={22} />
           </View>
@@ -135,7 +135,7 @@ export default function Overview() {
         <StatTile n={upcoming.length} label="Upcoming" onPress={() => router.navigate('/companion/calendar')} />
       </Row>
       {next ? (
-        <PressBox shadow={4} fx="push" onPress={() => router.navigate('/companion/calendar')} accessibilityLabel={t('Next up')} style={card}>
+        <PressBox shadow={4} fx="push" onPress={() => router.navigate('/companion/calendar')} style={card}>
           <Txt size={13} weight={600} color={colors.gray600}>Next up</Txt>
           <Row style={{ gap: 12 }}>
             <Initial who={next.who} hue={hueOf(next.customerId)} url={next.verifiedPhotoUrl ?? next.avatarUrl} />
@@ -184,7 +184,7 @@ export default function Overview() {
           <Icon name="chevron-right" size={18} color={colors.gray600} />
         </PressBox>
       ) : null}
-      <PressBox shadow={4} fx="push" onPress={() => router.navigate('/companion/listing')} accessibilityLabel={t('Your listing')} style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14 }]}>
+      <PressBox shadow={4} fx="push" onPress={() => router.navigate('/companion/listing')} style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14 }]}>
         <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center' }}>
           <Txt size={15} weight={800}>{initials(name)}</Txt>
         </View>
@@ -194,7 +194,7 @@ export default function Overview() {
         </View>
         <Icon name="chevron-right" size={18} color={colors.gray400} />
       </PressBox>
-      <PressBox shadow={4} fx="push" onPress={() => router.push('/history')} accessibilityLabel={t('Booking history')} style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14 }]}>
+      <PressBox shadow={4} fx="push" onPress={() => router.push('/history')} style={[card, { flexDirection: 'row', alignItems: 'center', gap: 14 }]}>
         <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.butter, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="history" size={22} />
         </View>
