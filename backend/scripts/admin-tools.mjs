@@ -255,7 +255,7 @@ ok((await call('GET', `/companions/${RID}`)).data.bio === ABOUT1, 'customers see
 const waiting = () => all(`SELECT field, status FROM profile_changes WHERE companion_id = '${RID}'`);
 r = await call('PATCH', '/companion', R.token, { about: ABOUT2, tagline: 'Museums, walks and sea air' });
 ok(r.data.review.length === 0 && waiting().length === 2, 'saving the same again changes nothing');
-r = await call('PATCH', '/companion', R.token, { tagline: 'Museums and long walks' });
+await call('PATCH', '/companion', R.token, { tagline: 'Museums and long walks' });
 ok(waiting().filter((x) => x.status === 'pending').map((x) => x.field).join() === 'about' && (await call('GET', '/companion', R.token)).data.review.tagline === undefined,
   'changing the tagline back to the live one withdraws that change');
 r = await call('PATCH', '/companion', R.token, { tagline: 'Museums, walks and sea air' });

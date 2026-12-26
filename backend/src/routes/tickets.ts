@@ -4,7 +4,7 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../types';
 import { ACT_LABEL, type ActId } from '../types';
-import { alertAdmins, notify } from '../lib/notify';
+import { alertAdmins } from '../lib/notify';
 import {
   addEvent, backfillTickets, CATEGORIES, endOfToday, loadTicket, openTicket, PRIORITIES, PRIORITY_LABEL, REOPEN_S, REOPENED_TEXT, REPLY_S,
   replyToRequester, SAVED_REPLIES, sendWarning, setStatus, STATUSES, ticketNo, type Category, type Priority, type Status, type TicketRow,

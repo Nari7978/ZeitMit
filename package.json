@@ -1,0 +1,19 @@
+{
+  "name": "zeitmit-checks",
+  "private": true,
+  "description": "Repo-wide checks: the code checker (ESLint) and the click-through tests. Each app keeps its own dependencies in its own folder.",
+  "scripts": {
+    "lint": "eslint .",
+    "smoke": "node e2e/smoke.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "playwright": "1.63.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0"
+  }
+}

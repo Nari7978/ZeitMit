@@ -101,7 +101,7 @@ sql(`UPDATE companions SET free_now_bg = 0 WHERE user_id = '${YID}'`);
 ok((await listed())?.freeNow === null, 'the same from the open app: not any more (10 minutes)');
 sql(`UPDATE companions SET free_now_bg = 1, free_now_seen = unixepoch() - 2000 WHERE user_id = '${YID}'`);
 ok((await listed())?.freeNow === null, 'from the background over 30 minutes ago: not either');
-r = await call('POST', '/companion/free-now/seen', Y.token, {});
+await call('POST', '/companion/free-now/seen', Y.token, {});
 ok(comp().free_now_bg === 0 && !!(await listed())?.freeNow, 'the open app checks in again: free now again');
 
 // 3) A free-now request's push says who, how long, what Yuki earns and until when it rings

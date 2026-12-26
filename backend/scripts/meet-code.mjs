@@ -92,7 +92,7 @@ let r = await send(C.token, 'Hi! See you at 18:30 at the entrance, we are 2.');
 ok(r.status === 201, 'a normal message with a time and a number goes through');
 r = await send(C.token, otp.slice(0, 2));
 ok(r.status === 201, 'half a code alone goes through');
-r = await send(N.token, 'ok?');
+await send(N.token, 'ok?');
 r = await send(C.token, otp.slice(2));
 ok(r.status === 400 && r.data?.code === 'meet_code', 'but the other half is refused, even with a reply in between');
 r = await send(N.token, `is it ${otp}?`);

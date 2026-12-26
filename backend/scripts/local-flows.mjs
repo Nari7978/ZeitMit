@@ -194,7 +194,7 @@ ok(r.status === 409, 'a booking can only be refunded once');
   ok(r.data.balance.available === 6000 && r.data.payouts[0].status === 'rejected' && /verified name/.test(r.data.payouts[0].note), 'rejected amount is back in the balance, with the reason');
 
   // A refund after the first payout: deducted from what's left
-  r = await call('POST', `/admin/bookings/${e1.id}/refund`, A);
+  await call('POST', `/admin/bookings/${e1.id}/refund`, A);
   r = await call('GET', '/companion/payouts', P);
   ok(r.status === 200 && r.data.balance.available === 0, 'refund of a paid-out booking is deducted from the balance (€60 − €60)');
   r = await call('GET', '/me/notifications', P);

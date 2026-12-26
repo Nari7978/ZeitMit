@@ -3,7 +3,7 @@
 // check, the companion's profile photo), with the time and how far apart they were. Selfies and locations are deleted
 // after a week (30 days while something is open), so decide within that time.
 import { useCallback, useEffect, useState } from 'react';
-import { api, eur, photoSrc, when } from './api';
+import { api, eur, when } from './api';
 import { PhotoLink } from './photo';
 
 type Arrival = { at: number; photoUrl: string | null; skipped: string | null; cleared: boolean; lat: number | null; lng: number | null; accuracy: number | null } | null;

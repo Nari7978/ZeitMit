@@ -268,7 +268,6 @@ ok((await call('POST', `/admin/bookings/${b3}/release`, M.token)).status === 403
 const b4 = await book(M.token, 3 * 86400);
 await call('POST', `/companion/bookings/${b4}/accept`, J.token);
 ok((await admin('POST', `/bookings/${b4}/release`)).status === 409, 'a meet-up that hasn’t started can’t be released');
-t0 = Date.now();
 const rel = await admin('POST', `/bookings/${b3}/release`);
 ok(rel.status === 200 && rel.data?.released > 0, 'the team pays the companion without the code');
 ok(one(`SELECT status, pay_status FROM bookings WHERE id = '${b3}'`).pay_status === 'released', 'the booking is completed and paid out');

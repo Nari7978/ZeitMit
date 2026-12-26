@@ -96,7 +96,7 @@ ok(r.status === 400, 'verification needs own uploaded photos');
   r = await call('GET', '/admin/verifications', A);
   const mine = r.data?.find((x) => x.id === customer.user.id);
   ok(!!mine?.idPhotoUrl && !!mine?.selfieUrl, 'admin sees both ID photos');
-  r = await call('POST', `/admin/verifications/${customer.user.id}/reject`, A, { reason: 'Selfie is blurry.' });
+  await call('POST', `/admin/verifications/${customer.user.id}/reject`, A, { reason: 'Selfie is blurry.' });
   r = await call('GET', '/me', T);
   ok(r.data.idStatus === 'rejected' && r.data.idNote === 'Selfie is blurry.', 'rejection reason reaches the customer');
   const gone = await fetch(`${BASE}/photos/${doc.data.id}`, { headers: { Authorization: `Bearer ${A}` } });
@@ -199,7 +199,7 @@ if (r.status === 201) {
   ok(html.includes('Safety check-in') && html.includes('Checked in, all OK') && html.includes('Museum lobby') && !html.includes('2345678'), 'live page shows status and booking, never the phone number');
   ok((await page('de')).includes('Sicherheits-Check-in'), 'live page in German for German phones');
   ok((await fetch(`${BASE}/t/nottherighttoken1234`)).status === 404, 'unknown live link is 404');
-  r = await call('POST', `/safety/checkins/${ck.id}/location`, T, { lat: 52.52, lng: 13.405 });
+  await call('POST', `/safety/checkins/${ck.id}/location`, T, { lat: 52.52, lng: 13.405 });
   html = await page();
   ok(html.includes('openstreetmap.org') && html.includes('maps.google.com/?q=52.52,13.405'), 'live page shows the shared location');
   r = await call('GET', '/safety/checkins/active', T);
@@ -207,9 +207,9 @@ if (r.status === 201) {
   r = await call('POST', `/safety/checkins/${ck.id}/sos`, T, { lat: 52.53, lng: 13.41 });
   html = await page();
   ok(r.status === 200 && html.includes('SOS pressed') && html.includes('tel:112'), 'SOS shows on the live page with a 112 button');
-  r = await call('POST', `/safety/checkins/${ck.id}/ok`, T);
+  await call('POST', `/safety/checkins/${ck.id}/ok`, T);
   ok((await page()).includes('Checked in, all OK'), 'I am OK clears the SOS');
-  r = await call('POST', `/safety/checkins/${ck.id}/end`, T);
+  await call('POST', `/safety/checkins/${ck.id}/end`, T);
   html = await page();
   ok(html.includes('Check-in ended') && !html.includes('openstreetmap') && !html.includes('Museum lobby'), 'ended check-in hides location and place');
   r = await call('GET', '/safety/checkins/active', T);
@@ -249,7 +249,7 @@ const idPhoto = r.data;
 ok((await fetch(BASE + idPhoto.url)).status === 403, 'ID photo is private');
 
 // Settings
-r = await call('PATCH', '/me', T, { prefs: { pushMessages: false }, language: 'de' });
+await call('PATCH', '/me', T, { prefs: { pushMessages: false }, language: 'de' });
 r = await call('GET', '/me', T);
 ok(r.data.prefs.pushMessages === false && r.data.prefs.pushBookings === true && r.data.language === 'de', 'settings saved');
 await call('POST', '/me/blocks', T, { targetId: 'demo_mehmet' });
@@ -312,7 +312,7 @@ ok(r.status === 200, 'companion edits listing');
 r = await call('GET', '/companion', T);
 ok(r.data.tagline === 'Slow museums, fast coffee' && r.data.langs[0][1] === 'Native' && r.data.area === 'Neukölln', 'listing edits saved');
 ok(r.data.g === 'w' && r.data.ageValue === 27 && r.data.pron === 'she/her', 'gender, age and pronouns saved');
-r = await call('PATCH', '/companion', T, { gender: 'nb', age: 28, pronouns: '' });
+await call('PATCH', '/companion', T, { gender: 'nb', age: 28, pronouns: '' });
 r = await call('GET', '/companion', T);
 ok(r.data.g === 'nb' && r.data.ageValue === 28 && !r.data.pron, 'gender, age and pronouns editable');
 r = await call('GET', '/companions');

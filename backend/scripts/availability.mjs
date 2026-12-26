@@ -106,7 +106,6 @@ r = await book(D, 'coffee', at(D1, '14:30'), 60);
 ok(r.status === 409, '   so is 14:30–15:30');
 r = await book(D, 'coffee', at(D1, '16:00'), 60);
 ok(r.status === 201, '   16:00–17:00, right after it, is fine');
-const after4 = r.data?.id;
 
 // ---- 5) Two overlapping requests accepted at the same moment: exactly one wins
 const p1 = (await book(D, 'coffee', at(D1, '17:00'), 60)).data.id;

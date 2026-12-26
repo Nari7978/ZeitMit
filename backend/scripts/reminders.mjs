@@ -110,7 +110,7 @@ t0 = Date.now();
 await call('POST', `/companion/bookings/${third}/decline`, J.token);
 await new Promise((res) => setTimeout(res, 600));
 const dp = toMax(t0).find((p) => /storniert|abgelehnt|erstattet/i.test(p.body ?? ''));
-ok(!!dp && /\d+,\d{2} €/.test(dp.body) && !/€\d/.test(dp.body), `amounts in German pushes read “30,80 €”: “${dp?.body}”`);
+ok(!!dp && /\d+,\d{2}\u00a0€/.test(dp.body) && !/€\d/.test(dp.body), `amounts in German pushes read “30,80 €”: “${dp?.body}”`);
 
 // Clean up
 for (const id of [soon, later]) await call('POST', `/bookings/${id}/cancel`, M.token, { reason: 'Plans changed' });

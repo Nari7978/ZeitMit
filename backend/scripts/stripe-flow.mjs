@@ -121,7 +121,7 @@ await pay(o.checkoutUrl);
 await call('POST', `/bookings/${o.id}/confirm-payment`, other.token);
 ok((await call('POST', `/companion/bookings/${o.id}/accept`, L)).status === 200, 'Lena accepts the other request');
 await pay(p2.checkoutUrl);
-r = await call('POST', `/bookings/${p2.id}/confirm-payment`, T);
+await call('POST', `/bookings/${p2.id}/confirm-payment`, T);
 const lost = (await fetch(`${BASE}/bookings`, { headers: { Authorization: `Bearer ${T}`, 'X-ZeitMit-Api': '3' } }).then((x) => x.json())).find((x) => x.id === p2.id);
 ok(lost?.status === 'conflicted' && lost.pay === 'refunded' && (await intent(p2.id)).status === 'canceled', `paid for a time just taken: conflicted, card hold released (${lost?.status}, ${(await intent(p2.id))?.status})`);
 await call('POST', `/bookings/${o.id}/cancel`, other.token);

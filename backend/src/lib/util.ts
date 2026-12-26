@@ -59,7 +59,7 @@ export const shouldFlag = (text: string) => FLAG_RE.test(text);
 
 // Phone numbers (8+ digits, any spacing) and email addresses can't be sent in chat:
 // bookings, payment and contact stay inside ZeitMit, which is what keeps both sides safe.
-const PHONE_RE = /(?:\+|\b00)?\d(?:[\s().\/-]*\d){7,}/;
+const PHONE_RE = /(?:\+|\b00)?\d(?:[\s()./-]*\d){7,}/;
 const EMAIL_RE = /[A-Z0-9._%+-]+\s*(?:@|\(at\)|\[at\])\s*[A-Z0-9.-]+\s*(?:\.|\(dot\))\s*[A-Z]{2,}/i;
 const DATE_RE = /\b(?:\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}-\d{1,2}-\d{1,2})\b/g;
 const HANDLE_RE = /(?:^|[\s(:])@[A-Za-z0-9_.]{3,}/;
