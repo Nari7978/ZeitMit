@@ -46,12 +46,13 @@ function Side({ title, name, email, refLabel, refUrl, refPrivate, a }: { title: 
   );
 }
 
-export function MeetUp({ id, say, onChanged }: { id: string; say: (m: string) => void; onChanged: () => void }) {
+/** `hideActions`: inside a ticket, whose own buttons write the refund or release into its history. */
+export function MeetUp({ id, say, onChanged, hideActions = false }: { id: string; say: (m: string) => void; onChanged: () => void; hideActions?: boolean }) {
   const [m, setM] = useState<Meet | null>(null);
   const load = useCallback(() => { api<Meet>('GET', `/admin/bookings/${id}/meet`).then(setM).catch((e) => say((e as Error).message)); }, [id, say]);
   useEffect(load, [load]);
   if (!m) return <p className="muted small">Loading…</p>;
-  const waiting = m.status === 'confirmed' && m.pay === 'held' && m.started;
+  const waiting = !hideActions && m.status === 'confirmed' && m.pay === 'held' && m.started;
   const act = async (path: string, ask: string, done: string) => {
     if (!confirm(ask)) return;
     try { await api('POST', `/admin/bookings/${m.id}/${path}`); say(done); load(); onChanged(); } catch (e) { say((e as Error).message); }

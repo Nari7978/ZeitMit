@@ -45,7 +45,8 @@ export function Website({ say, refresh }: Ctx) {
     <>
       <h1>Website</h1>
       <p className="muted" style={{ maxWidth: 680 }}>
-        Messages from the contact form, and the launch waitlist. Each new message is also emailed to the team addresses: reply to that email to answer.
+        Messages from the contact form, and the launch waitlist. Each new message also arrives under Tickets, where you can answer it and keep track,
+        and is emailed to the team addresses. Marking a message done here resolves its ticket too.
         Messages are deleted after 12 months, sign-ups nobody confirmed after 30 days.
       </p>
       <div className="tabs" style={{ flexWrap: 'wrap', marginTop: 12 }}>

@@ -35,6 +35,7 @@ node scripts/kinds.mjs         # in person and video on one calendar: kinds per 
 node scripts/availability.mjs  # the booking rules end to end: simultaneous accepts, deadlines, expiry, statuses, admin; edits the local DB
 node scripts/admin-tools.mjs   # Live now, a video date's call log, Pay in full, profile changes waiting for review (API: as for video.mjs)
 node scripts/arrivals.mjs      # the verified photo, "I'm here" selfies, "not the same person", paying without the code, clean-up (API: as for video.mjs)
+node scripts/support.mjs       # the support desk: tickets from reports, SOS, feedback, flagged chats, payments, the website and the app; replies, notes, actions (API: as for video.mjs)
 npm run test:engine            # the time engine without an API: daylight saving, exact deadlines, past midnight, other zones
 ```
 `scripts/video.mjs` needs short timings and gets the pushes itself: run the API with

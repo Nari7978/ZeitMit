@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,7 +21,9 @@ export type SettingsPage =
 
 export const openSettings = (page: SettingsPage) => router.push({ pathname: '/settings/[page]', params: { page } });
 
-const SUPPORT_EMAIL = 'support@zeitmit.app';
+/** A new request to the team under Help & support, optionally about something specific (`message` is prefilled). */
+const writeToUs = (category?: 'account' | 'payment' | 'other', message?: string) =>
+  router.push({ pathname: '/support/new', params: { ...(category ? { category } : {}), ...(message ? { message } : {}) } });
 
 const TITLES: Record<SettingsPage, string> = {
   payments: 'Payments & credit', notifications: 'Notifications', discovery: 'Discovery preferences', language: 'Language',
@@ -205,12 +207,11 @@ function Language() {
 }
 
 function Privacy() {
-  const email = useStore((s) => s.user!.email);
   return (
     <>
       <Head>Your data</Head>
       <Para>We only show companions your first name and photo. Your email, date of birth and booking history stay private. Exact meeting places are shared only with the person you booked.</Para>
-      <SecondaryButton label="Request a copy of my data" icon="mail" height={46} onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=Data%20request&body=Please%20send%20me%20a%20copy%20of%20my%20data.%20Account:%20${encodeURIComponent(email)}`)} />
+      <SecondaryButton label="Request a copy of my data" icon="file-text" height={46} onPress={() => writeToUs('account', 'Please send me a copy of my data.')} />
       <SecondaryButton label="Delete my account" icon="trash-2" height={46} onPress={() => useStore.getState().openSheet('delete')} />
     </>
   );
@@ -257,8 +258,8 @@ function Security() {
         </View>
       </Card>
       <Note icon="key-round">ZeitMit has no passwords. Each login needs a one-time 6-digit code sent to your email, so nobody can get in without access to your inbox. Codes expire after 10 minutes and lock after 5 wrong tries.</Note>
-      <Para>To change your login email, contact support from the email you use now.</Para>
-      <SecondaryButton label="Contact support" icon="mail" height={46} onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=Change%20login%20email`)} />
+      <Para>To change your login email, send us a request under Help & support while you’re logged in with the email you use now.</Para>
+      <SecondaryButton label="Change my login email" icon="mail" height={46} onPress={() => writeToUs('account', 'Please change my login email to: ')} />
       <PrimaryButton label="Log out" icon="log-out" height={48} onPress={() => void useStore.getState().logout()} />
     </>
   );
@@ -323,7 +324,7 @@ function Help() {
           </View>
         </Card>
       ))}
-      <SecondaryButton label="Email support" icon="mail" height={46} onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+      <SecondaryButton label="Help & support" icon="message-square-text" height={46} onPress={() => router.push('/support')} />
     </>
   );
 }
@@ -364,7 +365,7 @@ function Terms() {
       <Head>Privacy</Head>
       <Para>We store your email, name, profile, bookings and messages to run the service, on servers in the EU. ID photos are deleted as soon as the check is done. The selfie from a customer’s check stays as their verified photo, which companions they book see. “I’m here” selfies and locations are only for our safety team and are deleted after 7 days (30 days while a problem is being sorted out). We never sell your data. You can request a copy of your data or delete your account at any time in Privacy controls.</Para>
       <Head>Contact</Head>
-      <Para>{SUPPORT_EMAIL}</Para>
+      <Para>Write to us in the app under Profile → Help & support, or with the contact form on the ZeitMit website.</Para>
     </>
   );
 }

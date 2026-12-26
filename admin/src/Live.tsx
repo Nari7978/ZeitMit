@@ -19,10 +19,10 @@ type Live = {
     alone: { side: Side; since: number | null; pings: number } | null;
   }[];
   soon: { id: string; act: string; video: boolean; startsAt: number; endsAt: number; customer: string; companion: string; checkin: boolean }[];
-  sos: { id: string; status: string; sos_at: number | null; created_at: number; name: string | null; email: string }[];
+  sos: { id: string; status: string; sos_at: number | null; created_at: number; name: string | null; email: string; ticket_id?: string | null }[];
 };
 
-export function LiveNow({ say, refresh, openCall, go }: Ctx & { openCall: (id: string) => void; go: (page: 'safety') => void }) {
+export function LiveNow({ say, refresh, openCall, openTicket }: Ctx & { openCall: (id: string) => void; openTicket: (id: string | null) => void }) {
   const [d, setD] = useState<Live | null>(null);
   const [at, setAt] = useState(0);
   const [t, setT] = useState(() => Date.now() / 1000);
@@ -153,9 +153,9 @@ export function LiveNow({ say, refresh, openCall, go }: Ctx & { openCall: (id: s
               <div key={k.id} className="row">
                 <span className="chip bad"><span className="dot r" />{k.status === 'sos' ? 'SOS' : 'Missed check-in'}</span>
                 <b>{k.name || k.email}</b><span className="small muted">{k.email} · {ago(k.sos_at ?? k.created_at, now)}</span>
+                <button className="link" onClick={() => openTicket(k.ticket_id ?? null)}>{k.ticket_id ? 'Open the ticket →' : 'Open Tickets →'}</button>
               </div>
             ))}
-            <button className="link" style={{ justifySelf: 'start' }} onClick={() => go('safety')}>Open Reports &amp; safety →</button>
           </div>
         )}
       </div>

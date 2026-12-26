@@ -22,6 +22,8 @@ export default function Account() {
   const savedCount = useStore((s) => s.saved.length);
   const compStatus = useStore((s) => s.companionStatus);
   const available = useStore((s) => s.comp.earnings.available);
+  // Replies from the team you haven't opened yet (their notifications point to the request).
+  const supportNew = useStore((s) => s.notifs.filter((n) => !n.read && n.go.startsWith('support:')).length);
   const { logout } = useStore.getState();
   if (!user) return null;
   const editUser = { name: user.name, bio: user.bio, gender: user.gender, age: user.age ? String(user.age) : '', languages: user.languages, interests: user.interests };
@@ -54,6 +56,7 @@ export default function Account() {
       ['shield-check', 'Verification', user.idStatus === 'approved' ? 'ID verified' : user.idStatus === 'pending' ? 'ID in review' : 'Verify ID', page('verification')],
     ] },
     { title: 'Support', rows: [
+      ['message-square-text', 'Help & support', supportNew ? (supportNew === 1 ? '1 update' : `${supportNew} updates`) : '', () => router.push('/support')],
       ['life-buoy', 'Help centre', '', page('help')],
       ['users', 'Community guidelines', '', page('guidelines')],
       ['file-text', 'Terms & privacy', '', page('terms')],

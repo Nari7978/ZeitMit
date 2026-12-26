@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { feedbackTicket, openTicket } from '../lib/tickets';
 import type { AppEnv, Env } from '../types';
 import { ACT_LABEL, ACTIVITIES, FEEDBACK_CONCERNS, FEEDBACK_GOOD, FREE_CANCEL_HOURS, ROMANTIC, SERVICE_FEE, VIDEO_ACT, type ActId } from '../types';
 import {
@@ -752,11 +753,16 @@ bookings.post('/:id/feedback', async (c) => {
   const note = typeof f.note === 'string' ? f.note.trim().slice(0, 600) : '';
   const concern = f.safe !== 'yes' || f.stars! <= 2 || tags.some((x) => FEEDBACK_CONCERNS.includes(x));
   const about = side === 'customer' ? b.companion_id : b.customer_id;
+  const fbId = newId('fb');
   const res = await c.env.DB.prepare(
     `INSERT INTO meet_feedback (id, booking_id, from_id, about_id, role, safe, stars, tags, note, concern) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (booking_id, from_id) DO NOTHING`,
-  ).bind(newId('fb'), b.id, uid, about, side, f.safe, f.stars, JSON.stringify(tags), note, concern ? 1 : 0).run();
+  ).bind(fbId, b.id, uid, about, side, f.safe, f.stars, JSON.stringify(tags), note, concern ? 1 : 0).run();
   if (!res.meta.changes) fail(409, 'You already told us how this one went. Thank you!');
+  // A concern becomes a ticket for the team; someone who didn't feel safe hears back in the app.
+  if (concern) {
+    await openTicket(c.env, feedbackTicket({ id: fbId, bookingId: b.id, from: uid, about, safe: f.safe!, stars: f.stars!, tags, note, ack: true }), c.executionCtx);
+  }
   // Didn't feel safe, 1 star or crossed boundaries: the team hears about it straight away.
   if (f.safe === 'no' || f.stars === 1 || tags.includes('Crossed boundaries')) {
     const e = await c.env.DB.prepare('SELECT (SELECT email FROM users WHERE id = ?) AS sender, (SELECT email FROM users WHERE id = ?) AS other').bind(uid, about)
@@ -769,7 +775,7 @@ bookings.post('/:id/feedback', async (c) => {
       `Booking ${b.id}: ${ACT_LABEL[b.activity]}, ${whenIn(b.starts_at).full}.`,
       `Respect: ${f.stars}/5${tags.length ? ` · ${tags.join(', ')}` : ''}`,
       note ? `Note: “${note}”` : 'No note.',
-      'See Safety feedback in the admin panel.',
+      'Answer it under Tickets in the admin panel.',
     ].join('\n'), { icon: 'shield-alert', tone: 'error', go: '' });
   }
   return c.json({ ok: true, concern }, 201);
@@ -1171,9 +1177,15 @@ async function notSamePerson(c: { env: Env; executionCtx: Ctx }, b: BookingRow, 
   if (done) return { ok: true, already: true };
   const target = side === 'customer' ? b.companion_id : b.customer_id;
   const reason = side === 'customer' ? 'Not the person from the profile' : 'Not the person from the booking';
+  const repId = 'rep_' + crypto.randomUUID();
   await c.env.DB.prepare('INSERT INTO reports (id, reporter_id, target_id, reason, booking_id) VALUES (?, ?, ?, ?, ?)')
-    .bind('rep_' + crypto.randomUUID(), uid, target, reason, b.id).run();
+    .bind(repId, uid, target, reason, b.id).run();
   const p = await peopleOf(c.env, b);
+  await openTicket(c.env, {
+    category: 'report', priority: 'high', subject: 'Not the same person at the meet-up', source: 'not-same-person', sourceRef: repId,
+    requesterId: uid, aboutId: target, bookingId: b.id, ack: true,
+    system: `${side === 'customer' ? p.customer : p.companion} (${side}) says the person they met isn’t ${side === 'customer' ? p.companion : p.customer} from the ${side === 'customer' ? 'profile' : 'booking'}.`,
+  }, c.executionCtx);
   const a = await arrivalsOf(c.env, b.id);
   const e = await c.env.DB.prepare('SELECT (SELECT email FROM users WHERE id = ?) AS customer, (SELECT email FROM users WHERE id = ?) AS companion')
     .bind(b.customer_id, b.companion_id).first<{ customer: string; companion: string }>();
@@ -1184,7 +1196,7 @@ async function notSamePerson(c: { env: Env; executionCtx: Ctx }, b: BookingRow, 
     `Booking ${b.id}: ${ACT_LABEL[b.activity]}, ${whenIn(b.starts_at).full}${b.place ? `, at ${b.place}` : ''}.`,
     `Customer ${p.customer} (${e?.customer}) ${said('customer')}. Companion ${p.companion} (${e?.companion}) ${said('companion')}.`,
     `The payment (${euros(b.total)}) is ${b.pay_status === 'held' ? 'still held' : b.pay_status}.`,
-    'Compare the selfies under Reports in the admin panel. In an emergency call 112.',
+    'Compare the selfies under Tickets in the admin panel. In an emergency call 112.',
   ].join('\n')).catch(() => undefined));
   return { ok: true };
 }
@@ -1322,7 +1334,11 @@ export async function settleVideoDate(env: Env, id: string, room: CallSummary | 
     });
   } catch (e) {
     console.error('Video date settlement failed', b.id, e);
-    await alertAdmins(env, 'Video date payment couldn’t be settled', `Booking ${b.id}: the payment provider refused to settle it after the call (the companion was to earn ${euros(earn)}). The payment is still held: check it in Stripe, or refund it from the admin panel.`);
+    await alertAdmins(env, 'Video date payment couldn’t be settled', `Booking ${b.id}: the payment provider refused to settle it after the call (the companion was to earn ${euros(earn)}). The payment is still held: check it in Stripe, or refund it under Tickets in the admin panel.`);
+    await openTicket(env, {
+      category: 'payment', priority: 'high', subject: 'Video date payment couldn’t be settled', source: 'video-settle', sourceRef: b.id, bookingId: b.id,
+      system: `The payment provider refused to settle it after the call (the companion was to earn ${euros(earn)}). The payment is still held: check it in Stripe, then release or refund it here.`,
+    }).catch((err) => console.error('Ticket for a video date', b.id, err));
     return false;
   }
   if (!r) return false;

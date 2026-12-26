@@ -1,4 +1,6 @@
 import { Hono } from 'hono';
+import { support, ticketsAdmin } from './routes/tickets';
+import { backfillTickets, ticketHeldPayments } from './lib/tickets';
 import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
 import type { AppEnv, Env } from './types';
@@ -89,8 +91,13 @@ app.use('/gifts/*', requireAuth);
 app.use('/gifts', requireAuth);
 app.route('/gifts', gifts);
 
+app.use('/support/*', requireAuth);
+app.use('/support', requireAuth);
+app.route('/support', support);
+
 app.use('/admin/*', requireAuth, requireAdmin);
 app.route('/admin/site', siteAdmin);
+app.route('/admin/tickets', ticketsAdmin);
 app.route('/admin', admin);
 
 app.onError((err, c) => {
@@ -107,6 +114,8 @@ export default {
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(Promise.all([expirePending(env), expireUnpaid(env), expireReschedules(env), askFeedback(env), escalateMissedCheckins(env), endOldCheckins(env), endVideoDates(env), remindMeetups(env)]));
     // Once an hour (the cron runs every 2 minutes): website messages past their time, "I'm here" selfies past their week
-    if (new Date(event.scheduledTime).getUTCMinutes() < 2) ctx.waitUntil(Promise.all([cleanSiteMessages(env), cleanArrivals(env)]));
+    if (new Date(event.scheduledTime).getUTCMinutes() < 2) {
+      ctx.waitUntil(Promise.all([cleanSiteMessages(env), cleanArrivals(env), ticketHeldPayments(env), backfillTickets(env)]));
+    }
   },
 } satisfies ExportedHandler<Env>;

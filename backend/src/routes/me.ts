@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { openTicket, reportPriority, ticketNo } from '../lib/tickets';
 import type { AppEnv } from '../types';
 import { LANGUAGES } from '../types';
 import { CONTACT_MSG, euros, fail, hasContactDetails, parseJson } from '../lib/util';
@@ -180,10 +181,17 @@ me.post('/notifications/read', async (c) => {
 me.post('/reports', async (c) => {
   const { targetId, reason } = await c.req.json<{ targetId?: string; reason?: string }>();
   if (!targetId || !reason) fail(400, 'Choose what’s wrong.');
-  await c.env.DB.prepare('INSERT INTO reports (id, reporter_id, target_id, reason) VALUES (?, ?, ?, ?)')
-    .bind('rep_' + crypto.randomUUID(), c.get('user').id, targetId, reason!.slice(0, 200))
-    .run();
-  return c.json({ ok: true });
+  const target = await c.env.DB.prepare('SELECT id FROM users WHERE id = ?').bind(targetId).first();
+  if (!target) fail(404, 'That account doesn’t exist any more.');
+  const id = 'rep_' + crypto.randomUUID();
+  const why = reason!.slice(0, 200);
+  await c.env.DB.prepare('INSERT INTO reports (id, reporter_id, target_id, reason) VALUES (?, ?, ?, ?)').bind(id, c.get('user').id, targetId, why).run();
+  // A ticket for the team (support desk), and the reporter hears back in the app.
+  const tk = await openTicket(c.env, {
+    category: 'report', priority: reportPriority(why), subject: `Report: ${why}`, source: 'report', sourceRef: id,
+    requesterId: c.get('user').id, aboutId: targetId, system: `Reported in the app: ${why}.`, ack: true,
+  }, c.executionCtx);
+  return c.json({ ok: true, ticket: ticketNo(tk.number), ticketId: tk.id });
 });
 
 me.get('/blocks', async (c) => {

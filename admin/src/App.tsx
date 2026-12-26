@@ -4,12 +4,15 @@ import { CallLog } from './CallLog';
 import { LiveNow } from './Live';
 import { ProfileChanges } from './ProfileChanges';
 import { MeetUp } from './MeetUp';
+import { Tickets } from './Tickets';
 import { Website } from './Website';
 import type { Ctx } from './shared';
 
-type Page = 'overview' | 'live' | 'ids' | 'companions' | 'changes' | 'bookings' | 'payouts' | 'safety' | 'feedback' | 'reviews' | 'users' | 'website' | 'call';
+type Page = 'overview' | 'live' | 'tickets' | 'ids' | 'companions' | 'changes' | 'bookings' | 'payouts' | 'reviews' | 'users' | 'website' | 'call';
 type Stats = {
   users: number; companions: number; pendingCompanions: number; bookings: number; heldCents: number; openReports: number; sos: number; pendingIds: number; pendingPayouts: number; openFeedback: number;
+  /** Support desk: tickets that need the team (new or open), and the urgent ones among those not resolved. */
+  openTickets: number; urgentTickets: number;
   /** Companions with profile changes waiting for review; requests ringing plus video dates on now. */
   pendingChanges: number; live: number;
   /** Contact messages from the website nobody has marked done. */
@@ -25,6 +28,8 @@ export function App() {
   const [toast, setToast] = useState<string | null>(null);
   // A video date's call log, opened from Bookings or Live now (and back there).
   const [call, setCall] = useState<{ id: string; from: Page } | null>(null);
+  // The ticket open under Tickets (kept here, so it's still open after its booking's call log).
+  const [ticket, setTicket] = useState<string | null>(null);
   const say = useCallback((m: string) => {
     clearTimeout(toastTimer);
     setToast(m);
@@ -40,16 +45,15 @@ export function App() {
   const nav: [Page, string, number?][] = [
     ['overview', 'Overview'],
     ['live', 'Live now', stats?.live],
+    ['tickets', 'Tickets', stats?.openTickets],
     ['ids', 'ID checks', stats?.pendingIds],
     ['companions', 'Companion reviews', stats?.pendingCompanions],
     ['changes', 'Profile changes', stats?.pendingChanges],
     ['bookings', 'Bookings & payments'],
     ['payouts', 'Payouts', stats?.pendingPayouts],
-    ['safety', 'Reports & safety', (stats?.openReports ?? 0) + (stats?.sos ?? 0)],
-    ['feedback', 'Safety feedback', stats?.openFeedback],
     ['reviews', 'Reviews'],
     ['users', 'Users'],
-    ['website', 'Website', stats?.siteNew],
+    ['website', 'Website'],
   ];
   const ctx = { say, refresh: loadStats };
   const openCall = (id: string) => { setCall({ id, from: page === 'call' ? call?.from ?? 'bookings' : page }); setPage('call'); window.scrollTo(0, 0); };
@@ -59,29 +63,29 @@ export function App() {
       <nav className="side">
         <div className="logo display">zeitmit<span>!</span> admin</div>
         {nav.map(([k, l, n]) => (
-          <button key={k} className={shown === k ? 'on' : ''} onClick={() => setPage(k)}>
+          <button key={k} className={shown === k ? 'on' : ''} onClick={() => { if (k === 'tickets') setTicket(null); setPage(k); }}>
             {l}
-            {n ? <span className="badge">{n}</span> : null}
+            {n ? <span className="badge" title={k === 'tickets' && stats?.urgentTickets ? `${stats.urgentTickets} urgent` : undefined} style={k === 'tickets' && stats?.urgentTickets ? { outline: '2px solid var(--sun)' } : undefined}>{n}</span> : null}
           </button>
         ))}
         <div className="foot">
+          <span>Reports, SOS, safety feedback, flagged chats, payment problems and messages arrive under Tickets.</span>
           <span>Changes apply immediately.</span>
           <button onClick={() => { session.set(null); setToken(null); }}>Log out</button>
         </div>
       </nav>
       <main className="main">
         {page === 'overview' && <Overview stats={stats} go={setPage} />}
-        {page === 'live' && <LiveNow {...ctx} openCall={openCall} go={setPage} />}
+        {page === 'live' && <LiveNow {...ctx} openCall={openCall} openTicket={(id) => { setTicket(id); setPage('tickets'); window.scrollTo(0, 0); }} />}
+        {page === 'tickets' && <Tickets {...ctx} open={ticket} setOpen={(id) => { setTicket(id); window.scrollTo(0, 0); }} openCall={openCall} />}
         {page === 'changes' && <ProfileChanges {...ctx} />}
         {page === 'call' && call ? (
-          <CallLog key={call.id} {...ctx} id={call.id} back={() => setPage(call.from)} backLabel={nav.find(([k]) => k === call.from)?.[1] ?? 'Back'} />
+          <CallLog key={call.id} {...ctx} id={call.id} back={() => setPage(call.from)} backLabel={call.from === 'tickets' && ticket ? 'Back to the ticket' : nav.find(([k]) => k === call.from)?.[1] ?? 'Back'} />
         ) : null}
         {page === 'ids' && <IdChecks {...ctx} />}
         {page === 'companions' && <Companions {...ctx} />}
         {page === 'bookings' && <Bookings {...ctx} openCall={openCall} />}
         {page === 'payouts' && <Payouts {...ctx} />}
-        {page === 'safety' && <Safety {...ctx} />}
-        {page === 'feedback' && <Feedback {...ctx} />}
         {page === 'reviews' && <Reviews {...ctx} />}
         {page === 'users' && <Users {...ctx} />}
         {page === 'website' && <Website {...ctx} />}
@@ -138,10 +142,8 @@ function Overview({ stats, go }: { stats: Stats | null; go: (p: Page) => void })
     ['Profile changes waiting', stats.pendingChanges, 'changes'],
     ['Payouts to send', stats.pendingPayouts, 'payouts'],
     ['Companions waiting for review', stats.pendingCompanions, 'companions'],
-    ['Open reports', stats.openReports, 'safety'],
-    ['SOS / missed check-ins', stats.sos, 'safety'],
-    ['Safety concerns after meet-ups', stats.openFeedback, 'feedback'],
-    ['New website messages', stats.siteNew, 'website'],
+    ['Urgent tickets: answer now', stats.urgentTickets, 'tickets'],
+    ['Tickets that need you', stats.openTickets, 'tickets'],
     ['Money held now', eur(stats.heldCents), 'bookings'],
     ['Bookings', stats.bookings, 'bookings'],
     ['Live companions', stats.companions, 'companions'],
@@ -455,76 +457,6 @@ function Bookings({ say, refresh, openCall }: Ctx & { openCall: (id: string) => 
   );
 }
 
-type Reports = {
-  /** `booking_id`: a report about a meet-up ("not the same person"), shown with both "I'm here" selfies. */
-  reports: { id: string; reason: string; status: string; created_at: number; reporter: string; target: string; target_id: string; booking_id: string | null }[];
-  flaggedMessages: { id: string; body: string; created_at: number; sender: string }[];
-  sos: { id: string; status: string; email: string; contact_name: string; contact_phone: string; last_lat: number | null; last_lng: number | null; created_at: number; share_token: string | null; share_base: string | null }[];
-};
-
-function Safety({ say, refresh }: Ctx) {
-  const [d, setD] = useState<Reports | null>(null);
-  const [meet, setMeet] = useState<string | null>(null);
-  const load = useCallback(() => { api<Reports>('GET', '/admin/reports').then(setD).catch((e) => say(e.message)); }, [say]);
-  useEffect(load, [load]);
-  const resolve = async (id: string) => { try { await api('POST', `/admin/reports/${id}/resolve`); load(); refresh(); } catch (e) { say((e as Error).message); } };
-  const suspend = async (id: string, email: string) => {
-    if (!confirm(`Suspend ${email}? They’ll be logged out and can’t use ZeitMit.`)) return;
-    try { await api('POST', `/admin/users/${id}/suspend`, { suspended: true }); say(`${email} suspended.`); } catch (e) { say((e as Error).message); }
-  };
-  if (!d) return <><h1>Reports & safety</h1><p className="muted">Loading…</p></>;
-  return (
-    <>
-      <h1>Reports & safety</h1>
-      <h2 style={{ fontSize: 20, margin: '6px 0 10px' }}>SOS and missed check-ins</h2>
-      <div className="card" style={{ overflowX: 'auto', marginBottom: 22 }}>
-        {!d.sos.length ? <p className="muted">None.</p> : (
-          <table>
-            <thead><tr><th>Started</th><th>User</th><th>Status</th><th>Trusted contact</th><th>Last location</th><th>Live page</th></tr></thead>
-            <tbody>{d.sos.map((s) => (
-              <tr key={s.id}>
-                <td>{when(s.created_at)}</td><td>{s.email}</td><td><b>{s.status === 'sos' ? 'SOS' : 'Missed check-in'}</b></td>
-                <td>{s.contact_name} · <a href={`tel:${s.contact_phone}`}>{s.contact_phone}</a></td>
-                <td>{s.last_lat != null ? <a target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${s.last_lat}&mlon=${s.last_lng}#map=17/${s.last_lat}/${s.last_lng}`}>Open map</a> : <span className="muted">Not shared</span>}</td>
-                <td>{s.share_token && s.share_base ? <a target="_blank" rel="noreferrer" href={`${s.share_base}/t/${s.share_token}`}>Open</a> : '—'}</td>
-              </tr>
-            ))}</tbody>
-          </table>
-        )}
-      </div>
-      <h2 style={{ fontSize: 20, margin: '6px 0 10px' }}>Reports</h2>
-      <div className="card" style={{ overflowX: 'auto', marginBottom: 22 }}>
-        {!d.reports.length ? <p className="muted">None.</p> : (
-          <table>
-            <thead><tr><th>When</th><th>Reported</th><th>Reason</th><th>By</th><th /></tr></thead>
-            <tbody>{d.reports.flatMap((r) => [
-              <tr key={r.id} style={{ opacity: r.status === 'resolved' ? 0.5 : 1 }}>
-                <td>{when(r.created_at)}</td><td>{r.target}</td><td>{r.reason}{r.booking_id ? <div className="small muted">booking {r.booking_id}</div> : null}</td><td>{r.reporter}</td>
-                <td className="row">
-                  {r.booking_id ? <button className="btn" onClick={() => setMeet(meet === r.id ? null : r.id)}>{meet === r.id ? 'Hide meet-up' : 'Meet-up'}</button> : null}
-                  {r.status === 'open' ? <button className="btn" onClick={() => void resolve(r.id)}>Resolve</button> : <span className="small muted">Resolved</span>}
-                  <button className="btn red" onClick={() => void suspend(r.target_id, r.target)}>Suspend</button>
-                </td>
-              </tr>,
-              ...(meet === r.id && r.booking_id ? [<tr key={`${r.id}-meet`}><td colSpan={5}><MeetUp id={r.booking_id} say={say} onChanged={() => { load(); refresh(); }} /></td></tr>] : []),
-            ])}</tbody>
-          </table>
-        )}
-      </div>
-      <h2 style={{ fontSize: 20, margin: '6px 0 10px' }}>Flagged messages</h2>
-      <p className="small muted" style={{ marginTop: -4 }}>Automatically flagged for off-platform payment, contact swaps or sexual requests.</p>
-      <div className="card" style={{ overflowX: 'auto' }}>
-        {!d.flaggedMessages.length ? <p className="muted">None.</p> : (
-          <table>
-            <thead><tr><th>When</th><th>Sender</th><th>Message</th></tr></thead>
-            <tbody>{d.flaggedMessages.map((m) => <tr key={m.id}><td>{when(m.created_at)}</td><td>{m.sender}</td><td>{m.body}</td></tr>)}</tbody>
-          </table>
-        )}
-      </div>
-    </>
-  );
-}
-
 type UserRow = { id: string; email: string; name: string; role: string; suspended: number; id_status: string; created_at: number };
 
 function Users({ say }: Ctx) {
@@ -583,70 +515,6 @@ function Users({ say }: Ctx) {
 }
 
 type ReviewRow = { id: string; author_name: string; activity: string; stars: number; text: string; created_at: number; companion: string };
-
-type FeedbackRow = {
-  id: string; booking_id: string; role: 'customer' | 'companion'; safe: 'yes' | 'unsure' | 'no'; stars: number; tags: string[]; note: string;
-  concern: number; status: 'open' | 'reviewed'; created_at: number; act: string; when: string;
-  from_email: string; from_name: string | null; about_id: string; about_email: string; about_name: string | null;
-  about_count: number; about_stars: number | null; about_unsafe: number;
-};
-const SAFE: Record<FeedbackRow['safe'], [string, string]> = { yes: ['Felt safe', 'var(--mint-soft)'], unsure: ['Not sure', 'var(--amber-soft)'], no: ['Didn’t feel safe', 'var(--red-soft)'] };
-const CONCERN_TAGS = new Set(['Pushy or rude', 'Crossed boundaries', 'Asked for contact details', 'Wanted to meet outside ZeitMit', 'Made me uncomfortable']);
-
-/** What people said privately after their meet-ups: concerns first, with what others said about the same person. */
-function Feedback({ say, refresh }: Ctx) {
-  const [all, setAll] = useState(false);
-  const [list, setList] = useState<FeedbackRow[] | null>(null);
-  const load = useCallback(() => { api<FeedbackRow[]>('GET', `/admin/feedback${all ? '?show=all' : ''}`).then(setList).catch((e) => say(e.message)); }, [say, all]);
-  useEffect(load, [load]);
-  const review = async (id: string) => { try { await api('POST', `/admin/feedback/${id}/review`); load(); refresh(); } catch (e) { say((e as Error).message); } };
-  const suspend = async (id: string, email: string) => {
-    if (!confirm(`Suspend ${email}? They’ll be logged out and can’t use ZeitMit.`)) return;
-    try { await api('POST', `/admin/users/${id}/suspend`, { suspended: true }); say(`${email} suspended.`); } catch (e) { say((e as Error).message); }
-  };
-  const who = (name: string | null, email: string) => name?.trim() || email;
-  return (
-    <>
-      <h1>Safety feedback</h1>
-      <p className="muted" style={{ maxWidth: 680 }}>After every meet-up both sides answer privately: did they feel safe, how respectful the other person was (1–5), and what stood out. The other person never sees it.</p>
-      <div className="row" style={{ margin: '12px 0 16px' }}>
-        <button className={`btn${all ? '' : ' dark'}`} onClick={() => setAll(false)}>Concerns</button>
-        <button className={`btn${all ? ' dark' : ''}`} onClick={() => setAll(true)}>All answers</button>
-      </div>
-      {!list ? <p className="muted">Loading…</p> : !list.length ? (
-        <div className="card"><p className="muted" style={{ margin: 0 }}>{all ? 'No answers yet.' : 'No concerns: every answer so far says the meet-up felt safe.'}</p></div>
-      ) : (
-        <div style={{ display: 'grid', gap: 14 }}>
-          {list.map((f) => (
-            <div key={f.id} className="card" style={{ display: 'grid', gap: 8, opacity: f.concern && f.status === 'reviewed' ? 0.6 : 1 }}>
-              <div className="row" style={{ justifyContent: 'space-between' }}>
-                <div className="row" style={{ gap: 8 }}>
-                  <span className="pill" style={{ background: SAFE[f.safe][1], margin: 0 }}>{SAFE[f.safe][0]}</span>
-                  <span title={`Respect: ${f.stars} of 5`} style={{ fontSize: 18, letterSpacing: 1, color: '#e0a100' }}>{'★'.repeat(f.stars)}<span style={{ color: '#d6d2c4' }}>{'★'.repeat(5 - f.stars)}</span></span>
-                </div>
-                <span className="small muted">{when(f.created_at)}</span>
-              </div>
-              <div>
-                <b>{who(f.from_name, f.from_email)}</b> <span className="small muted">({f.role}, {f.from_email})</span> about <b>{who(f.about_name, f.about_email)}</b> <span className="small muted">({f.about_email})</span>
-              </div>
-              <div className="small muted">{f.act} · {f.when} · booking {f.booking_id}</div>
-              {f.tags.length ? <div>{f.tags.map((t) => <span key={t} className="pill" style={{ background: CONCERN_TAGS.has(t) ? 'var(--red-soft)' : 'var(--mint-soft)' }}>{t}</span>)}</div> : null}
-              {f.note ? <blockquote style={{ margin: 0, padding: '10px 12px', background: 'var(--cream)', borderRadius: 12 }}>“{f.note}”</blockquote> : null}
-              <div className="small">
-                Everything about {who(f.about_name, f.about_email)}: {f.about_count} {f.about_count === 1 ? 'answer' : 'answers'} · {f.about_stars ?? '–'}★ on average
-                {f.about_unsafe ? <b style={{ color: 'var(--red)' }}> · {f.about_unsafe} didn’t feel safe</b> : null}
-              </div>
-              <div className="row">
-                {f.concern ? (f.status === 'open' ? <button className="btn" onClick={() => void review(f.id)}>Mark reviewed</button> : <span className="small muted">Reviewed</span>) : null}
-                {f.concern ? <button className="btn red" onClick={() => void suspend(f.about_id, f.about_email)}>Suspend {who(f.about_name, f.about_email)}</button> : null}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </>
-  );
-}
 
 function Reviews({ say }: Ctx) {
   const [list, setList] = useState<ReviewRow[] | null>(null);

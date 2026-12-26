@@ -188,6 +188,9 @@ export default function RootLayout() {
           <Stack.Screen name="instant/[id]" options={{ animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: colors.sun } }} />
           <Stack.Screen name="swipe" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="settings/[page]" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="support/index" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="support/new" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="support/[id]" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="turn-on-notifications" options={{ animation: 'fade', gestureEnabled: false }} />
           <Stack.Screen name="allow-calls" options={{ animation: 'fade', gestureEnabled: false }} />
         </Stack.Protected>

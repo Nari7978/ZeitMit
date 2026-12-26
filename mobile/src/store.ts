@@ -8,6 +8,7 @@ import { askLocation, currentLocation, quickLocation } from './lib/location';
 import { runCheckout } from './lib/checkout';
 import { resolveLang, setLang } from './i18n';
 import { syncCallTexts } from './lib/callTexts';
+import { supportChanged } from './lib/support';
 import { nativeCalls } from '../modules/zeitmit-calls';
 import { TZ } from './lib/tz';
 import type { Range, WeekRange } from './lib/dates';
@@ -524,8 +525,10 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
       if (!side && get().companionStatus !== 'none') await get().loadCompanionSide();
     },
     onLive: (go) => {
-      // A new message only touches the inboxes; everything else may change bookings, earnings or the profile.
-      if (!go.startsWith('chat:')) liveFull = true;
+      // A new message only touches the inboxes (and a reply from the team its request); everything else may change
+      // bookings, earnings or the profile.
+      if (go.startsWith('support:')) supportChanged(go.slice(8));
+      else if (!go.startsWith('chat:')) liveFull = true;
       clearTimeout(liveTimer);
       liveTimer = setTimeout(() => {
         const full = liveFull;
@@ -1013,10 +1016,11 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
     report: async () => {
       const { reportReason, reportTarget } = get();
       if (!reportReason || !reportTarget) return;
-      const ok = await attempt(() => api('POST', '/me/reports', { targetId: reportTarget, reason: reportReason }));
+      const ok = await attempt(() => api<{ ticket?: string }>('POST', '/me/reports', { targetId: reportTarget, reason: reportReason }));
       if (!ok) return;
       set({ sheet: null });
-      get().showToast('Report sent. Our safety team reviews it within 24 hours.');
+      // Followed under Profile → Help & support, where the safety team answers.
+      get().showToast(ok.ticket ? `Report ${ok.ticket} sent. You’ll find our answer under Help & support.` : 'Report sent. Our safety team reviews it within 24 hours.');
     },
     block: async (targetId) => {
       const ok = await attempt(() => api('POST', '/me/blocks', { targetId }));

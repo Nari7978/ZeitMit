@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { addEvent, makeUrgent, openTicket } from '../lib/tickets';
 import type { AppEnv, Env } from '../types';
 import { VIDEO_ACT } from '../types';
 import { alertAdmins, notify } from '../lib/notify';
@@ -114,6 +115,12 @@ safety.post('/checkins/:id/sos', async (c) => {
   const bk = await c.env.DB.prepare(BOOKING_INFO).bind(ck.booking_id).first<BookingInfo>();
   const who = (await c.env.DB.prepare('SELECT name, email FROM users WHERE id = ?').bind(u.id).first<{ name: string; email: string }>())!;
   c.executionCtx.waitUntil(alertAdmins(c.env, `SOS from ${who.name || who.email}`, alertText(fresh, bk, who, 'SOS pressed')));
+  const tk = await openTicket(c.env, {
+    category: 'safety', priority: 'urgent', subject: 'SOS during a meet-up', source: 'checkin', sourceRef: ck.id, requesterId: u.id,
+    bookingId: ck.booking_id, aboutId: bk ? (bk.customer_id === u.id ? bk.companion_id : bk.customer_id) : null, ack: true,
+    system: `SOS pressed${has ? ', with location' : ''}. Trusted contact: ${fresh.contact_name} (${fresh.contact_phone}).`,
+  }, c.executionCtx);
+  if (!tk.created) await makeUrgent(c.env, tk.id, 'SOS pressed.', c.executionCtx);
   return c.json({ ok: true });
 });
 
@@ -135,6 +142,12 @@ export async function escalateMissedCheckins(env: Env) {
     const bk = await env.DB.prepare(BOOKING_INFO).bind(ck.booking_id).first<BookingInfo>();
     const who = await env.DB.prepare('SELECT name, email FROM users WHERE id = ?').bind(ck.user_id).first<{ name: string; email: string }>();
     if (who) await alertAdmins(env, `Missed check-in: ${who.name || who.email}`, alertText(ck, bk, who, 'Missed check-in'));
+    const tk = await openTicket(env, {
+      category: 'safety', priority: 'high', subject: 'Missed check-in during a meet-up', source: 'checkin', sourceRef: ck.id, requesterId: ck.user_id,
+      bookingId: ck.booking_id, aboutId: bk ? (bk.customer_id === ck.user_id ? bk.companion_id : bk.customer_id) : null,
+      system: `Missed check-in: no “I’m OK” 10 minutes after it was due. Trusted contact: ${ck.contact_name} (${ck.contact_phone}).`,
+    });
+    if (!tk.created) await addEvent(env, tk.id, 'system', 'Another check-in was missed.');
   }
   return r.results.length;
 }

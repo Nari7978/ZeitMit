@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { addToSource, openTicket } from './lib/tickets';
 import { Hono } from 'hono';
 import type { AppEnv, Env } from './types';
 import { notify } from './lib/notify';
@@ -175,6 +176,13 @@ chat.post('/:id/messages', async (c) => {
     c.env.DB.prepare('INSERT INTO messages (id, conversation_id, sender_id, body, flagged, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(id, cv.id, u.id, body, shouldFlag(body) ? 1 : 0, at),
     c.env.DB.prepare(`UPDATE conversations SET last_at = ?, ${cv.customer_id === u.id ? 'companion_unread' : 'customer_unread'} = ${cv.customer_id === u.id ? 'companion_unread' : 'customer_unread'} + 1 WHERE id = ?`).bind(at, cv.id),
   ]);
+  if (shouldFlag(body)) {
+    const text = `Flagged automatically (contact details, paying outside ZeitMit or a sexual request): “${body.slice(0, 300)}”`;
+    c.executionCtx.waitUntil((async () => {
+      if (await addToSource(c.env, 'flagged-chat', cv.id, `Another flagged message: “${body.slice(0, 300)}”`)) return;
+      await openTicket(c.env, { category: 'report', priority: 'normal', subject: 'Flagged chat message', source: 'flagged-chat', sourceRef: cv.id, aboutId: u.id, bookingId: cv.booking_id ?? null, system: text });
+    })().catch((e) => console.error('Ticket for a flagged message', cv.id, e)));
+  }
   const event = JSON.stringify({ type: 'message', id, from: u.id, t: body, at });
   c.executionCtx.waitUntil(c.env.CHAT.get(c.env.CHAT.idFromName(cv.id)).fetch('https://chat/broadcast', { method: 'POST', body: event }));
   const senderName = cv.customer_id === u.id

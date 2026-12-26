@@ -7,6 +7,7 @@
 // A hidden form field catches bots (they get "ok", nothing is stored). Each sender (hashed IP) has an hourly limit.
 // Everything is listed in the admin panel under Website (siteAdmin below).
 import { Hono, type Context } from 'hono';
+import { openTicket, setStatus, websiteTicket, type TicketRow } from '../lib/tickets';
 import type { AppEnv, Env } from '../types';
 import { alertAdmins, sendEmail } from '../lib/notify';
 import { fail, newId, now, sha256 } from '../lib/util';
@@ -63,11 +64,13 @@ site.post('/contact', async (c) => {
   const ipHash = await senderOf(c);
   if (await overLimit(c.env, ipHash, 'contact')) fail(429, 'Too many messages. Please try again in an hour.');
 
+  const msgId = newId('msg');
   await c.env.DB.prepare("INSERT INTO site_messages (id, kind, status, topic, name, email, message, lang, ip_hash) VALUES (?, 'contact', 'new', ?, ?, ?, ?, ?, ?)")
-    .bind(newId('msg'), topic, name, email, message, lang, ipHash).run();
+    .bind(msgId, topic, name, email, message, lang, ipHash).run();
+  await openTicket(c.env, websiteTicket({ id: msgId, topic, name, email, message, lang }));
   const subject = `Website · ${TOPICS[topic]}: ${name}`;
   const body = `${name} <${email}> wrote with the contact form on the website (topic: ${TOPICS[topic]}, language: ${lang.toUpperCase()}).\n\n`
-    + `${message}\n\n— Reply to this email to answer ${name}. All messages: admin panel → Website.`;
+    + `${message}\n\n— Reply to this email to answer ${name}, or answer under Tickets in the admin panel.`;
   const send = topic === 'safety'
     ? alertAdmins(c.env, subject, body, { icon: 'shield-alert', tone: 'error' }, { replyTo: email })
     : Promise.all(teamEmails(c.env).map((to) => sendEmail(c.env, to, subject, body, { replyTo: email }).catch(() => false)));
@@ -170,6 +173,8 @@ export async function cleanSiteMessages(env: Env) {
   await env.DB.batch([
     env.DB.prepare('UPDATE site_messages SET ip_hash = NULL WHERE ip_hash IS NOT NULL AND created_at < ?').bind(t - 86400),
     env.DB.prepare("DELETE FROM site_messages WHERE kind = 'contact' AND created_at < ?").bind(t - 365 * 86400),
+    // Their tickets go with them: the website promises messages are deleted after 12 months.
+    env.DB.prepare("DELETE FROM tickets WHERE source = 'website' AND created_at < ?").bind(t - 365 * 86400),
     env.DB.prepare("DELETE FROM site_messages WHERE kind = 'waitlist' AND status = 'unconfirmed' AND created_at < ?").bind(t - 30 * 86400),
   ]);
 }
@@ -196,6 +201,9 @@ siteAdmin.get('/', async (c) => {
 siteAdmin.post('/:id/done', async (c) => {
   const res = await c.env.DB.prepare("UPDATE site_messages SET status = 'done' WHERE id = ? AND kind = 'contact'").bind(c.req.param('id')).run();
   if (!res.meta.changes) fail(404, 'Message not found.');
+  // Its ticket is done too (a website visitor gets no closing message: they aren't in the app).
+  const tk = await c.env.DB.prepare("SELECT * FROM tickets WHERE source = 'website' AND source_ref = ? AND status <> 'resolved'").bind(c.req.param('id')).first<TicketRow>();
+  if (tk) await setStatus(c.env, tk, 'resolved', c.get('user').id, c.executionCtx);
   return c.json({ ok: true });
 });
 
@@ -203,5 +211,6 @@ siteAdmin.post('/:id/done', async (c) => {
 siteAdmin.delete('/:id', async (c) => {
   const res = await c.env.DB.prepare('DELETE FROM site_messages WHERE id = ?').bind(c.req.param('id')).run();
   if (!res.meta.changes) fail(404, 'Not found.');
+  await c.env.DB.prepare("DELETE FROM tickets WHERE source = 'website' AND source_ref = ?").bind(c.req.param('id')).run();
   return c.json({ ok: true });
 });

@@ -46,7 +46,12 @@ admin.get('/stats', async (c) => {
     // Website contact messages nobody has marked done yet
     q("SELECT COUNT(*) AS n FROM site_messages WHERE kind = 'contact' AND status = 'new'"),
   ]);
-  return c.json({ users, companions, pendingCompanions, bookings, heldCents: held, openReports, sos, pendingIds, pendingPayouts, openFeedback, pendingChanges, live, siteNew });
+  // Support desk: tickets that need the team (new or open), and the urgent ones among them.
+  const [openTickets, urgentTickets] = await Promise.all([
+    q("SELECT COUNT(*) AS n FROM tickets WHERE status IN ('new', 'open')"),
+    q("SELECT COUNT(*) AS n FROM tickets WHERE status <> 'resolved' AND priority = 'urgent'"),
+  ]);
+  return c.json({ users, companions, pendingCompanions, bookings, heldCents: held, openReports, sos, pendingIds, pendingPayouts, openFeedback, pendingChanges, live, siteNew, openTickets, urgentTickets });
 });
 
 admin.get('/companions', async (c) => {
@@ -367,35 +372,41 @@ admin.post('/bookings/:id/cancel', async (c) => {
  * Support refund. A held payment is released (never charged); money that was already taken
  * (completed or late-cancelled bookings) is refunded through Stripe.
  */
-admin.post('/bookings/:id/refund', async (c) => {
-  const b = await c.env.DB.prepare('SELECT * FROM bookings WHERE id = ?').bind(c.req.param('id')).first<Parameters<typeof refundBooking>[1]>();
+/** The same refund, from a ticket too. Returns what went back to the customer (cents). */
+export async function refundBySupport(env: AppEnv['Bindings'], id: string, ctx?: { waitUntil(p: Promise<unknown>): void }) {
+  const b = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?').bind(id).first<Parameters<typeof refundBooking>[1]>();
   if (!b) fail(404, 'Booking not found.');
   // What the customer paid in the end (part may have gone back already: a video date paid in part).
   const paid = b!.total - (b!.refunded ?? 0);
   if (b!.pay_status === 'held') {
-    if (!(await refundBooking(c.env, b!, (amt) => `Refunded by ZeitMit support · ${amt}`, false, 'support'))) fail(409, 'This payment was just updated. Reload and try again.');
+    if (!(await refundBooking(env, b!, (amt) => `Refunded by ZeitMit support · ${amt}`, false, 'support'))) fail(409, 'This payment was just updated. Reload and try again.');
   } else if (b!.pay_status === 'released') {
-    if (b!.payment_ref?.startsWith('pi_') && stripeOn(c.env)) {
+    if (b!.payment_ref?.startsWith('pi_') && stripeOn(env)) {
       try {
-        await refundPayment(c.env, b!.payment_ref);
+        await refundPayment(env, b!.payment_ref);
       } catch (e) {
         console.error('Stripe refund failed', b!.id, e);
         fail(409, `Stripe couldn’t refund this payment: ${(e as Error).message}`);
       }
     }
-    const res = await c.env.DB.prepare(
+    const res = await env.DB.prepare(
       "UPDATE bookings SET pay_status = 'refunded', refunded = total, cancel_note = ?, updated_at = unixepoch() WHERE id = ? AND pay_status = 'released'",
     ).bind(`Refunded by ZeitMit support · ${euros(paid)}`, b!.id).run();
     if (!res.meta.changes) fail(409, 'This payment was just updated. Reload and try again.');
-    if (b!.credit_used) await c.env.DB.prepare('UPDATE users SET credit = credit + ? WHERE id = ?').bind(b!.credit_used, b!.customer_id).run();
-    await notify(c.env, b!.companion_id, {
+    if (b!.credit_used) await env.DB.prepare('UPDATE users SET credit = credit + ? WHERE id = ?').bind(b!.credit_used, b!.customer_id).run();
+    await notify(env, b!.companion_id, {
       icon: 'receipt', tone: 'warning', title: 'A booking was refunded',
       body: `ZeitMit refunded ${ACT_LABEL[b!.activity]} on ${berlinWhen(b!.starts_at).day} to the customer. ${euros(b!.subtotal + (b!.topup ?? 0))} comes off your earnings.`, go: 'payouts',
-    }, c.executionCtx);
+    }, ctx);
   } else {
     fail(409, b!.refunded && b!.refunded < b!.total ? 'Everything but the service fee was already refunded.' : 'This booking was already refunded.');
   }
-  await notify(c.env, b!.customer_id, { icon: 'receipt', tone: 'neutral', title: 'Refund issued', body: `ZeitMit support refunded ${euros(paid)} for your booking.`, go: 'tab:cancelled' }, c.executionCtx);
+  await notify(env, b!.customer_id, { icon: 'receipt', tone: 'neutral', title: 'Refund issued', body: `ZeitMit support refunded ${euros(paid)} for your booking.`, go: 'tab:cancelled' }, ctx);
+  return paid;
+}
+
+admin.post('/bookings/:id/refund', async (c) => {
+  await refundBySupport(c.env, c.req.param('id'), c.executionCtx);
   return c.json({ ok: true });
 });
 
@@ -459,7 +470,9 @@ admin.get('/live', async (c) => {
        FROM bookings b ${people} WHERE b.status = 'confirmed' AND b.paid = 1 AND b.starts_at > ?1 AND b.starts_at <= ?1 + 3600 ORDER BY b.starts_at LIMIT 50`,
     ).bind(t).all<{ id: string; activity: keyof typeof ACT_LABEL; starts_at: number; ends_at: number; customer: string | null; companion: string; checkin: number }>(),
     c.env.DB.prepare(
-      `SELECT k.id, k.status, k.sos_at, k.created_at, k.booking_id, u.name, u.email FROM checkins k JOIN users u ON u.id = k.user_id
+      `SELECT k.id, k.status, k.sos_at, k.created_at, k.booking_id, u.name, u.email,
+         (SELECT t.id FROM tickets t WHERE t.source = 'checkin' AND t.source_ref = k.id) AS ticket_id
+       FROM checkins k JOIN users u ON u.id = k.user_id
        WHERE k.status IN ('sos', 'alerted') ORDER BY COALESCE(k.sos_at, k.created_at) DESC LIMIT 20`,
     ).all(),
   ]);
@@ -713,6 +726,8 @@ admin.delete('/users/:id', async (c) => {
     c.env.DB.prepare('DELETE FROM messages WHERE sender_id = ?1').bind(id),
     c.env.DB.prepare('DELETE FROM bookings WHERE customer_id = ?1 OR companion_id = ?1').bind(id),
     c.env.DB.prepare('DELETE FROM reports WHERE reporter_id = ?1 OR target_id = ?1').bind(id),
+    // Requests they sent go with them; tickets about them stay with the people who raised them.
+    c.env.DB.prepare('DELETE FROM tickets WHERE requester_id = ?1').bind(id),
     c.env.DB.prepare('UPDATE gifts SET redeemed_by = NULL WHERE redeemed_by = ?1').bind(id),
     c.env.DB.prepare('DELETE FROM gifts WHERE sender_id = ?1').bind(id),
     c.env.DB.prepare('DELETE FROM login_codes WHERE email = ?').bind(u!.email),

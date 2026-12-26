@@ -117,7 +117,7 @@ export function joinVideoDate(bookingId: string, startsAt: number) {
 }
 
 /**
- * Opens the screen a notification points to: "chat:<id>", "tab:<bookings tab>", "comp:<tab>",
+ * Opens the screen a notification points to: "chat:<id>", "tab:<bookings tab>", "comp:<tab>", "support:<id>",
  * "checkin", "verify", "home", "become", "payouts". Loads what it needs first if the app just started.
  */
 export async function followGo(go: string) {
@@ -145,6 +145,10 @@ export async function followGo(go: string) {
     const known = () => { const st = useStore.getState(); return st.bookings.some((b) => b.id === id) || st.comp.done.some((b) => b.id === id); };
     if (!known()) await s.refresh();
     useStore.getState().openFeedback(id);
+  } else if (go.startsWith('support:')) {
+    // A request to the ZeitMit team (Help & support): the team replied, or it was received or closed.
+    useStore.setState({ sheet: null });
+    router.push({ pathname: '/support/[id]', params: { id: go.slice(8) } });
   } else if (go.startsWith('call:')) {
     // Someone is waiting in a video date: straight into the call (it checks the time itself).
     useStore.setState({ sheet: null });
