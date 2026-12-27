@@ -12,6 +12,7 @@ body.z-menu-open{overflow:hidden}
 .z-form-msg[hidden]{display:none}
 .z-form-msg.ok{background:var(--mints)}
 .z-form-msg.err{background:#FCEBEE;border-color:var(--red)}
+.z-check input[aria-invalid="true"] + .box{border-color:var(--red);box-shadow:3px 3px 0 var(--red)}
 .z-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden;visibility:hidden}
 .z-btn[aria-busy="true"]{opacity:.7;cursor:progress}
 /* Footer extras */

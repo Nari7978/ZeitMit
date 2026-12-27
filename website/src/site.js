@@ -54,8 +54,19 @@
       msg.className = 'z-form-msg ' + (ok ? 'ok' : 'err');
       msg.hidden = false;
     }
+    // A marked field is fine again once it's changed: the mark and the error note go.
+    function unmark(e) {
+      var f = e.target;
+      if (!f || !f.hasAttribute || !f.hasAttribute('aria-invalid')) return;
+      f.removeAttribute('aria-invalid');
+      f.classList.remove('is-err');
+      if (msg && msg.classList.contains('err')) msg.hidden = true;
+    }
+    form.addEventListener('input', unmark);
+    form.addEventListener('change', unmark);
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      form.querySelectorAll('[aria-invalid]').forEach(function (f) { f.removeAttribute('aria-invalid'); f.classList.remove('is-err'); });
       var data = { lang: lang };
       new FormData(form).forEach(function (v, k) { data[k] = typeof v === 'string' ? v.trim() : v; });
       // Ticked or not, as true/false (a ticked box's own value would be just its value attribute)
@@ -68,7 +79,11 @@
       if (!bad && email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) bad = email;
       if (!bad && link && link.value.trim() && !/^https?:\/\/\S+\.\S+$/i.test(link.value.trim())) bad = link;
       if (bad) {
-        say(form.getAttribute('data-invalid'), false);
+        // What's wrong with that field (its data-msg; %n: how many characters it has), or the form's general note
+        var why = bad.getAttribute('data-msg');
+        say(why ? why.replace('%n', String(bad.value.trim().length)) : form.getAttribute('data-invalid'), false);
+        bad.setAttribute('aria-invalid', 'true');
+        if (bad.classList.contains('z-in')) bad.classList.add('is-err');
         bad.focus();
         return;
       }
