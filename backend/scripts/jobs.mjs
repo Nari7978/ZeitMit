@@ -129,6 +129,24 @@ ok(r.status === 200 && !apps.some((x) => x.id === a.id) && declined.find((x) => 
 r = await call('PATCH', `/admin/jobs/applications/${a.id}`, A, { status: 'maybe' });
 ok(r.status === 400, `an unknown status is refused (${r.status})`);
 
+// ── Each job's own page (the link to share), open applications, co-founder roles ──
+ok(mine?.links?.de?.endsWith(`/karriere/stelle/?id=${job.id}`) && mine.links.en.endsWith(`/en/careers/job/?id=${job.id}`), `an open job has its own link in both languages (${mine?.links?.en})`);
+ok(jobs.openApplication?.links?.en?.endsWith('/en/careers/job/?id=open'), 'the open application form has a link too');
+r = await apply('open', good('open'), 4);
+ok(r.status === 200, `an open application, without a job (${r.status})`);
+const openApps = (await call('GET', '/admin/jobs/applications?job=open', A)).data;
+const oa = openApps.find((x) => x.email === who('open'));
+ok(oa?.jobId === 'open' && oa.jobTitle === 'Open application', `listed as an open application (${oa?.jobTitle})`);
+const counted = (await call('GET', '/admin/jobs', A)).data.openApplication;
+ok(counted.applications >= 1 && counted.newApplications >= 1, `open applications are counted (${counted.applications}, new ${counted.newApplications})`);
+r = await apply('open', { ...good('open2'), message: 'Hi' }, 4);
+ok(r.status === 400, `an open application is checked like any other (${r.status})`);
+r = await call('DELETE', `/admin/jobs/applications/${oa.id}`, A);
+ok(r.status === 200, `an open application can be deleted (${r.status})`);
+r = await call('POST', '/admin/jobs', A, { titleEn: `Co-Founder ${run}`, kind: 'co_founder', textEn: 'Build ZeitMit with me.' });
+ok(r.status === 201 && r.data.kindLabel === 'Co-founder' && r.data.links === null, `a co-founder role; as a draft it has no link yet (${r.status}, ${r.data?.kindLabel})`);
+if (r.data?.id) await call('DELETE', `/admin/jobs/${r.data.id}`, A);
+
 // ── Closing ──────────────────────────────────────────────────────────────────
 r = await call('PATCH', `/admin/jobs/${job.id}`, A, { status: 'closed' });
 list = (await call('GET', '/site/jobs?lang=en')).data ?? [];

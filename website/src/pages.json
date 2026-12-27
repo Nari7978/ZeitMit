@@ -96,6 +96,25 @@
   }
  },
  {
+  "id": "job",
+  "template": "job",
+  "text": false,
+  "nav": "careers",
+  "noindex": true,
+  "paths": {
+   "de": "/karriere/stelle/",
+   "en": "/en/careers/job/"
+  },
+  "title": {
+   "de": "Stelle bei ZeitMit",
+   "en": "Job at ZeitMit"
+  },
+  "desc": {
+   "de": "Eine offene Stelle bei ZeitMit – mit Bewerbungsformular.",
+   "en": "An open role at ZeitMit – with an application form."
+  }
+ },
+ {
   "id": "contact",
   "template": "contact",
   "paths": {

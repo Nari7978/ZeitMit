@@ -1,5 +1,6 @@
 // Admin → Jobs: job postings for the website's Careers page (draft → on the website → closed), and the applications
-// sent from there. Open jobs show on the website at once; each application is also emailed to the team addresses.
+// sent from there. Open jobs show on the website at once, each on its own page (its link to share); open applications
+// ("No fitting role?") come without a job. Each application is also emailed to the team addresses.
 // Applications are deleted 6 months after a decision (declined or hired), and at the latest 12 months after they came in.
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { api, when } from './api';
@@ -9,7 +10,11 @@ type JobStatus = 'draft' | 'open' | 'closed';
 type Job = {
   id: string; titleDe: string; titleEn: string; kind: string; kindLabel: string; place: string; textDe: string; textEn: string;
   status: JobStatus; createdAt: number; updatedAt: number; openedAt: number | null; closedAt: number | null; applications: number; newApplications: number;
+  links: Links | null;
 };
+type Links = { de: string; en: string };
+type OpenApplication = { links: Links | null; applications: number; newApplications: number };
+type Data = { jobs: Job[]; kinds: Kind[]; openApplication: OpenApplication };
 type AppStatus = 'new' | 'reviewing' | 'declined' | 'hired';
 type Application = {
   id: string; jobId: string; jobTitle: string; name: string; email: string; link: string | null; message: string; lang: string;
@@ -25,16 +30,18 @@ const APP_STATUS: Record<AppStatus, [string, string]> = {
 const field: CSSProperties = { border: '2px solid var(--ink)', borderRadius: 12, padding: '8px 10px', background: 'var(--white)', width: '100%', font: 'inherit' };
 const label: CSSProperties = { display: 'grid', gap: 4, fontWeight: 700 };
 const titleOf = (j: Pick<Job, 'titleEn' | 'titleDe'>) => j.titleEn || j.titleDe;
+const small: CSSProperties = { padding: '4px 10px' };
+const count = (n: number, fresh: number) => `${n} application${n === 1 ? '' : 's'}${fresh ? ` · ${fresh} new` : ''}`;
 
 export function Jobs({ say, refresh }: Ctx) {
-  const [data, setData] = useState<{ jobs: Job[]; kinds: Kind[] } | null>(null);
+  const [data, setData] = useState<Data | null>(null);
   const [editing, setEditing] = useState<Job | 'new' | null>(null);
   const [apps, setApps] = useState<Application[] | null>(null);
   const [show, setShow] = useState<Show>('open');
   const [jobFilter, setJobFilter] = useState('');
 
   const loadJobs = useCallback(() => {
-    api<{ jobs: Job[]; kinds: Kind[] }>('GET', '/admin/jobs').then(setData).catch((e) => say(e.message));
+    api<Data>('GET', '/admin/jobs').then(setData).catch((e) => say(e.message));
   }, [say]);
   const loadApps = useCallback(() => {
     api<Application[]>('GET', `/admin/jobs/applications?show=${show}${jobFilter ? `&job=${encodeURIComponent(jobFilter)}` : ''}`).then(setApps).catch((e) => say(e.message));
@@ -63,13 +70,27 @@ export function Jobs({ say, refresh }: Ctx) {
     try { await api('DELETE', `/admin/jobs/applications/${a.id}`); say('Deleted.'); reload(); } catch (e) { say((e as Error).message); }
   };
   const tab = (v: Show, text: string) => <button className={show === v ? 'on' : ''} onClick={() => setShow(v)}>{text}</button>;
+  const copyLink = (url: string) => {
+    const byHand = () => { window.prompt('Copy this link:', url); };
+    if (!navigator.clipboard) { byHand(); return; }
+    navigator.clipboard.writeText(url).then(() => say('Link copied. Paste it anywhere: LinkedIn, WhatsApp, an email…'), byHand);
+  };
+  const linkButtons = (links: Links) => (
+    <>
+      <button className="btn" style={small} onClick={() => copyLink(links.de)}>Copy link (German)</button>
+      <button className="btn" style={small} onClick={() => copyLink(links.en)}>Copy link (English)</button>
+      <a className="btn" style={{ ...small, textDecoration: 'none' }} href={links.en} target="_blank" rel="noopener noreferrer">View</a>
+    </>
+  );
+  const seeApps = (job: string) => { setJobFilter(job); setShow('all'); };
 
   return (
     <>
       <h1>Jobs</h1>
       <p className="muted" style={{ maxWidth: 700 }}>
-        Jobs you put on the website show on its Careers page at once, in German and English. Applications arrive here and are also emailed to the
-        team addresses. They’re deleted 6 months after you decline or hire, and at the latest 12 months after they came in.
+        Jobs you put on the website show on its Careers page at once, in German and English, each on its own page with an Apply form: copy its
+        link to share the job. Applications arrive here and are also emailed to the team addresses. They’re deleted 6 months after you decline
+        or hire, and at the latest 12 months after they came in.
       </p>
       <div className="row" style={{ margin: '12px 0 16px' }}>
         <button className="btn dark" onClick={() => setEditing('new')}>New job</button>
@@ -91,6 +112,7 @@ export function Jobs({ say, refresh }: Ctx) {
         <div style={{ display: 'grid', gap: 14 }}>
           {data.jobs.map((j) => {
             const [text, bg] = JOB_STATUS[j.status];
+            const links = j.links;
             return (
               <div key={j.id} className="card" style={{ display: 'grid', gap: 8, opacity: j.status === 'closed' ? 0.7 : 1 }}>
                 <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -108,11 +130,10 @@ export function Jobs({ say, refresh }: Ctx) {
                 </div>
                 <div className="small">
                   {j.applications ? (
-                    <button className="btn" style={{ padding: '4px 10px' }} onClick={() => { setJobFilter(j.id); setShow('all'); }}>
-                      {j.applications} application{j.applications === 1 ? '' : 's'}{j.newApplications ? ` · ${j.newApplications} new` : ''}
-                    </button>
+                    <button className="btn" style={small} onClick={() => seeApps(j.id)}>{count(j.applications, j.newApplications)}</button>
                   ) : <span className="muted">No applications yet</span>}
                 </div>
+                {links ? <div className="row small" style={{ gap: 8 }}><span className="muted">Its page:</span>{linkButtons(links)}</div> : null}
                 <div className="row" style={{ gap: 8 }}>
                   <button className="btn" onClick={() => setEditing(j)}>Edit</button>
                   {j.status !== 'open' ? <button className="btn green" onClick={() => void setJobStatus(j, 'open')}>Put on the website</button> : null}
@@ -125,6 +146,17 @@ export function Jobs({ say, refresh }: Ctx) {
           })}
         </div>
       )}
+      {data ? (
+        <div className="card" style={{ display: 'grid', gap: 8, marginTop: 14, background: 'var(--cream)' }}>
+          <div><b>Open applications</b> <span className="small muted">· from people with no fitting job: the Careers page always offers this form</span></div>
+          <div className="row small" style={{ gap: 8 }}>
+            {data.openApplication.applications ? (
+              <button className="btn" style={small} onClick={() => seeApps('open')}>{count(data.openApplication.applications, data.openApplication.newApplications)}</button>
+            ) : <span className="muted">None yet</span>}
+            {data.openApplication.links ? linkButtons(data.openApplication.links) : null}
+          </div>
+        </div>
+      ) : null}
 
       <h2 style={{ marginTop: 32 }}>Applications</h2>
       <div className="row" style={{ marginBottom: 12, alignItems: 'flex-start' }}>
@@ -136,6 +168,7 @@ export function Jobs({ say, refresh }: Ctx) {
         </div>
         <select aria-label="Job" style={{ ...field, width: 'auto', maxWidth: 320 }} value={jobFilter} onChange={(e) => setJobFilter(e.target.value)}>
           <option value="">All jobs</option>
+          <option value="open">Open applications</option>
           {(data?.jobs ?? []).map((j) => <option key={j.id} value={j.id}>{titleOf(j)}</option>)}
         </select>
       </div>
@@ -145,7 +178,9 @@ export function Jobs({ say, refresh }: Ctx) {
         <div style={{ display: 'grid', gap: 14 }}>
           {apps.map((a) => {
             const [text, bg] = APP_STATUS[a.status];
-            const subject = a.lang === 'de' ? `Deine Bewerbung: ${a.jobTitle}` : `Your application: ${a.jobTitle}`;
+            const subject = a.jobId === 'open'
+              ? (a.lang === 'de' ? 'Deine Initiativbewerbung bei ZeitMit' : 'Your open application to ZeitMit')
+              : (a.lang === 'de' ? `Deine Bewerbung: ${a.jobTitle}` : `Your application: ${a.jobTitle}`);
             return (
               <div key={a.id} className="card" style={{ display: 'grid', gap: 8, opacity: a.status === 'declined' ? 0.7 : 1 }}>
                 <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -226,7 +261,7 @@ function JobForm({ job, kinds, say, onCancel, onSaved }: {
       <label className="small" style={label}>Description (German)
         <textarea className="note" style={{ minHeight: 140 }} value={f.textDe} onChange={set('textDe')} placeholder={'Worum es geht, was du machst, was du mitbringst.\n- Mit „- “ am Zeilenanfang wird ein Aufzählungspunkt daraus'} />
       </label>
-      <p className="small muted" style={{ margin: 0 }}>Plain text: an empty line starts a new paragraph. If one language is empty, the website shows the other one.</p>
+      <p className="small muted" style={{ margin: 0 }}>Plain text: an empty line starts a new paragraph, “- ” starts a bullet point, and a short line just above bullet points becomes their heading. If one language is empty, the website shows the other one.</p>
       <div className="row" style={{ gap: 8 }}>
         {job ? (
           <button className="btn dark" type="submit" disabled={busy}>Save changes</button>

@@ -90,23 +90,61 @@
   var jobsBox = document.querySelector('[data-jobs]');
   var jobTpl = document.getElementById('job-card');
   function jobText(box, text) {
+    var bullet = /^[-•*]\s+/;
+    var para = function (lines) {
+      var p = document.createElement('p');
+      lines.forEach(function (l, i) { if (i) p.appendChild(document.createElement('br')); p.appendChild(document.createTextNode(l)); });
+      box.appendChild(p);
+    };
     String(text || '').split(/\n\s*\n/).forEach(function (block) {
       var lines = block.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
-      if (!lines.length) return;
-      if (lines.every(function (l) { return /^[-•*]\s+/.test(l); })) {
-        var ul = document.createElement('ul');
-        lines.forEach(function (l) { var li = document.createElement('li'); li.textContent = l.replace(/^[-•*]\s+/, ''); ul.appendChild(li); });
-        box.appendChild(ul);
-      } else {
-        var p = document.createElement('p');
-        lines.forEach(function (l, i) { if (i) p.appendChild(document.createElement('br')); p.appendChild(document.createTextNode(l)); });
-        box.appendChild(p);
+      // Runs of "- " lines become a list, other lines a paragraph. A short line just before a list ("What you'll do")
+      // is the list's heading.
+      for (var i = 0; i < lines.length;) {
+        var isList = bullet.test(lines[i]);
+        var j = i;
+        while (j < lines.length && bullet.test(lines[j]) === isList) j++;
+        var run = lines.slice(i, j);
+        if (isList) {
+          var ul = document.createElement('ul');
+          run.forEach(function (l) { var li = document.createElement('li'); li.textContent = l.replace(bullet, ''); ul.appendChild(li); });
+          box.appendChild(ul);
+        } else {
+          var last = run[run.length - 1];
+          if (j < lines.length && last.length <= 60 && !/[.!?]$/.test(last)) {
+            if (run.length > 1) para(run.slice(0, -1));
+            var h = document.createElement('h2');
+            h.className = 'z-h4 z-job-sub';
+            h.textContent = last.replace(/:$/, '');
+            box.appendChild(h);
+          } else para(run);
+        }
+        i = j;
       }
     });
   }
+  // The kind of job ("Full-time"…) and where, as chips; an empty one is left out.
+  function jobChips(root, j, kinds) {
+    var kind = root.querySelector('[data-job-kind]');
+    if (kinds[j.kind]) kind.textContent = kinds[j.kind]; else kind.remove();
+    var place = root.querySelector('[data-job-place]');
+    if (j.place) place.textContent = j.place; else place.remove();
+  }
+  function kindsOf(el) {
+    try { return JSON.parse(el.getAttribute('data-kinds') || '{}'); } catch (e) { return {}; }
+  }
+  // The first paragraph of a job text (not a list), cut at a word, for the list on the Careers page.
+  function teaser(text) {
+    var blocks = String(text || '').split(/\n\s*\n/).map(function (b) { return b.trim(); }).filter(Boolean);
+    var first = blocks.filter(function (b) { return !/^[-•*]\s+/.test(b); })[0] || blocks[0] || '';
+    first = first.replace(/^[-•*]\s+/gm, '').replace(/\s+/g, ' ');
+    return first.length > 220 ? first.slice(0, 220).replace(/\s+\S*$/, '') + '…' : first;
+  }
+
+  // Careers: the open jobs as a list. Each links to its own page (its address to share), where the Apply form is.
   if (jobsBox && jobTpl && api) {
-    var kinds = {};
-    try { kinds = JSON.parse(jobsBox.getAttribute('data-kinds') || '{}'); } catch (e) { kinds = {}; }
+    var kinds = kindsOf(jobsBox);
+    var jobUrl = jobsBox.getAttribute('data-job-url');
     fetch(api + '/site/jobs?lang=' + lang)
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (jobs) {
@@ -116,32 +154,71 @@
           var node = jobTpl.content.cloneNode(true);
           var card = node.querySelector('.z-job');
           card.style.setProperty('--r', ['-0.4deg', '0.3deg', '-0.2deg'][n % 3]);
+          var url = jobUrl + '?id=' + encodeURIComponent(j.id);
           node.querySelector('[data-job-title]').textContent = j.title;
-          var kind = node.querySelector('[data-job-kind]');
-          if (kinds[j.kind]) kind.textContent = kinds[j.kind]; else kind.remove();
-          var place = node.querySelector('[data-job-place]');
-          if (j.place) place.textContent = j.place; else place.remove();
-          jobText(node.querySelector('[data-job-text]'), j.text);
-          var form = node.querySelector('[data-job-form]');
-          form.querySelectorAll('[data-for]').forEach(function (l) {
-            var id = 'job-' + j.id + '-' + l.getAttribute('data-for');
-            l.setAttribute('for', id);
-            var f = form.querySelector('[name="' + l.getAttribute('data-for') + '"]');
-            if (f) f.id = id;
-          });
-          var open = node.querySelector('[data-job-apply]');
-          open.addEventListener('click', function () {
-            var show = form.hidden;
-            form.hidden = !show;
-            open.setAttribute('aria-expanded', show ? 'true' : 'false');
-            if (show) { var first = form.querySelector('input[name="name"]'); if (first) first.focus(); }
-          });
-          wire(form, api + '/site/jobs/' + encodeURIComponent(j.id) + '/apply');
+          node.querySelectorAll('[data-job-more]').forEach(function (a) { a.setAttribute('href', url); });
+          var more = node.querySelector('.z-btn[data-job-more]');
+          more.setAttribute('aria-label', more.textContent + ': ' + j.title);
+          var apply = node.querySelector('[data-job-apply]');
+          apply.setAttribute('href', url + '#apply');
+          apply.setAttribute('aria-label', apply.textContent + ': ' + j.title);
+          jobChips(node, j, kinds);
+          var t = teaser(j.text);
+          if (t) node.querySelector('[data-job-teaser]').textContent = t; else node.querySelector('[data-job-teaser]').remove();
           list.appendChild(node);
         });
         jobsBox.querySelector('[data-jobs-empty]').hidden = true;
         list.hidden = false;
       })
       .catch(function () { /* the "no open roles" note stays */ });
+  }
+
+  // A job's own page (/karriere/stelle/?id=…): the whole text and the Apply form. ?id=open is the open application.
+  var jobPage = document.querySelector('[data-job-page]');
+  if (jobPage && api) {
+    var wantedJob = new URLSearchParams(location.search).get('id') || '';
+    var showPart = function (part) {
+      ['loading', 'gone', 'error', 'view'].forEach(function (p) { var el = jobPage.querySelector('[data-job-' + p + ']'); if (el) el.hidden = p !== part; });
+    };
+    var showJob = function (j) {
+      var view = jobPage.querySelector('[data-job-view]');
+      view.querySelector('[data-job-title]').textContent = j.title;
+      document.title = j.title + ' – ZeitMit';
+      jobChips(view, j, kindsOf(jobPage));
+      var chips = view.querySelector('[data-job-chips]');
+      if (!chips.children.length) chips.remove();
+      jobText(view.querySelector('[data-job-text]'), j.text);
+      wire(view.querySelector('[data-job-form]'), api + '/site/jobs/' + encodeURIComponent(j.id) + '/apply');
+      showPart('view');
+      // From "Apply" on the Careers page: straight to the form, once it's there.
+      if (location.hash === '#apply') {
+        var box = document.getElementById('apply');
+        box.scrollIntoView();
+        var first = box.querySelector('input[name="name"]');
+        if (first) first.focus({ preventScroll: true });
+      }
+    };
+    // The language switch stays on this job.
+    if (wantedJob) {
+      document.querySelectorAll('a[hreflang]').forEach(function (a) {
+        a.setAttribute('href', a.getAttribute('href').split(/[?#]/)[0] + '?id=' + encodeURIComponent(wantedJob));
+      });
+    }
+    if (!wantedJob) {
+      location.replace(jobPage.getAttribute('data-careers') + '#roles');
+    } else if (wantedJob === 'open') {
+      var heading = jobPage.querySelector('[data-apply-title]');
+      heading.textContent = heading.getAttribute('data-open');
+      jobPage.querySelector('[data-job-jump]').remove();
+      showJob({ id: 'open', title: jobPage.getAttribute('data-open-title'), kind: '', place: '', text: jobPage.getAttribute('data-open-text') });
+    } else {
+      fetch(api + '/site/jobs?lang=' + lang)
+        .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+        .then(function (jobs) {
+          var j = (jobs || []).filter(function (x) { return x.id === wantedJob; })[0];
+          if (j) showJob(j); else showPart('gone');
+        })
+        .catch(function () { showPart('error'); });
+    }
   }
 })();

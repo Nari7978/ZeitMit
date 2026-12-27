@@ -281,7 +281,7 @@ jobs:
           for i in 1 2 3 4 5 6; do
             BODY=$(curl -sf "$URL/" || true)
             if echo "$BODY" | grep -q '"ok":true'; then
-              echo "::notice::API is live at $URL — $BODY — public companions: $(curl -sf "$URL/companions" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).length))")"
+              echo "::notice::API is live at $URL — $BODY — public companions: $(curl -sf "$URL/companions" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).length))") — open jobs on the Careers page: $(curl -sf "$URL/site/jobs?lang=en" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).length)}catch{console.log('?')}})")"
               # The booking engine answers for a listed companion: their free time, and the older apps' start times.
               FIRST=$(curl -sf "$URL/companions" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s)[0]?.id??''))")
               if [ -n "$FIRST" ]; then

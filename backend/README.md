@@ -147,6 +147,7 @@ Add `--var ADMIN_EMAILS:safety@example.com` and run `node scripts/feedback.mjs h
 
 ## Jobs (Careers page)
 - Admins write jobs in the admin panel under Jobs (German and English title and text, kind, place): a draft first, then on the website, then closed. `GET /site/jobs?lang=de|en` lists the open ones for the website's Careers page, which loads them live (`website/src/site.js`).
+- Each open job has its own page with the Apply form: `/karriere/stelle/?id=…` and `/en/careers/job/?id=…` on `SITE_URL`. The admin panel shows these links to copy and share. `?id=open` is the open application form ("No fitting role?"); those applications are stored with the job id `open`.
 - `POST /site/jobs/:id/apply` takes name, email, an optional https link (LinkedIn, portfolio, CV), a few lines (20+ characters) and the privacy consent. A hidden field catches bots, 3 applications per sender (hashed IP) and hour, one per email and job a day. Each application is emailed to `ADMIN_EMAILS` with Reply-To set to the applicant, and listed under Jobs (new → in review → declined or hired).
 - Applications are deleted 6 months after a decision and at the latest 12 months after they came in (`cleanJobs`, hourly). Tests: `scripts/jobs.mjs`.
 
