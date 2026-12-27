@@ -58,3 +58,6 @@ img.z-face{object-fit:cover;background:#fff}
 /* Screens from the app in the "How it works" phones */
 .z-shot{display:block;width:230px;max-width:100%;height:auto;aspect-ratio:460/869;margin:0 auto;border:4px solid var(--ink);border-radius:32px;box-shadow:6px 6px 0 var(--ink);background:var(--y)}
 @media (max-width:560px){.z-shot{width:190px}}
+/* Careers: job texts written in the admin panel (paragraphs and bullet points), and the apply form under each job */
+.z-job-text{display:grid;gap:10px}.z-job-text p{margin:0}.z-job-text ul{margin:0;padding-left:22px;display:grid;gap:4px}
+.z-job-form{border-top:2px dashed var(--ink);padding-top:18px;margin-top:4px}

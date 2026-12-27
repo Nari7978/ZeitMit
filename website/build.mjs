@@ -95,17 +95,6 @@ function footerSocial() {
 
 const pick = (v, lang) => (v && typeof v === 'object' ? v[lang] ?? v.en ?? '' : v ?? '');
 const TILT = [-1, 0.8, -0.6];
-function jobCards(lang) {
-  return (site.jobs ?? []).map((j, i) => {
-    const title = pick(j.title, lang);
-    const apply = site.emails?.jobs
-      ? `<div><a class="z-btn z-btn-p z-btn-sm z-btn-inl" href="mailto:${esc(site.emails.jobs)}?subject=${encodeURIComponent(title)}">${lang === 'de' ? 'Per E-Mail bewerben' : 'Apply by email'}</a></div>`
-      : '';
-    return `<div class="z-card z-lift" style="--r:${TILT[i % 3]}deg"><div class="z-stack z-gap12"><h3 class="z-h3" style="font-size:26px">${esc(title)}</h3>`
-      + `<div class="z-row z-gap8">${j.place ? `<span class="z-chip c-butter">${esc(pick(j.place, lang))}</span>` : ''}${j.type ? `<span class="z-chip c-lilac">${esc(pick(j.type, lang))}</span>` : ''}</div>`
-      + `${j.text ? `<p class="z-hint">${esc(pick(j.text, lang))}</p>` : ''}${apply}</div></div>`;
-  }).join('');
-}
 function teamCards(lang) {
   const PH = ['', ' ph-lilac', ' ph-mint'];
   return (site.team ?? []).map((m, i) => `<div class="z-card" style="--r:${TILT[i % 3]}deg;padding:18px">`
@@ -134,7 +123,6 @@ for (const lang of LANGS) {
         heading: page.heading?.[lang] ?? '',
       },
     };
-    ctx.raw.jobCards = jobCards(lang);
     ctx.raw.teamCards = teamCards(lang);
     ctx.raw.footerSocial = footerSocial();
     ctx.raw.robots = site.launched && !page.noindex ? '' : '<meta name="robots" content="noindex">';

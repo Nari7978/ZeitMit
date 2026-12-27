@@ -17,7 +17,7 @@ export const site = new Hono<AppEnv>();
 export const siteAdmin = new Hono<AppEnv>();
 
 const TOPICS: Record<string, string> = { customers: 'Customer', companions: 'Companion', safety: 'Safety', press: 'Press', partners: 'Partnerships', deletion: 'Account deletion' };
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Per sender and hour. */
 const LIMIT = { contact: 5, waitlist: 10 } as const;
 /** A confirmation email goes to the same address at most this often (seconds). */
@@ -25,20 +25,20 @@ const RESEND_GAP = 600;
 
 type Body = Record<string, unknown>;
 type Lang = 'de' | 'en';
-const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
-const langOf = (v: unknown): Lang => (v === 'en' ? 'en' : 'de');
+export const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+export const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
+export const langOf = (v: unknown): Lang => (v === 'en' ? 'en' : 'de');
 const randomToken = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), (x) => x.toString(16).padStart(2, '0')).join('');
-const teamEmails = (env: Env) => (env.ADMIN_EMAILS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+export const teamEmails = (env: Env) => (env.ADMIN_EMAILS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 
-async function readBody(c: Context<AppEnv>) {
+export async function readBody(c: Context<AppEnv>) {
   const b = await c.req.json<Body>().catch(() => null);
   if (!b || typeof b !== 'object') fail(400, 'Invalid JSON body.');
   return b as Body;
 }
 
 /** The sender, for the hourly limit: their IP, hashed with a secret so it can't be turned back into the address. */
-const senderOf = (c: Context<AppEnv>) =>
+export const senderOf = (c: Context<AppEnv>) =>
   sha256(`${c.req.header('CF-Connecting-IP') ?? c.req.header('X-Forwarded-For')?.split(',')[0]?.trim() ?? 'local'}|${c.env.JWT_SECRET}`);
 
 async function overLimit(env: Env, ipHash: string, kind: keyof typeof LIMIT) {

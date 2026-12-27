@@ -8,9 +8,10 @@ import { MeetUp } from './MeetUp';
 import { Tickets } from './Tickets';
 import { Person, PersonLink } from './Person';
 import { Website } from './Website';
+import { Jobs } from './Jobs';
 import type { Ctx } from './shared';
 
-type Page = 'overview' | 'live' | 'tickets' | 'ids' | 'companions' | 'changes' | 'bookings' | 'payouts' | 'reviews' | 'users' | 'website' | 'errors' | 'call' | 'person';
+type Page = 'overview' | 'live' | 'tickets' | 'ids' | 'companions' | 'changes' | 'bookings' | 'payouts' | 'reviews' | 'users' | 'website' | 'jobs' | 'errors' | 'call' | 'person';
 type Stats = {
   users: number; companions: number; pendingCompanions: number; bookings: number; heldCents: number; openReports: number; sos: number; pendingIds: number; pendingPayouts: number; openFeedback: number;
   /** Support desk: tickets that need the team (new or open), and the urgent ones among those not resolved. */
@@ -21,6 +22,8 @@ type Stats = {
   siteNew: number;
   /** Account deletions to carry out (GDPR: within a month), emails sent today (the email plan's daily limit), app errors this week. */
   pendingDeletions: number; emailsToday: number; appErrors7d: number;
+  /** Job applications nobody has looked at yet. */
+  newApplications?: number;
   /** The last 7 days, from sign-up to a finished meet-up. */
   funnel7d: { signups: number; idChecks: number; requests: number; paid: number; completed: number };
 };
@@ -72,6 +75,7 @@ export function App() {
     ['reviews', 'Reviews'],
     ['users', 'Users', stats?.pendingDeletions],
     ['website', 'Website'],
+    ['jobs', 'Jobs', stats?.newApplications],
     ['errors', 'App errors'],
   ];
   const ctx = { say, refresh: loadStats };
@@ -120,6 +124,7 @@ export function App() {
         {page === 'reviews' && <Reviews {...ctx} />}
         {page === 'users' && <Users {...ctx} openPerson={openPerson} />}
         {page === 'website' && <Website {...ctx} />}
+        {page === 'jobs' && <Jobs {...ctx} />}
         {page === 'errors' && <AppErrors {...ctx} />}
       </main>
       {toast ? <div className="toast" role="status">{toast}</div> : null}

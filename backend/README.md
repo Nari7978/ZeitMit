@@ -145,6 +145,11 @@ Add `--var ADMIN_EMAILS:safety@example.com` and run `node scripts/feedback.mjs h
 - Payout accounts use Stripe's Accounts v2 (Stripe refuses v1 account creation for new Connect platforms): a recipient account with the Express dashboard, `Stripe-Version` from `STRIPE_V2_VERSION` in `src/lib/stripe.ts`. Transfers stay on `/v1/transfers`.
 - With a test key, each deploy runs `scripts/stripe-connect-check.sh` (a throwaway account, its onboarding link and status, then closed) and says in the log whether Connect works. It also runs by hand: Actions → Stripe Connect check.
 
+## Jobs (Careers page)
+- Admins write jobs in the admin panel under Jobs (German and English title and text, kind, place): a draft first, then on the website, then closed. `GET /site/jobs?lang=de|en` lists the open ones for the website's Careers page, which loads them live (`website/src/site.js`).
+- `POST /site/jobs/:id/apply` takes name, email, an optional https link (LinkedIn, portfolio, CV), a few lines (20+ characters) and the privacy consent. A hidden field catches bots, 3 applications per sender (hashed IP) and hour, one per email and job a day. Each application is emailed to `ADMIN_EMAILS` with Reply-To set to the applicant, and listed under Jobs (new → in review → declined or hired).
+- Applications are deleted 6 months after a decision and at the latest 12 months after they came in (`cleanJobs`, hourly). Tests: `scripts/jobs.mjs`.
+
 ## Payouts (sent by hand)
 - A booking's money is earned when the meet code is entered (or the customer cancels late). It becomes withdrawable `PAYOUT_HOLD_DAYS` (2) days later, so there's time for complaints and refunds.
 - Companions save a bank account (IBAN checked) and request their whole available balance, from `PAYOUT_MIN` (€20). One request can be open at a time, and the bank account is locked while it is.

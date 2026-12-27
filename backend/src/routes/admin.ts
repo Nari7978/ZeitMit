@@ -57,7 +57,7 @@ admin.get('/stats', async (c) => {
   // Deletion requests to carry out, emails sent today (the free email plan has a daily limit), app errors this week,
   // and the last 7 days from sign-up to a finished meet-up (counted from the data the app keeps anyway; no tracking).
   const week = now() - 7 * 86400;
-  const [pendingDeletions, emailsToday, appErrors7d, signups7d, idChecks7d, requests7d, paid7d, completed7d] = await Promise.all([
+  const [pendingDeletions, emailsToday, appErrors7d, signups7d, idChecks7d, requests7d, paid7d, completed7d, newApplications] = await Promise.all([
     q('SELECT COUNT(*) AS n FROM users WHERE delete_requested_at IS NOT NULL'),
     c.env.DB.prepare('SELECT n FROM email_daily WHERE day = ?').bind(dateIn(now(), DEFAULT_TZ)).first<{ n: number }>().then((r) => r?.n ?? 0),
     c.env.DB.prepare('SELECT COUNT(*) AS n FROM client_errors WHERE created_at > ?').bind(week).first<{ n: number }>().then((r) => r?.n ?? 0),
@@ -66,10 +66,11 @@ admin.get('/stats', async (c) => {
     c.env.DB.prepare('SELECT COUNT(*) AS n FROM bookings WHERE created_at > ?').bind(week).first<{ n: number }>().then((r) => r?.n ?? 0),
     c.env.DB.prepare('SELECT COUNT(*) AS n FROM bookings WHERE created_at > ? AND paid = 1').bind(week).first<{ n: number }>().then((r) => r?.n ?? 0),
     c.env.DB.prepare("SELECT COUNT(*) AS n FROM bookings WHERE status = 'completed' AND ends_at > ? AND ends_at <= unixepoch()").bind(week).first<{ n: number }>().then((r) => r?.n ?? 0),
+    q("SELECT COUNT(*) AS n FROM job_applications WHERE status = 'new'"),
   ]);
   return c.json({
     users, companions, pendingCompanions, bookings, heldCents: held, openReports, sos, pendingIds, pendingPayouts, openFeedback, pendingChanges, live, siteNew,
-    openTickets, urgentTickets, pendingDeletions, emailsToday, appErrors7d,
+    openTickets, urgentTickets, pendingDeletions, emailsToday, appErrors7d, newApplications,
     funnel7d: { signups: signups7d, idChecks: idChecks7d, requests: requests7d, paid: paid7d, completed: completed7d },
   });
 });

@@ -29,7 +29,7 @@ fi
 
 FAILED=0
 if ! npm run -s test:engine; then echo "::error::Engine check failed"; FAILED=$((FAILED + 1)); fi
-for s in smoke local-flows slots reschedule feedback custom-dates meet-code video next-free kinds availability short-notice free-now call-screen admin-tools reminders arrivals support person security data-care connect; do
+for s in smoke local-flows slots reschedule feedback custom-dates meet-code video next-free kinds availability short-notice free-now call-screen admin-tools reminders arrivals support person security data-care connect jobs; do
   echo "::group::$s"
   if timeout 600 node "scripts/$s.mjs"; then
     echo "::endgroup::"

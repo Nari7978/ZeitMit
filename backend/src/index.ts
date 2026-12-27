@@ -25,6 +25,7 @@ import { payouts } from './routes/payouts';
 import { live } from './routes/live';
 import { stripeOn } from './lib/stripe';
 import { cleanSiteMessages, site, siteAdmin } from './routes/site';
+import { cleanJobs, jobsAdmin, jobsPublic } from './routes/jobs';
 
 export { ChatRoom } from './chat';
 export { CallRoom } from './calls';
@@ -59,6 +60,7 @@ app.route('/photos', photos);
 // Error reports from the app (no login needed: an error can happen before it)
 app.route('/client-errors', clientErrors);
 // The website's contact form and waitlist (no login)
+app.route('/site/jobs', jobsPublic);
 app.route('/site', site);
 
 /** Stripe Checkout lands here, then hands control back to the app via its URL scheme. */
@@ -132,6 +134,7 @@ app.route('/support', support);
 app.use('/admin/*', requireAuth, requireAdmin);
 app.route('/admin/2fa', admin2fa);
 app.route('/admin/site', siteAdmin);
+app.route('/admin/jobs', jobsAdmin);
 app.route('/admin/tickets', ticketsAdmin);
 app.route('/admin', admin);
 
@@ -150,7 +153,7 @@ export default {
     ctx.waitUntil(Promise.all([expirePending(env), expireUnpaid(env), expireReschedules(env), askFeedback(env), escalateMissedCheckins(env), endOldCheckins(env), endVideoDates(env), remindMeetups(env)]));
     // Once an hour (the cron runs every 2 minutes): website messages past their time, "I'm here" selfies past their week
     if (new Date(event.scheduledTime).getUTCMinutes() < 2) {
-      ctx.waitUntil(Promise.all([cleanSiteMessages(env), cleanArrivals(env), ticketHeldPayments(env), backfillTickets(env), cleanRateLimits(env),
+      ctx.waitUntil(Promise.all([cleanSiteMessages(env), cleanJobs(env), cleanArrivals(env), ticketHeldPayments(env), backfillTickets(env), cleanRateLimits(env),
         applyRetention(env), escalateDeletions(env), encryptLegacyIbans(env), movePhotosToR2(env), cleanOrphanPhotos(env)]));
     }
   },
