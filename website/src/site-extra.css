@@ -63,5 +63,5 @@ img.z-face{object-fit:cover;background:#fff}
 .z-job-text{display:grid;gap:10px}.z-job-text p{margin:0}.z-job-text ul{margin:0;padding-left:22px;display:grid;gap:4px}.z-job-text .z-job-sub{margin-top:10px}.z-job-text .z-job-sub:first-child{margin-top:0}
 .z-job-link{color:inherit;text-decoration:none}.z-job-link:hover{text-decoration:underline;text-underline-offset:4px}
 .z-job-teaser{margin:0;display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-/* Jumps to the job list and to the Apply form land below the sticky header */
-#roles,#apply{scroll-margin-top:96px}
+/* Jumps to the job list, the Apply form and legal sections land below the sticky header */
+#roles,#apply,.z-legal [id]{scroll-margin-top:96px}

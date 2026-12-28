@@ -105,6 +105,20 @@ The website now has full terms (with the withdrawal rules) and a privacy policy 
 without a lawyer. Before taking real money, have someone qualified read them, together with the "lawyer pack". A
 free first stop: the founder advice of your local IHK (Chamber of Industry and Commerce).
 
+Privacy: things only you (or a lawyer) can settle. The policy (December 2026) is written to match what the app does;
+these decide whether it's complete:
+
+1. **Data processing agreements (AVV / DPA).** Make sure one is accepted with each provider: Cloudflare, Brevo,
+   Expo and Stripe (usually in the account settings or the provider's legal pages). Keep a copy.
+2. **Brevo tracking.** In Brevo, turn off open and click tracking for transactional emails, so login codes and SOS
+   emails carry no tracking (the policy promises no tracking).
+3. **Data protection impact assessment (Art. 35 GDPR).** Ask whether ID checks, location sharing and SOS need one.
+   If they do, a data protection officer becomes mandatory (§ 38 BDSG) and the policy must name them.
+4. **Sensitive filters (Art. 9 GDPR).** The Discover filter "whom you'd like to see" is stored on our server. Ask
+   whether choosing it counts as explicit consent, or whether it should stay on the phone only (I can change that).
+5. **Record of processing activities (Art. 30 GDPR).** An internal list of what we process, why and how long. I can
+   draft it from the policy for you to keep.
+
 ## 8. Phone checks (on your Android phone)
 
 - **TalkBack:** Settings → Accessibility → TalkBack on. Swipe right through Discover, a profile, the booking flow and
