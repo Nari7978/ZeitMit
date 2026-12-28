@@ -63,7 +63,8 @@ const adminToken = (userId) => {
 const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
 
 async function session(storage, viewport) {
-  const ctx = await browser.newContext({ viewport, locale: 'en-US', timezoneId: 'Europe/Berlin' });
+  // Reduced motion: the app then skips its fade-ins, so the contrast scan never catches a screen half faded in.
+  const ctx = await browser.newContext({ viewport, locale: 'en-US', timezoneId: 'Europe/Berlin', reducedMotion: 'reduce' });
   await ctx.addInitScript((items) => {
     for (const [k, v] of Object.entries(items)) localStorage.setItem(k, v);
   }, storage);
