@@ -150,6 +150,27 @@ For SOS to reach the contact by SMS and WhatsApp without the person pressing Sen
 
 The admin panel's SOS page then also shows whether each SMS and WhatsApp was delivered, and the month's cost.
 
+## 10. Later, to plan together: terms and policies by email (PDF)
+
+Not built yet: you'll review it first, and we set up the flow together before any code. Why it matters: customers
+must be able to save the terms when they sign up (§ 312i BGB), and after each paid booking or gift card they must get
+a confirmation with the terms and withdrawal info on a "durable medium" (§ 312f BGB). An email with a PDF counts; a
+link alone does not. For companions (EU P2B Regulation 2019/1150), the terms must be easy to get, and changes must be
+emailed at least 15 days before they apply.
+
+The proposal to review:
+
+1. **Welcome email after sign-up:** the terms (PDF) and a link to the privacy policy.
+2. **"ID verified" email:** the community guidelines.
+3. **Every booking and gift card confirmation** (these emails already exist): the terms PDF, which includes the
+   cancellation and withdrawal rules.
+4. **Companion approved:** the companion terms, fees and guidelines.
+5. **Terms change:** an email to everyone before it applies (companions at least 15 days ahead).
+
+How (free): the PDFs are made from the website texts on every website deploy, in German or English, with the date;
+Brevo sends them as attachments; we record which version each person accepted. Best after step 5 (your own domain):
+from a Gmail sender, emails with attachments land in spam more often.
+
 ---
 
 ## Last: real payments (Stripe)
