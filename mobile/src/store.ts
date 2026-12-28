@@ -4,6 +4,7 @@ import { create, type StateCreator } from 'zustand';
 import { api, ApiError, setSuspendedHandler, setUnauthorizedHandler, tokenStore } from './api';
 import { pickAndUpload, takeSelfie } from './lib/photos';
 import { welcomeStore } from './lib/welcome';
+import { showMeStore } from './lib/showMe';
 import { askLocation, currentLocation, freshLocation, lastLocation, placeName, quickLocation } from './lib/location';
 import { runCheckout } from './lib/checkout';
 import { resolveLang, setLang } from './i18n';
@@ -427,15 +428,17 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
     if (me.uiLang !== shown) api('PATCH', '/me', { uiLanguage: shown }).catch(() => {});
     // Times in notifications and emails follow this phone's time zone.
     if (me.timezone !== TZ) api('PATCH', '/me', { timezone: TZ }).catch(() => {});
+    // The gender filter comes from this phone, never the server (lib/showMe).
+    const prefs: Prefs = { ...me.prefs, discoveryPref: showMeStore.get() };
     // Discovery preferences pre-fill the search filters (until the user changes them).
     const f = get().f;
-    if (f === EMPTY_FILTERS && me.prefs && (me.prefs.discoveryPref !== 'any' || me.prefs.discoveryMaxRate < 60)) {
-      set({ f: { ...EMPTY_FILTERS, pref: me.prefs.discoveryPref, max: me.prefs.discoveryMaxRate } });
+    if (f === EMPTY_FILTERS && me.prefs && (prefs.discoveryPref !== 'any' || prefs.discoveryMaxRate < 60)) {
+      set({ f: { ...EMPTY_FILTERS, pref: prefs.discoveryPref, max: prefs.discoveryMaxRate } });
     }
     set((s) => ({
       user: keep(s.user, {
         id: me.id, email: me.email, name: me.name, first: (me.name || me.email.split('@')[0]).split(' ')[0], bio: me.bio, ageConfirmed: !!me.age_confirmed,
-        createdAt: me.created_at, avatarUrl: me.avatarUrl, credit: me.credit, prefs: me.prefs, language: me.language, idStatus: me.idStatus ?? 'none', idNote: me.idNote ?? null,
+        createdAt: me.created_at, avatarUrl: me.avatarUrl, credit: me.credit, prefs, language: me.language, idStatus: me.idStatus ?? 'none', idNote: me.idNote ?? null,
         gender: me.gender ?? null, age: me.age ?? null, languages: me.languages ?? [], interests: me.interests ?? [],
         verifiedPhotoUrl: me.verifiedPhotoUrl ?? null,
       }),
@@ -483,7 +486,7 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
     boot: async () => {
       setUnauthorizedHandler(() => { void get().logout(); });
       setSuspendedHandler(() => set({ suspended: true, sheet: null }));
-      const [t, welcomed] = await Promise.all([tokenStore.load(), welcomeStore.load()]);
+      const [t, welcomed] = await Promise.all([tokenStore.load(), welcomeStore.load(), showMeStore.load()]);
       set({ welcomed });
       if (!t) return set({ session: 'out' });
       // A slow connection shouldn't keep the start screen up: after 6 s the app opens and fills in when the profile arrives.
@@ -535,8 +538,10 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
       if (tokenStore.get()) await api('PATCH', '/me', { pushToken: null }).catch(() => {});
       nativeCalls.stopFreeNow();
       await tokenStore.save(null);
+      // The next person on this phone starts with a clean search.
+      void showMeStore.save('any');
       arrivalRetry = null;
-      set({ session: 'out', suspended: false, user: null, bookings: [], convos: [], compConvos: [], notifs: [], saved: [], comp: EMPTY_COMP, companionStatus: 'none', checkin: null, trusted: null, sosState: SOS_IDLE, sheet: null, arrivedHere: {}, arrival: { bid: null, busy: false, retry: false } });
+      set({ session: 'out', suspended: false, user: null, f: EMPTY_FILTERS, query: '', bookings: [], convos: [], compConvos: [], notifs: [], saved: [], comp: EMPTY_COMP, companionStatus: 'none', checkin: null, trusted: null, sosState: SOS_IDLE, sheet: null, arrivedHere: {}, arrival: { bid: null, busy: false, retry: false } });
     },
 
     refresh: async (opts) => {
@@ -1143,8 +1148,12 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
     savePrefs: (patch) => {
       const prev = get().user?.prefs;
       set((s) => ({ user: s.user ? { ...s.user, prefs: { ...s.user.prefs, ...patch } } : s.user }));
-      api('PATCH', '/me', { prefs: patch }).catch((e) => {
-        set((s) => ({ user: s.user && prev ? { ...s.user, prefs: prev } : s.user }));
+      // The gender filter is saved on this phone only; the rest goes to the server.
+      const { discoveryPref, ...rest } = patch;
+      if (discoveryPref) void showMeStore.save(discoveryPref);
+      if (!Object.keys(rest).length) return;
+      api('PATCH', '/me', { prefs: rest }).catch((e) => {
+        set((s) => ({ user: s.user && prev ? { ...s.user, prefs: { ...prev, discoveryPref: showMeStore.get() } } : s.user }));
         get().showToast(msg(e));
       });
     },

@@ -114,10 +114,11 @@ these decide whether it's complete:
    emails carry no tracking (the policy promises no tracking).
 3. **Data protection impact assessment (Art. 35 GDPR).** Ask whether ID checks, location sharing and SOS need one.
    If they do, a data protection officer becomes mandatory (§ 38 BDSG) and the policy must name them.
-4. **Sensitive filters (Art. 9 GDPR).** The Discover filter "whom you'd like to see" is stored on our server. Ask
-   whether choosing it counts as explicit consent, or whether it should stay on the phone only (I can change that).
-5. **Record of processing activities (Art. 30 GDPR).** An internal list of what we process, why and how long. I can
-   draft it from the policy for you to keep.
+4. **Sensitive filters (Art. 9 GDPR).** Done: the Discover filter "whom you'd like to see" is saved on the phone only
+   and never reaches our server. Nothing to do.
+5. **Record of processing activities (Art. 30 GDPR).** Drafted as a Claude Doc ("Verzeichnis von
+   Verarbeitungstätigkeiten – ZeitMit"). Keep it up to date when a feature or provider changes, and tick off its open
+   points (section 7 of the doc).
 
 ## 8. Phone checks (on your Android phone)
 

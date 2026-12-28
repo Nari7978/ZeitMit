@@ -78,7 +78,7 @@ let p = (await admin('GET', `/users/${C.user.id}`)).data;
 ok(p?.name === cName && p.email === `person+${stamp}@example.com` && p.lang === 'de' && p.suspended === false && p.admin === false, 'who she is');
 ok(p?.profile?.bio.startsWith('New in Berlin') && p.profile.gender === 'w' && p.profile.age === 24 && p.profile.ageConfirmed
   && p.profile.languages.join() === 'German,English' && p.profile.interests.join() === 'Art,Coffee', 'what she wrote in her profile');
-ok(p?.profile?.lookingFor?.gender === 'any' && p.profile.lookingFor.maxRate === 40, 'who she’s looking for');
+ok(p?.profile?.lookingFor?.maxRate === 40 && !('gender' in p.profile.lookingFor), 'her price limit, and not whom she wants to meet (that stays on her phone)');
 ok(p?.idStatus === 'approved' && p.verifiedPhotoUrl === `/photos/${face}` && p.idChecks.length === 1 && p.idChecks[0].decision === 'approved' && p.idChecks[0].by === 'Team Akula',
   'the ID check record and her verified photo');
 ok(p?.companion === null && p.bookings.asCustomer === 0 && p.bookings.recent.length === 0 && p.tickets.length === 0 && p.warnings === 0, 'no listing, bookings, tickets or warnings yet');

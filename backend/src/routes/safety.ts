@@ -190,39 +190,49 @@ function meetLine(lang: Lang, bk: BookingInfo | null, userId: string) {
 }
 const lines = (...l: (string | null | false)[]) => l.filter((x): x is string => x !== null && x !== false).join('\n');
 
-function sosMail(lang: Lang, a: string, meet: string | null, map: string | null, live: string | null) {
+/** Why a trusted contact gets this email and what happens with their details (Art. 14 GDPR), with the privacy policy. */
+function contactNote(lang: Lang, a: string, privacy: string | null) {
+  return lang === 'de'
+    ? lines('', '—', `Warum du diese E-Mail bekommst: ${a} hat dich in der ZeitMit-App als Vertrauensperson angegeben. Wir nutzen deinen Namen, deine Telefonnummer und deine E-Mail-Adresse nur für Sicherheitsnachrichten wie diese, zum Schutz von ${a} (Art. 6 Abs. 1 lit. d und f DSGVO), und löschen sie, wenn ${a} dich entfernt oder das Konto löscht. Antworte einfach auf diese E-Mail, um zu widersprechen oder Auskunft zu bekommen.`,
+      privacy && `Datenschutzerklärung: ${privacy}`)
+    : lines('', '—', `Why you’re getting this: ${a} named you as their trusted contact in the ZeitMit app. We use your name, phone number and email address only for safety messages like this one, to protect ${a} (Art. 6(1)(d) and (f) GDPR), and delete them when ${a} removes you or deletes their account. To object or ask about your data, just reply to this email.`,
+      privacy && `Privacy policy: ${privacy}`);
+}
+const privacyUrl = (env: Env, lang: Lang) => (env.SITE_URL ? `${env.SITE_URL}${lang === 'de' ? '/datenschutz/' : '/en/privacy/'}` : null);
+
+function sosMail(lang: Lang, a: string, meet: string | null, map: string | null, live: string | null, privacy: string | null) {
   return lang === 'de'
     ? {
       subject: `SOS von ${a} – ZeitMit`,
       text: lines(`${a} hat bei einem über ZeitMit gebuchten Treffen SOS gedrückt. Du bist als Vertrauensperson angegeben.`, '',
         `Ruf ${a} jetzt an.`, meet, map ? `Letzter Standort: ${map}` : 'Es wurde kein Standort geteilt.', live && `Live-Seite (aktualisiert sich jede Minute): ${live}`, '',
-        `Wenn du ${a} nicht erreichst, ruf 112 und nenne den Standort.`, '', 'Das ZeitMit-Sicherheitsteam ist auch informiert.'),
+        `Wenn du ${a} nicht erreichst, ruf 112 und nenne den Standort.`, '', 'Das ZeitMit-Sicherheitsteam ist auch informiert.', contactNote(lang, a, privacy)),
     }
     : {
       subject: `SOS from ${a} – ZeitMit`,
       text: lines(`${a} pressed SOS during a meet-up booked through ZeitMit. You are their trusted contact.`, '',
         `Call ${a} now.`, meet, map ? `Last location: ${map}` : 'No location was shared.', live && `Live page (updates every minute): ${live}`, '',
-        `If you can’t reach ${a}, call 112 and give the location.`, '', 'The ZeitMit safety team has been alerted too.'),
+        `If you can’t reach ${a}, call 112 and give the location.`, '', 'The ZeitMit safety team has been alerted too.', contactNote(lang, a, privacy)),
     };
 }
-function missedMail(lang: Lang, a: string, since: string, meet: string | null, live: string | null) {
+function missedMail(lang: Lang, a: string, since: string, meet: string | null, live: string | null, privacy: string | null) {
   return lang === 'de'
     ? {
       subject: `${a} hat einen Sicherheits-Check-in verpasst – ZeitMit`,
       text: lines(`${a} ist bei einem über ZeitMit gebuchten Treffen und hat seit ${since} nicht auf einen Sicherheits-Check-in reagiert. Du bist als Vertrauensperson angegeben.`, '',
         `Versuch, ${a} anzurufen.`, meet, live && `Live-Seite mit dem letzten Standort: ${live}`, '',
-        `Wenn du ${a} nicht erreichst und dir Sorgen machst, ruf 112.`, '', 'Das ZeitMit-Sicherheitsteam ist auch informiert.'),
+        `Wenn du ${a} nicht erreichst und dir Sorgen machst, ruf 112.`, '', 'Das ZeitMit-Sicherheitsteam ist auch informiert.', contactNote(lang, a, privacy)),
     }
     : {
       subject: `${a} missed a safety check-in – ZeitMit`,
       text: lines(`${a} is at a meet-up booked through ZeitMit and hasn’t answered a safety check-in since ${since}. You are their trusted contact.`, '',
         `Try calling ${a}.`, meet, live && `Live page with their last location: ${live}`, '',
-        `If you can’t reach ${a} and you’re worried, call 112.`, '', 'The ZeitMit safety team has been told too.'),
+        `If you can’t reach ${a} and you’re worried, call 112.`, '', 'The ZeitMit safety team has been told too.', contactNote(lang, a, privacy)),
     };
 }
-const safeMail = (lang: Lang, a: string, time: string) => (lang === 'de'
-  ? { subject: `${a} ist in Sicherheit – ZeitMit`, text: lines(`${a} hat um ${time} „Ich bin in Sicherheit“ gedrückt. Das SOS ist vorbei.`, '', 'Das ZeitMit-Sicherheitsteam ist informiert.') }
-  : { subject: `${a} is safe – ZeitMit`, text: lines(`${a} pressed “I’m safe now” at ${time}. The SOS is over.`, '', 'The ZeitMit safety team has been told.') });
+const safeMail = (lang: Lang, a: string, time: string, privacy: string | null) => (lang === 'de'
+  ? { subject: `${a} ist in Sicherheit – ZeitMit`, text: lines(`${a} hat um ${time} „Ich bin in Sicherheit“ gedrückt. Das SOS ist vorbei.`, '', 'Das ZeitMit-Sicherheitsteam ist informiert.', contactNote(lang, a, privacy)) }
+  : { subject: `${a} is safe – ZeitMit`, text: lines(`${a} pressed “I’m safe now” at ${time}. The SOS is over.`, '', 'The ZeitMit safety team has been told.', contactNote(lang, a, privacy)) });
 
 // ---------- SOS ----------
 
@@ -239,6 +249,11 @@ async function pressSos(c: Context<AppEnv>, b: Loc & { bookingId?: string | null
   const loc = validLoc(b) ? { lat: b.lat!, lng: b.lng! } : null;
   const who = await person(env, u.id);
   let ck = given ?? await env.DB.prepare("SELECT * FROM checkins WHERE user_id = ? AND status IN ('active', 'alerted', 'sos') ORDER BY created_at DESC LIMIT 1").bind(u.id).first<Checkin>();
+  // A check-in still running from an earlier meet-up (companions can have two in a day) mustn't take over the one the app
+  // says they're at now: use that meet-up's own check-in, or start one for it below.
+  if (ck && !given && b.bookingId && ck.booking_id !== b.bookingId && await currentMeet(env, u.id, b.bookingId)) {
+    ck = await env.DB.prepare("SELECT * FROM checkins WHERE user_id = ? AND booking_id = ? AND status IN ('active', 'alerted', 'sos') ORDER BY created_at DESC LIMIT 1").bind(u.id, b.bookingId).first<Checkin>();
+  }
   let bk = ck ? await env.DB.prepare(BOOKING_INFO).bind(ck.booking_id).first<BookingInfo>() : null;
   if (ck) {
     await env.DB.prepare(`UPDATE checkins SET status = 'sos', sos_at = ?, share_location = 1${loc ? ', last_lat = ?, last_lng = ?, last_loc_at = ?' : ''} WHERE id = ?`)
@@ -258,8 +273,9 @@ async function pressSos(c: Context<AppEnv>, b: Loc & { bookingId?: string | null
   const contact = ck ? { name: ck.contact_name, phone: ck.contact_phone, email: ck.contact_email } : { name: who.trusted_name ?? '', phone: who.trusted_phone ?? '', email: who.trusted_email };
   const shown = ck && bk ? summary(ck, bk, u.id) : null;
 
-  const open = await env.DB.prepare('SELECT * FROM sos_events WHERE user_id = ? AND safe_at IS NULL AND created_at > ? ORDER BY created_at DESC LIMIT 1')
-    .bind(u.id, t - SAME_SOS_S).first<SosRow>();
+  // Pressed again within 10 minutes: the same SOS, unless it's at another meet-up.
+  const open = await env.DB.prepare('SELECT * FROM sos_events WHERE user_id = ?1 AND safe_at IS NULL AND created_at > ?2 AND (booking_id IS NULL OR ?3 IS NULL OR booking_id = ?3) ORDER BY created_at DESC LIMIT 1')
+    .bind(u.id, t - SAME_SOS_S, bk?.id ?? null).first<SosRow>();
   if (open) {
     await env.DB.prepare(`UPDATE sos_events SET presses = presses + 1, updated_at = ?${loc ? ', lat = ?, lng = ?, loc_at = ?' : ''} WHERE id = ?`)
       .bind(...(loc ? [t, loc.lat, loc.lng, t, open.id] : [t, open.id])).run();
@@ -287,7 +303,7 @@ async function pressSos(c: Context<AppEnv>, b: Loc & { bookingId?: string | null
   if (contact.email) {
     const today = await env.DB.prepare('SELECT COUNT(*) AS n FROM sos_events WHERE user_id = ? AND contact_mail IS NOT NULL AND created_at > ?').bind(u.id, t - 86400).first<{ n: number }>();
     const lang = langOf(who);
-    const m = sosMail(lang, known(who), meetLine(lang, bk, u.id), mapLink(lat, lng), ck ? shareUrl(ck) : null);
+    const m = sosMail(lang, known(who), meetLine(lang, bk, u.id), mapLink(lat, lng), ck ? shareUrl(ck) : null, privacyUrl(env, lang));
     const sent = (today?.n ?? 0) < CONTACT_MAILS_PER_DAY && await withTimeout(sendEmail(env, contact.email, m.subject, m.text).catch(() => false), 8000, false);
     mail = sent ? 1 : 0;
     await env.DB.prepare('UPDATE sos_events SET contact_mail = ? WHERE id = ?').bind(mail, id).run();
@@ -314,7 +330,7 @@ async function allClear(c: Context<AppEnv>, ev: SosRow) {
   const email = ck?.contact_email ?? (ev.checkin_id ? null : who.trusted_email);
   if (ev.contact_mail === 1 && email) {
     const lang = langOf(who);
-    const m = safeMail(lang, known(who), clockAt(lang, t));
+    const m = safeMail(lang, known(who), clockAt(lang, t), privacyUrl(env, lang));
     c.executionCtx.waitUntil(sendEmail(env, email, m.subject, m.text).catch(() => false));
   }
 }
@@ -395,7 +411,7 @@ export async function escalateMissedCheckins(env: Env) {
     if (!tk.created) await addEvent(env, tk.id, 'system', 'Another check-in was missed.');
     if (ck.contact_email && who) {
       const lang = langOf(who);
-      const m = missedMail(lang, known(who), clockAt(lang, ck.last_ok_at ?? ck.created_at), meetLine(lang, bk, ck.user_id), shareUrl(ck));
+      const m = missedMail(lang, known(who), clockAt(lang, ck.last_ok_at ?? ck.created_at), meetLine(lang, bk, ck.user_id), shareUrl(ck), privacyUrl(env, lang));
       const sent = await withTimeout(sendEmail(env, ck.contact_email, m.subject, m.text).catch(() => false), 8000, false);
       await addEvent(env, tk.id, 'system', sent ? `${ck.contact_name} was emailed automatically (${ck.contact_email}).` : `The automatic email to ${ck.contact_name} (${ck.contact_email}) didn’t go out.`);
     }

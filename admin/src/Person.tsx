@@ -21,7 +21,7 @@ type Companion = {
 type PersonData = {
   id: string; email: string; name: string; role: string; admin: boolean; suspended: boolean; createdAt: number; lang: 'en' | 'de';
   avatarUrl: string | null; verifiedPhotoUrl: string | null;
-  profile: { bio: string; gender: 'w' | 'm' | 'nb' | null; age: number | null; ageConfirmed: boolean; languages: string[]; interests: string[]; lookingFor: { gender: 'any' | 'w' | 'm' | 'nb'; maxRate: number } };
+  profile: { bio: string; gender: 'w' | 'm' | 'nb' | null; age: number | null; ageConfirmed: boolean; languages: string[]; interests: string[]; lookingFor: { maxRate: number } };
   credit: number; idStatus: 'none' | 'pending' | 'approved' | 'rejected'; idNote: string | null; warnings: number; warnedAt: number | null;
   companion: Companion | null;
   idChecks: Check[];
@@ -31,7 +31,6 @@ type PersonData = {
 };
 
 const GENDER: Record<string, string> = { w: 'Woman', m: 'Man', nb: 'Non-binary' };
-const LOOKING: Record<string, string> = { any: 'Companions of any gender', w: 'Women', m: 'Men', nb: 'Non-binary companions' };
 const ACT: Record<string, string> = {
   date: 'Date', plusone: 'Plus-one', family: 'Meet the family', call: 'Video date', coffee: 'Coffee', dinner: 'Dinner', walks: 'City walks',
   movies: 'Movies', gaming: 'Gaming', shopping: 'Shopping', sports: 'Sports',
@@ -196,7 +195,7 @@ export function Person({ id, say, refresh, back, backLabel, openPerson, openTick
               <Field k="Gender">{p.profile.gender ? GENDER[p.profile.gender] : 'Not given'}</Field>
               <Field k="Age">{p.profile.age ? `${p.profile.age}` : 'Not given'}{p.profile.ageConfirmed ? ' (18+ confirmed at sign-up)' : ''}</Field>
               <Field k="Languages">{p.profile.languages.join(', ') || 'Not given'}</Field>
-              <Field k="Looking for">{LOOKING[p.profile.lookingFor.gender] ?? 'Anyone'}{p.profile.lookingFor.maxRate < 60 ? `, up to ${eur(p.profile.lookingFor.maxRate * 100)}/h` : ''}</Field>
+              <Field k="Price limit">{p.profile.lookingFor.maxRate < 60 ? `Up to ${eur(p.profile.lookingFor.maxRate * 100)}/h` : 'None'}</Field>
             </div>
             {p.profile.interests.length ? (
               <div><div style={{ ...label, marginBottom: 6 }}>Interests</div><div className="row" style={{ gap: 6 }}>{p.profile.interests.map((x) => <span key={x} className="pill" style={{ margin: 0 }}>{x}</span>)}</div></div>

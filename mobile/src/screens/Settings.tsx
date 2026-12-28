@@ -195,7 +195,7 @@ function Discovery() {
   };
   return (
     <>
-      <Para>Private to you. Used only to filter your results, never shown on your profile.</Para>
+      <Para>Only filters your results, never shown on your profile. Who you want to see is saved on this phone only, not by ZeitMit.</Para>
       <Card>
         <View style={{ padding: 16, gap: 12 }}>
           <Txt size={15} weight={700}>Show me</Txt>
@@ -208,7 +208,7 @@ function Discovery() {
             <Txt size={15} weight={700}>Hourly rate</Txt>
             <Txt size={13} weight={600}>{max >= 60 ? 'Any price' : 'Up to ' + eur(max) + ' / hour'}</Txt>
           </Row>
-          <Slider minimumValue={15} maximumValue={60} step={1} value={max} onValueChange={(v) => setMax(Math.round(v))} onSlidingComplete={(v) => apply({ discoveryMaxRate: Math.round(v) })} minimumTrackTintColor={colors.ink} maximumTrackTintColor={colors.gray300} thumbTintColor={colors.ink} accessibilityLabel={t('Maximum hourly rate')} />
+          <Slider minimumValue={15} maximumValue={60} step={1} value={max} onValueChange={(v) => setMax(Math.round(v))} onSlidingComplete={(v) => apply({ discoveryMaxRate: Math.round(v) })} minimumTrackTintColor={colors.ink} maximumTrackTintColor={colors.gray300} thumbTintColor={colors.ink} accessibilityLabel={t('Maximum hourly rate')} aria-valuemin={15} aria-valuemax={60} aria-valuenow={max} aria-valuetext={t(max >= 60 ? 'Any price' : 'Up to ' + eur(max) + ' / hour')} />
         </View>
       </Card>
     </>

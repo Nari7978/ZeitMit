@@ -43,7 +43,9 @@ me.get('/', async (c) => {
     avatarUrl: row?.avatar_id ? `/photos/${row.avatar_id}` : null,
     // The selfie from the ID check that companions they book see (customers verified from app 1.3.15 on).
     verifiedPhotoUrl: face ? await signedPhotoUrl(c.env, face) : null,
-    prefs: { ...DEFAULT_PREFS, ...parseJson<Partial<Prefs>>(row?.prefs, {}) },
+    // The gender filter ("Show me") stays on the phone (it can reveal something sensitive, Art. 9 GDPR); older apps
+    // read it from here, so it's always "any".
+    prefs: { ...DEFAULT_PREFS, ...parseJson<Partial<Prefs>>(row?.prefs, {}), discoveryPref: 'any' },
     companionStatus: row?.companion_status ?? 'none',
     idStatus: row?.id_status ?? 'none',
     idNote: row?.id_note ?? null,
@@ -94,10 +96,11 @@ me.patch('/', async (c) => {
     const cur = await c.env.DB.prepare('SELECT prefs FROM users WHERE id = ?').bind(u.id).first<{ prefs: string }>();
     const merged = { ...DEFAULT_PREFS, ...parseJson<Partial<Prefs>>(cur?.prefs, {}) } as Record<string, unknown>;
     for (const [k, v] of Object.entries(b.prefs)) {
-      if (!(k in DEFAULT_PREFS)) continue;
+      if (!(k in DEFAULT_PREFS) || k === 'discoveryPref') continue; // kept on the phone, never here
       if (typeof v !== typeof (DEFAULT_PREFS as Record<string, unknown>)[k]) fail(400, `Invalid value for ${k}.`);
       merged[k] = v;
     }
+    delete merged.discoveryPref;
     await c.env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(merged), u.id).run();
   }
   if (b.language) await c.env.DB.prepare('UPDATE users SET language = ? WHERE id = ?').bind(b.language, u.id).run();

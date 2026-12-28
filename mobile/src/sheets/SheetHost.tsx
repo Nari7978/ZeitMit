@@ -271,6 +271,7 @@ function FilterSheet() {
         <Section title="Hourly rate" right={<Txt size={13} weight={600}>{f.max >= 60 ? 'Any price' : 'Up to ' + eur(f.max) + ' / hour'}</Txt>}>
           <Slider
             accessibilityLabel={t('Maximum hourly rate')}
+            aria-valuemin={15} aria-valuemax={60} aria-valuenow={f.max} aria-valuetext={t(f.max >= 60 ? 'Any price' : 'Up to ' + eur(f.max) + ' / hour')}
             minimumValue={15}
             maximumValue={60}
             step={1}
@@ -298,7 +299,7 @@ function FilterSheet() {
             <Icon name="lock" size={15} color={colors.gray600} />
             <Txt size={15} weight={700}>Companion preferences <Txt size={13} color={colors.gray600}>optional</Txt></Txt>
           </Row>
-          <Txt size={12} lh={1.5} color={colors.gray600} style={{ marginTop: 6, marginBottom: 12 }}>Private to you. Used only to filter your results, never shown on your profile.</Txt>
+          <Txt size={12} lh={1.5} color={colors.gray600} style={{ marginTop: 6, marginBottom: 12 }}>Private to you. Filters your results on this phone only, never sent to ZeitMit or shown on your profile.</Txt>
           <Grid>{(Object.keys(PREF) as (keyof typeof PREF)[]).map((k) => <Opt key={k} h={40} label={PREF[k]} on={f.pref === k} onPress={() => setF({ pref: k })} />)}</Grid>
           <Row style={{ gap: 12, marginTop: 16, paddingTop: 14, borderTopWidth: 2, borderTopColor: colors.ink }}>
             <View style={{ flex: 1 }}>

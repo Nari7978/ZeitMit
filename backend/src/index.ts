@@ -92,7 +92,7 @@ app.get('/t/:token', async (c) => {
   c.header('Referrer-Policy', 'no-referrer');
   c.header('X-Robots-Tag', 'noindex');
   if (!live) return c.html(notFoundPage(lang), 404);
-  return c.html(livePage(live, lang));
+  return c.html(livePage(live, lang, c.env.SITE_URL));
 });
 
 app.use('/me/*', requireAuth);

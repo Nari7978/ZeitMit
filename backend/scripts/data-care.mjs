@@ -124,6 +124,16 @@ const exp = one(`SELECT expires_at FROM gifts WHERE id = '${r.data?.id}'`)?.expi
 const end = new Date(exp * 1000);
 ok(end.getUTCFullYear() === new Date().getUTCFullYear() + 3 && end.getUTCMonth() === 11 && end.getUTCDate() === 31, `a gift card is valid until the end of ${end.getUTCFullYear()}`);
 
+// ── The gender filter in Discover stays on the phone: the server never keeps it ──
+{
+  const u = await login(who('showme'));
+  const r = await call('PATCH', '/me', u.token, { prefs: { discoveryPref: 'w', discoveryMaxRate: 35 } });
+  const stored = JSON.parse(one(`SELECT prefs FROM users WHERE id = '${u.user.id}'`)?.prefs ?? '{}');
+  ok(r.status === 200 && stored.discoveryMaxRate === 35 && !('discoveryPref' in stored), 'the price limit is saved, the gender filter is not');
+  const me = (await call('GET', '/me', u.token)).data;
+  ok(me?.prefs?.discoveryPref === 'any' && me.prefs.discoveryMaxRate === 35, 'older apps read "any" for the gender filter');
+}
+
 // ── Retention: old notifications and messages go, recent ones stay ───────────
 sql(`INSERT INTO notifications (id, user_id, icon, tone, title, body, created_at) VALUES ('n_old_${run}', '${cust.user.id}', 'bell', 'violet', 'Old', 'Old', unixepoch() - 91 * 86400), ('n_new_${run}', '${cust.user.id}', 'bell', 'violet', 'New', 'New', unixepoch() - 89 * 86400)`);
 sql(`INSERT INTO client_errors (id, message, created_at) VALUES ('ce_old_${run}', 'old ${run}', unixepoch() - 31 * 86400)`);

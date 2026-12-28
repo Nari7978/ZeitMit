@@ -16,6 +16,7 @@ const T = {
     when: 'When', where: 'Where', noPlace: 'Not set in the booking', loc: 'Last location', locAgo: (m: string) => `updated ${m}`, noLoc: 'Location sharing is off.', waitLoc: 'Waiting for the first location. It updates while the app is open.',
     maps: 'Open in Google Maps', call: 'Call 112', refresh: 'This page refreshes every minute.',
     min: (n: number) => (n < 1 ? 'just now' : n === 1 ? '1 minute ago' : `${n} minutes ago`), notFound: 'This link doesn’t exist or has expired.',
+    why: (a: string) => `${a} shared this private page with you as their trusted contact.`, privacy: 'Privacy policy',
   },
   de: {
     title: 'Sicherheits-Check-in', meeting: (a: string, b: string) => `${a} trifft ${b} über ZeitMit.`,
@@ -26,6 +27,7 @@ const T = {
     when: 'Wann', where: 'Wo', noPlace: 'In der Buchung nicht angegeben', loc: 'Letzter Standort', locAgo: (m: string) => `aktualisiert ${m}`, noLoc: 'Standortfreigabe ist aus.', waitLoc: 'Warte auf den ersten Standort. Er wird aktualisiert, solange die App offen ist.',
     maps: 'In Google Maps öffnen', call: '112 anrufen', refresh: 'Diese Seite aktualisiert sich jede Minute.',
     min: (n: number) => (n < 1 ? 'gerade eben' : n === 1 ? 'vor 1 Minute' : `vor ${n} Minuten`), notFound: 'Dieser Link existiert nicht oder ist abgelaufen.',
+    why: (a: string) => `${a} hat dir diese private Seite als Vertrauensperson geschickt.`, privacy: 'Datenschutzerklärung',
   },
 };
 
@@ -58,7 +60,7 @@ export function notFoundPage(lang: Lang) {
   return shell(lang, t.title, `<h1>${esc(t.title)}</h1><div class="card"><p>${esc(t.notFound)}</p></div>`, false);
 }
 
-export function livePage(live: Live, lang: Lang) {
+export function livePage(live: Live, lang: Lang, siteUrl?: string) {
   const t = T[lang];
   const { ck, bk, self, other } = live;
   const ended = ck.status === 'ended';
@@ -95,6 +97,7 @@ export function livePage(live: Live, lang: Lang) {
 ${ended ? '' : `<div class="card"><div class="row"><span class="label">${esc(t.when)}</span><span>${esc(when)}</span></div><div class="row"><span class="label">${esc(t.where)}</span><span>${esc(bk.place || t.noPlace)}</span></div></div>`}
 ${location}
 ${kind === 'sos' || kind === 'missed' ? `<a class="btn red" href="tel:112">${esc(t.call)}</a>` : ''}
-${ended ? '' : `<p class="muted" style="margin:0;text-align:center">${esc(t.refresh)}</p>`}`;
+${ended ? '' : `<p class="muted" style="margin:0;text-align:center">${esc(t.refresh)}</p>`}
+<p class="muted" style="margin:0;text-align:center;font-size:13px">${esc(t.why(self))}${siteUrl ? ` <a class="link" href="${esc(siteUrl)}${lang === 'de' ? '/datenschutz/' : '/en/privacy/'}" target="_blank" rel="noopener">${esc(t.privacy)}</a>` : ''}</p>`;
   return shell(lang, t.title, body, !ended);
 }

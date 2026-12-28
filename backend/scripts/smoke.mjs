@@ -198,6 +198,7 @@ if (r.status === 201) {
   let html = await page();
   ok(html.includes('Safety check-in') && html.includes('Checked in, all OK') && html.includes('Museum lobby') && !html.includes('2345678'), 'live page shows status and booking, never the phone number');
   ok((await page('de')).includes('Sicherheits-Check-in'), 'live page in German for German phones');
+  ok(html.includes('/en/privacy/') && (await page('de')).includes('/datenschutz/'), 'live page says why the contact sees it and links the privacy policy');
   ok((await fetch(`${BASE}/t/nottherighttoken1234`)).status === 404, 'unknown live link is 404');
   await call('POST', `/safety/checkins/${ck.id}/location`, T, { lat: 52.52, lng: 13.405 });
   html = await page();

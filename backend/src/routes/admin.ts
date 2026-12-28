@@ -826,7 +826,8 @@ admin.get('/users/:id', async (c) => {
     profile: {
       bio: u!.bio ?? '', gender: u!.gender, age: u!.age, ageConfirmed: !!u!.age_confirmed,
       languages: parseJson<string[]>(u!.languages, []), interests: parseJson<string[]>(u!.interests, []),
-      lookingFor: { gender: prefs.discoveryPref, maxRate: prefs.discoveryMaxRate },
+      // Only the price limit: the gender filter stays on the person's phone.
+      lookingFor: { maxRate: prefs.discoveryMaxRate },
     },
     // Companions had their ID checked when they applied (older approvals didn't mark the customer side too).
     credit: u!.credit, idStatus: comp?.id_verified ? 'approved' : u!.id_status, idNote: u!.id_note, warnings: u!.warnings, warnedAt: u!.warned_at,

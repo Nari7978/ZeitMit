@@ -152,8 +152,12 @@ ok(r.status === 201 && r.data.contactEmail === `mama+${stamp}@example.com`, `a c
 const ck2 = r.data;
 r = await call('POST', '/safety/checkins', S.token, { bookingId: bk, contactName: 'Mama', contactPhone: '0151 2345678', contactEmail: 'nope' });
 ok(r.status === 400, `a check-in with a wrong email address is refused (${r.status})`);
+// Companions can have two meet-ups in a day: a check-in still running from the earlier one mustn't take over this SOS.
+const earlier = await book();
+sql(`UPDATE bookings SET starts_at = unixepoch() - 4 * 3600 WHERE id = '${earlier}'`);
+sql(`INSERT INTO checkins (id, user_id, booking_id, contact_name, contact_phone, every_min, status, share_token) VALUES ('ck_earlier_${stamp}', '${J.user.id}', '${earlier}', 'Old contact', '0151 1111111', 30, 'active', 'earlier${stamp}')`);
 r = await call('POST', '/safety/sos', J.token, { bookingId: bk, lat: 52.47, lng: 13.40 });
-ok(r.status === 200 && r.data.checkin?.otherName === first && one(`SELECT booking_id FROM sos_events WHERE id = '${r.data.id}'`).booking_id === bk, 'the companion can press SOS at the same meet-up, after the code too');
+ok(r.status === 200 && r.data.checkin?.id !== `ck_earlier_${stamp}` && r.data.checkin?.otherName === first && one(`SELECT booking_id FROM sos_events WHERE id = '${r.data.id}'`).booking_id === bk, 'the companion can press SOS at the same meet-up, after the code too (not filed under an earlier meet-up)');
 await call('POST', `/safety/sos/${r.data.id}/safe`, J.token);
 
 // ---------------------------------------------------------------- a missed check-in emails the contact
