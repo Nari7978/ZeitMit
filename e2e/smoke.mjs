@@ -167,12 +167,14 @@ try {
   const yuki = await login('yuki@demo.zeitmit.app');
   const k = await session({ ...appStorage(yuki.token), 'zeitmit.mode': 'companion' }, PHONE);
   await visit(k, APP, '/companion', 'Companion overview', 'Companion mode');
-  ok((await k.page.getByLabel('Settings').count()) > 0, 'Companion header has Settings');
+  ok((await k.page.getByLabel(/Switch to customer mode/).count()) > 0, 'Companion header has the labelled mode switch');
   ok((await k.page.getByLabel(/Notifications/).count()) > 0, 'Companion header has the bell');
   await visit(k, APP, '/companion/requests', 'Requests', 'Requests');
-  await visit(k, APP, '/companion/calendar', 'Calendar', 'Calendar');
+  await visit(k, APP, '/companion/calendar', 'Calendar', 'Next 7 days');
   await visit(k, APP, '/companion/inbox', 'Companion messages', 'Messages');
-  await visit(k, APP, '/companion/listing', 'Your listing', 'Your listing');
+  await visit(k, APP, '/companion/listing', 'Profile (your listing)', 'Your listing');
+  // Settings and help live on the Profile tab.
+  ok((await k.page.getByLabel('Settings').count()) > 0 && (await k.page.getByLabel('Help & support').count()) > 0, 'Profile has Settings and Help');
   await k.ctx.close();
 
   // ---------- 3) Admin panel ----------

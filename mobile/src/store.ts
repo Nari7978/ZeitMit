@@ -204,7 +204,14 @@ type State = {
   toast: string | null;
   /** `gallery`: how many photos the listing has besides the profile photo (null until loaded). */
   /** `history`: past meet-ups and bookings that didn't happen, newest first; `hours`: the calendar (null until loaded). */
-  comp: { requests: CompBooking[]; upcoming: CompBooking[]; done: CompBooking[]; history: CompBooking[]; earnings: { held: number; released: number; releasedCount: number; available: number; pending: number; requested: number; paidOut: number }; rate: number; acts: ActId[]; gallery: number | null; hours: Hours | null; freeNow: FreeNowState | null };
+  comp: {
+    requests: CompBooking[]; upcoming: CompBooking[]; done: CompBooking[]; history: CompBooking[];
+    /** Cents. `nextAvailableAt`: when the oldest pending amount can be withdrawn (missing from older servers). */
+    earnings: { held: number; released: number; releasedCount: number; available: number; pending: number; requested: number; paidOut: number; nextAvailableAt?: number | null };
+    rate: number; acts: ActId[]; gallery: number | null; hours: Hours | null; freeNow: FreeNowState | null;
+    /** The companion's own rating as customers see it (null: no reviews yet). */
+    rating: number | null; reviews: number;
+  };
   edit: ProfileEdit | null;
   review: { bid: string | null; stars: number; text: string };
   feedback: Feedback;
@@ -337,7 +344,7 @@ type Actions = {
 
 export const priceOf = (b: Pick<Booking, 'total'>) => b.total / 100;
 
-const EMPTY_COMP: State['comp'] = { requests: [], upcoming: [], done: [], history: [], earnings: { held: 0, released: 0, releasedCount: 0, available: 0, pending: 0, requested: 0, paidOut: 0 }, rate: 25, acts: [], gallery: null, hours: null, freeNow: null };
+const EMPTY_COMP: State['comp'] = { requests: [], upcoming: [], done: [], history: [], earnings: { held: 0, released: 0, releasedCount: 0, available: 0, pending: 0, requested: 0, paidOut: 0 }, rate: 25, acts: [], gallery: null, hours: null, freeNow: null, rating: null, reviews: 0 };
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 let bumpTimer: ReturnType<typeof setTimeout> | undefined;
@@ -610,6 +617,7 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
               notice: profile.value.notice ?? NOTICE_FALLBACK.notice, noticeOptions: profile.value.noticeOptions ?? NOTICE_FALLBACK.noticeOptions,
             },
             freeNow: profile.value.freeNow ?? null,
+            rating: profile.value.rating ?? null, reviews: profile.value.reviews ?? 0,
           } : {}),
         }),
         compConvos: convos.status === 'fulfilled' ? keep(s.compConvos, convos.value) : s.compConvos,

@@ -33,6 +33,11 @@ export function BellButton({ dark }: { dark?: boolean }) {
   return <HeaderIcon icon="bell" label={unread ? 'Notifications, new ones waiting' : 'Notifications'} dot={unread} dark={dark} onPress={() => pushOnce('/notifications')} />;
 }
 
+/** Help & support without leaving companion mode. */
+export const HelpButton = ({ dark }: { dark?: boolean }) => (
+  <HeaderIcon icon="life-buoy" label="Help & support" dark={dark} onPress={() => router.push('/support')} />
+);
+
 /** Settings without leaving companion mode. */
 export const SettingsButton = ({ dark }: { dark?: boolean }) => (
   <HeaderIcon icon="settings" label="Settings" dark={dark} onPress={() => router.push('/settings')} />

@@ -965,6 +965,8 @@ companionBookings.get('/', async (c) => {
     earnings: {
       held: sums?.held ?? 0, released: sums?.released ?? 0, releasedCount: sums?.releasedCount ?? 0,
       available: balance.available, pending: balance.pending, requested: balance.requested, paidOut: balance.paid,
+      // When the oldest pending amount can be withdrawn (the app shows "ready from …").
+      nextAvailableAt: balance.nextAvailableAt,
     },
   });
 });

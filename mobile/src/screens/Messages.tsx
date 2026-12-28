@@ -4,7 +4,7 @@ import { AM, msgTime, ST, whenShort } from '../data';
 import { useStore, type Convo } from '../store';
 import { openChat } from '../nav';
 import { Icon } from '../ui/Icon';
-import { Enter, H, Row, Txt, Photo } from '../ui/primitives';
+import { Enter, H, Row, Txt, Photo, tint } from '../ui/primitives';
 import { t } from '../i18n';
 import { StatusCover, usePullRefresh, useTopPad } from '../ui/common';
 import { BellButton } from '../ui/HeaderButtons';
@@ -15,20 +15,27 @@ export const convoContext = (x: Pick<Convo, 'act' | 'startsAt' | 'status'>) =>
   x.act && x.startsAt ? `${AM[x.act].label}${x.status === 'pending' ? ' request' : ''} · ${whenShort(x.startsAt)}` : 'No booking yet';
 
 /** One conversation row, shared by the customer and companion inboxes. */
-export function ConvoRow({ x }: { x: Convo }) {
+export function ConvoRow({ x, inCard, first }: { x: Convo; inCard?: boolean; first?: boolean }) {
   const st = x.status !== 'none' ? ST[x.status] : null;
   const unread = x.unread;
+  const size = inCard ? 48 : 56;
+  // No photo (customers often have none): their initial on a tint, never an empty picture.
+  const tn = tint(x.hue);
   return (
     <Pressable
       accessibilityRole="button"
       onPress={() => openChat(x.id)}
-      style={({ pressed }) => ({ flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 20, backgroundColor: pressed ? colors.butter : 'transparent' })}
+      style={({ pressed }) => (inCard
+        ? { flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 14, borderTopWidth: first ? 0 : 1, borderTopColor: colors.hairline, backgroundColor: pressed ? colors.butter : 'transparent' }
+        : { flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 20, backgroundColor: pressed ? colors.butter : 'transparent' })}
     >
-      <View style={{ width: 56, height: 56, borderRadius: 18, overflow: 'hidden' }}><Photo hue={x.hue} url={x.photoUrl} /></View>
-      <View style={{ flex: 1, minWidth: 0, gap: 3, paddingBottom: 12, borderBottomWidth: 2, borderBottomColor: colors.ink }}>
+      <View style={{ width: size, height: size, borderRadius: inCard ? 16 : 18, overflow: 'hidden', backgroundColor: x.photoUrl ? undefined : tn.bg, alignItems: 'center', justifyContent: 'center' }}>
+        {x.photoUrl ? <Photo hue={x.hue} url={x.photoUrl} /> : <Txt raw size={20} weight={700} color={tn.fg}>{(x.name.trim()[0] ?? '?').toUpperCase()}</Txt>}
+      </View>
+      <View style={[{ flex: 1, minWidth: 0, gap: 3 }, inCard ? null : { paddingBottom: 12, borderBottomWidth: 2, borderBottomColor: colors.ink }]}>
         <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', gap: 8 }}>
-          <Txt size={16} weight={unread ? 700 : 600}>{x.name}</Txt>
-          <Txt size={12} color={colors.gray600}>{x.last ? msgTime(x.lastAt) : ''}</Txt>
+          <Txt size={16} weight={unread ? 700 : 600} numberOfLines={1} style={{ flexShrink: 1 }}>{x.name}</Txt>
+          <Txt size={12} weight={unread ? 700 : 400} color={unread ? colors.ink : colors.gray600}>{x.last ? msgTime(x.lastAt) : ''}</Txt>
         </Row>
         <Row style={{ gap: 6 }}>
           <View style={{ width: 6, height: 6, borderRadius: 999, backgroundColor: st ? st.dot : colors.gray400 }} />
@@ -41,12 +48,12 @@ export function ConvoRow({ x }: { x: Convo }) {
         </Row>
         <Row style={{ gap: 8 }}>
           {/* The last message as written (never translated); only "You:" and the placeholders are. */}
-          <Txt raw size={14} color={unread ? colors.ink : colors.gray600} numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
+          <Txt raw size={14} weight={unread ? 700 : 400} color={unread ? colors.ink : colors.gray600} numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
             {x.last ? (x.last.me ? t('You:') + ' ' : '') + x.last.t : t(x.canSend ? 'Say hello and suggest a plan' : 'No messages')}
           </Txt>
           {unread ? (
-            <View style={{ minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: 999, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-              <Txt size={11} weight={700} color={colors.white}>{unread}</Txt>
+            <View accessibilityLabel={t(unread === 1 ? '1 unread' : `${unread} unread`)} style={{ minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: 999, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+              <Txt raw size={11} weight={700} color={colors.white}>{String(unread)}</Txt>
             </View>
           ) : null}
         </Row>
