@@ -145,6 +145,12 @@ Add `--var ADMIN_EMAILS:safety@example.com` and run `node scripts/feedback.mjs h
 - Payout accounts use Stripe's Accounts v2 (Stripe refuses v1 account creation for new Connect platforms): a recipient account with the Express dashboard, `Stripe-Version` from `STRIPE_V2_VERSION` in `src/lib/stripe.ts`. Transfers stay on `/v1/transfers`.
 - With a test key, each deploy runs `scripts/stripe-connect-check.sh` (a throwaway account, its onboarding link and status, then closed) and says in the log whether Connect works. It also runs by hand: Actions → Stripe Connect check.
 
+## SOS and check-ins at meet-ups
+- `POST /safety/sos` works at any in-person meet-up (confirmed or met: the meet code is entered when they meet, so it doesn't end anything), from 2 hours before the start until 6 hours after the end, with or without a check-in: when none runs, one is started for the SOS with the saved trusted contact, so the live page and the ticket have everything. Without a meet-up it still alerts the team.
+- The team gets an email, a push and an urgent ticket; the trusted contact an automatic email (free, via Brevo) with the location and the live page, when we have their address (at most 5 a person a day). Pressed again within 10 minutes: the same SOS (`presses` counts), no second email. The app sends the position the phone already knows at once and a fresh one after (`POST /safety/sos/:id/location`).
+- "I'm safe now" (`POST /safety/sos/:id/safe`, or "I'm OK" on the check-in) closes it: the team and an emailed contact hear it. A missed check-in emails the contact too.
+- The trusted contact (name, phone, optional email) is saved on the user (`GET/PUT/DELETE /safety/contact`); `sos_events` keeps each SOS for a year (its location 30 days) for the admin panel's SOS page (`GET /admin/sos`). Tests: `scripts/sos.mjs`. Paid SMS and WhatsApp alerts: `docs/SETUP_STEPS.md` step 9.
+
 ## Jobs (Careers page)
 - Admins write jobs in the admin panel under Jobs (German and English title and text, kind, place): a draft first, then on the website, then closed. `GET /site/jobs?lang=de|en` lists the open ones for the website's Careers page, which loads them live (`website/src/site.js`).
 - Each open job has its own page with the Apply form: `/karriere/stelle/?id=…` and `/en/careers/job/?id=…` on `SITE_URL`. The admin panel shows these links to copy and share. `?id=open` is the open application form ("No fitting role?"); those applications are stored with the job id `open`.

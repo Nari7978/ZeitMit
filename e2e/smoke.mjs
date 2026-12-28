@@ -179,7 +179,7 @@ try {
   const boss = await login(`smoke-admin-${Date.now()}@example.com`);
   const a = await session({ 'zeitmit.admin.session': adminToken(boss.user?.id ?? boss.id) }, { width: 1280, height: 860 });
   await visit(a, ADMIN, '/', 'Admin: Overview', 'Last 7 days', { axe: false });
-  for (const label of ['Live now', 'Tickets', 'ID checks', 'Companion reviews', 'Profile changes', 'Bookings & payments', 'Payouts', 'Reviews', 'Users', 'Website', 'Jobs', 'App errors']) {
+  for (const label of ['Live now', 'Tickets', 'SOS', 'ID checks', 'Companion reviews', 'Profile changes', 'Bookings & payments', 'Payouts', 'Reviews', 'Users', 'Website', 'Jobs', 'App errors']) {
     try {
       await a.page.getByRole('button', { name: new RegExp(`^${label.replace(/[&]/g, '\\$&')}`) }).first().click({ timeout: 10000 });
       await a.page.waitForTimeout(900);

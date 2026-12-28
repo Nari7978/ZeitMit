@@ -58,7 +58,7 @@ export default function Support() {
         <View style={{ paddingHorizontal: 20, gap: 14 }}>
           <Row style={{ gap: 10, alignItems: 'flex-start', backgroundColor: colors.redSoft, borderWidth: 2, borderColor: colors.ink, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14 }}>
             <Icon name="shield-alert" size={18} color={colors.redDeep} style={{ marginTop: 1 }} />
-            <Txt size={14} lh={1.45} style={{ flex: 1 }}>Feeling unsafe right now? Call 110, then press SOS in your safety check-in.</Txt>
+            <Txt size={14} lh={1.45} style={{ flex: 1 }}>Feeling unsafe right now? Call 112 (or 110 for the police), then press SOS.</Txt>
           </Row>
           <PrimaryButton label="New request" icon="plus" height={52} onPress={() => router.push('/support/new')} />
           <H size={20} style={{ marginTop: 6 }}>Your requests</H>

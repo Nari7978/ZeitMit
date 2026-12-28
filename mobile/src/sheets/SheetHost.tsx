@@ -7,7 +7,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, font } from '../theme';
 import { A, AM, ageStr, eur, FEEDBACK_CONCERNS, FEEDBACK_GOOD, INTERESTS, isVideo, kindOf, kindsOf, LANGS, PREF, SORT, WHEN, type Kind } from '../data';
-import { addDays, clock, dateLabel, KIND_SHORT, localToday, localUnix, MAX_RANGES, minutes, nextRange, PLAN_DAYS, rangeProblem, span, weekdayOf, whenAt, type HourKind, type Range } from '../lib/dates';
+import { addDays, clock, dateLabel, KIND_SHORT, localAt, localToday, localUnix, MAX_RANGES, minutes, nextRange, PLAN_DAYS, rangeProblem, span, weekdayOf, whenAt, type HourKind, type Range } from '../lib/dates';
 import { TZ } from '../lib/tz';
 import { locale } from '../i18n';
 import { GENDERS } from '../screens/Become';
@@ -79,6 +79,7 @@ function SheetBody({ kind }: { kind: SheetKind }) {
     case 'safety': return <SafetySheet />;
     case 'sos': return <SosSheet />;
     case 'checkinShare': return <CheckinShareSheet />;
+    case 'trusted': return <TrustedSheet />;
     case 'cancel': return <CancelSheet />;
     case 'otp': return <OtpSheet />;
     case 'otpin': return <OtpInSheet />;
@@ -981,11 +982,13 @@ function SafetySheet() {
           </View>
           <View style={{ flex: 1 }}>
             <Txt size={15} weight={700}>Trusted contact</Txt>
-            <Txt size={12} color={colors.gray600}>A friend who can check on you. Use their WhatsApp number.</Txt>
+            <Txt size={12} color={colors.gray600}>A friend who can check on you. Use their WhatsApp number. Saved for next time.</Txt>
           </View>
         </Row>
         <TextInput value={safety.contactName} onChangeText={(t) => set({ contactName: t })} accessibilityLabel={t('Contact name')} placeholder={t("Name, e.g. Anna (sister)")} placeholderTextColor={colors.gray500} style={[font('body'), input, { height: 46 }]} />
         <TextInput value={safety.contactPhone} onChangeText={(t) => set({ contactPhone: t })} accessibilityLabel={t('Contact phone')} placeholder={t("e.g. +49 151 2345678")} placeholderTextColor={colors.gray500} keyboardType="phone-pad" style={[font('body'), input, { height: 46 }]} />
+        <TextInput value={safety.contactEmail} onChangeText={(t) => set({ contactEmail: t })} accessibilityLabel={t('Contact email (optional)')} placeholder={t('Their email (optional)')} placeholderTextColor={colors.gray500} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} style={[font('body'), input, { height: 46 }]} />
+        <Txt size={12} color={colors.gray600}>With their email, an SOS reaches them by itself, even if you can’t send a message.</Txt>
       </View>
       <Row style={{ gap: 12, marginTop: 10, padding: 14, borderRadius: 16, borderWidth: 2, borderColor: colors.ink }}>
         <View style={{ flex: 1 }}>
@@ -1109,41 +1112,139 @@ function CheckinShareSheet() {
 }
 
 function SosSheet() {
+  const sos = useStore((s) => s.sosState);
   const ck = useStore((s) => s.checkin);
+  const trusted = useStore((s) => s.trusted);
   const me = useStore((s) => s.user?.first ?? '');
-  const [sent, setSent] = useState(false);
-  const { sos, checkinOk, endCheckin } = useStore.getState();
-  const contact = ck?.contactName || 'your contact';
-  const alert = async (via: 'wa' | 'sms') => {
-    if (!ck) return;
-    void sos(); // tells the ZeitMit team; WhatsApp opens right away regardless
-    const text = sosMessage(ck, me);
-    const ok = via === 'wa' ? await sendWhatsApp(ck.contactPhone, text) : await sendSms(ck.contactPhone, text);
+  const { sosNow, sosSafe, closeSheet } = useStore.getState();
+  // Five seconds to cancel a mistaken tap, then it goes out by itself.
+  const [left, setLeft] = useState(5);
+  useEffect(() => {
+    if (sos.phase !== 'idle') return;
+    if (left <= 0) { void sosNow(); return; }
+    const timer = setTimeout(() => setLeft((n) => n - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [left, sos.phase, sosNow]);
+  const name = sos.contactName || ck?.contactName || trusted?.name || '';
+  const phone = ck?.contactPhone || trusted?.phone || '';
+  const emails = !!(ck ? ck.contactEmail : trusted?.email);
+  const tell = async (via: 'wa' | 'sms') => {
+    const text = sosMessage(ck, me, sos.place);
+    const ok = via === 'wa' ? await sendWhatsApp(phone, text) : await sendSms(phone, text);
     if (!ok) useStore.getState().showToast(via === 'wa' ? 'WhatsApp couldn’t be opened. Try SMS.' : 'Couldn’t open your SMS app.');
-    setSent(true);
   };
+  const title = sos.phase === 'idle' ? `Sending SOS in ${left}…` : sos.phase === 'sending' ? 'Sending SOS…' : sos.phase === 'sent' ? 'SOS sent' : 'SOS didn’t go out';
+  const mailLine = sos.contactMail === 'sent' ? `${name} got an email with your location` : sos.contactMail === 'failed' ? `The email to ${name} didn’t go out` : `${name} has no email here: message them`;
   return (
     <Pad>
-      <View style={{ gap: 10 }}>
-        <BigTitle>Need help?</BigTitle>
+      <View style={{ gap: 10 }} accessibilityLiveRegion="polite">
+        <BigTitle>{title}</BigTitle>
         <PressBox shadow={4} fx="push" accessibilityLabel={t('Call 112')} onPress={() => Linking.openURL('tel:112')} style={{ height: 56, borderRadius: 16, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: colors.roseDeep, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <Icon name="phone" size={18} color={colors.white} />
           <Txt size={16} weight={800} color={colors.white}>Call 112</Txt>
         </PressBox>
-        <PressBox shadow={4} fx="push" accessibilityLabel={t(`SOS to ${contact} on WhatsApp`)} onPress={() => void alert('wa')} style={{ height: 54, borderRadius: 16, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: '#25D366', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          <Icon name="message-circle" size={19} color={colors.ink} />
-          <Txt size={16} weight={800}>SOS to {contact} on WhatsApp</Txt>
-        </PressBox>
-        <TextButton label="Send the SOS by SMS instead" size={14} onPress={() => void alert('sms')} style={{ alignSelf: 'center', paddingVertical: 6 }} />
-        <Txt size={12} lh={1.45} color={colors.gray600} align="center">
-          {sent ? 'The ZeitMit safety team has been alerted too.' : 'This also alerts the ZeitMit safety team with your booking and last location.'}
-        </Txt>
-        <View style={{ height: 2, backgroundColor: colors.hairline, marginVertical: 4 }} />
-        <SecondaryButton label="I’m OK" height={48} radius={14} size={15} weight={700} onPress={() => void checkinOk()} />
-        <View style={{ alignItems: 'center' }}>
-          <TextButton label="End check-in" size={14} weight={600} style={{ paddingVertical: 10 }} onPress={() => void endCheckin()} />
-        </View>
+        {sos.phase === 'idle' ? (
+          <>
+            <Txt size={14} lh={1.5} color={colors.gray600}>
+              {name && emails ? `This alerts the ZeitMit safety team and emails ${name}, with your location.` : 'This alerts the ZeitMit safety team, with your location.'}
+            </Txt>
+            <PrimaryButton label="Send SOS now" weight={700} onPress={() => void sosNow()} />
+            <View style={{ alignItems: 'center' }}>
+              <TextButton label="Cancel" size={15} weight={700} style={{ paddingVertical: 10 }} onPress={closeSheet} />
+            </View>
+          </>
+        ) : null}
+        {sos.phase === 'sending' ? <SosLine icon="shield-alert" text="Alerting the ZeitMit team…" /> : null}
+        {sos.phase === 'sent' ? (
+          <View style={{ gap: 8 }}>
+            <SosLine icon="circle-check" ok text={sos.at ? `ZeitMit safety team alerted · ${localAt(sos.at).time}` : 'ZeitMit safety team alerted'} />
+            {name ? <SosLine icon={sos.contactMail === 'sent' ? 'circle-check' : 'circle-alert'} ok={sos.contactMail === 'sent'} text={mailLine} /> : null}
+          </View>
+        ) : null}
+        {sos.phase === 'failed' ? (
+          <>
+            <SosLine icon="wifi-off" text="We couldn’t reach ZeitMit. Call 112 now." />
+            <SecondaryButton label="Try again" height={48} radius={14} size={15} weight={700} onPress={() => void sosNow()} />
+          </>
+        ) : null}
+        {sos.phase === 'sent' && (sos.place || sos.loc) ? (
+          <Row style={{ gap: 10, alignItems: 'flex-start', padding: 12, borderRadius: 14, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white }}>
+            <Icon name="map-pin" size={18} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt size={13} weight={700}>Where you are</Txt>
+              <Txt raw size={15} weight={600}>{sos.place ?? `${sos.loc!.lat.toFixed(5)}, ${sos.loc!.lng.toFixed(5)}`}</Txt>
+              <Txt size={12} color={colors.gray600}>Read this out if you call 112.</Txt>
+            </View>
+          </Row>
+        ) : null}
+        {phone && (sos.phase === 'sent' || sos.phase === 'failed') ? (
+          <>
+            <PressBox shadow={4} fx="push" accessibilityLabel={t(`Message ${name || 'your contact'} on WhatsApp`)} onPress={() => void tell('wa')} style={{ height: 54, borderRadius: 16, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: '#25D366', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <Icon name="message-circle" size={19} color={colors.ink} />
+              <Txt size={16} weight={800}>{`Message ${name || 'your contact'} on WhatsApp`}</Txt>
+            </PressBox>
+            <TextButton label="Send an SMS instead" size={14} onPress={() => void tell('sms')} style={{ alignSelf: 'center', paddingVertical: 6 }} />
+          </>
+        ) : null}
+        {sos.phase === 'sent' ? (
+          <>
+            <View style={{ height: 2, backgroundColor: colors.hairline, marginVertical: 4 }} />
+            <SecondaryButton label="I’m safe now" height={48} radius={14} size={15} weight={700} onPress={() => void sosSafe()} />
+          </>
+        ) : null}
+        {sos.phase === 'failed' ? (
+          <View style={{ alignItems: 'center' }}>
+            <TextButton label="Close" size={14} weight={600} style={{ paddingVertical: 10 }} onPress={closeSheet} />
+          </View>
+        ) : null}
       </View>
+    </Pad>
+  );
+}
+
+/** One line of the SOS status: what reached whom (a tick), or what didn't. */
+function SosLine({ icon, text, ok }: { icon: string; text: string; ok?: boolean }) {
+  return (
+    <Row style={{ gap: 10, alignItems: 'center', padding: 12, borderRadius: 14, borderWidth: 2, borderColor: colors.ink, backgroundColor: ok ? colors.mint : '#FFE3EC' }}>
+      <Icon name={icon} size={18} />
+      <Txt size={14} weight={700} style={{ flex: 1 }}>{text}</Txt>
+    </Row>
+  );
+}
+
+/** The trusted contact saved for next time: name, phone (WhatsApp) and an optional email for automatic SOS alerts. */
+function TrustedSheet() {
+  const saved = useStore((s) => s.trusted);
+  const [k, setK] = useState({ name: saved?.name ?? '', phone: saved?.phone ?? '', email: saved?.email ?? '' });
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    const done = await useStore.getState().saveTrusted({ name: k.name.trim(), phone: k.phone.trim(), email: k.email.trim() });
+    setBusy(false);
+    if (done) { useStore.getState().closeSheet(); useStore.getState().showToast('Trusted contact saved.'); }
+  };
+  const remove = async () => {
+    await useStore.getState().removeTrusted();
+    useStore.getState().closeSheet();
+    useStore.getState().showToast('Trusted contact removed.');
+  };
+  return (
+    <Pad>
+      <BigTitle>Trusted contact</BigTitle>
+      <Txt size={14} lh={1.5} color={colors.gray600} style={{ marginTop: 4, marginBottom: 14 }}>
+        Someone who can check on you at meet-ups. With their email, an SOS reaches them by itself, even if you can’t send a message.
+      </Txt>
+      <View style={{ gap: 10 }}>
+        <TextInput value={k.name} onChangeText={(v) => setK({ ...k, name: v })} accessibilityLabel={t('Contact name')} placeholder={t('Name, e.g. Anna (sister)')} placeholderTextColor={colors.gray500} style={[font('body'), input, { height: 46 }]} />
+        <TextInput value={k.phone} onChangeText={(v) => setK({ ...k, phone: v })} accessibilityLabel={t('Contact phone')} placeholder={t('e.g. +49 151 2345678')} placeholderTextColor={colors.gray500} keyboardType="phone-pad" style={[font('body'), input, { height: 46 }]} />
+        <TextInput value={k.email} onChangeText={(v) => setK({ ...k, email: v })} accessibilityLabel={t('Contact email (optional)')} placeholder={t('Their email (optional)')} placeholderTextColor={colors.gray500} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} style={[font('body'), input, { height: 46 }]} />
+      </View>
+      <PrimaryButton label={busy ? 'Saving…' : 'Save'} weight={700} dim={busy || !k.name.trim() || !k.phone.trim()} style={{ marginTop: 18 }} onPress={() => void save()} />
+      {saved ? (
+        <View style={{ alignItems: 'center' }}>
+          <TextButton label="Remove" size={14} weight={600} style={{ paddingVertical: 10 }} onPress={() => void remove()} />
+        </View>
+      ) : null}
     </Pad>
   );
 }

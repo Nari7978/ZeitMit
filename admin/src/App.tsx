@@ -9,9 +9,10 @@ import { Tickets } from './Tickets';
 import { Person, PersonLink } from './Person';
 import { Website } from './Website';
 import { Jobs } from './Jobs';
+import { Sos } from './Sos';
 import type { Ctx } from './shared';
 
-type Page = 'overview' | 'live' | 'tickets' | 'ids' | 'companions' | 'changes' | 'bookings' | 'payouts' | 'reviews' | 'users' | 'website' | 'jobs' | 'errors' | 'call' | 'person';
+type Page = 'overview' | 'live' | 'tickets' | 'sos' | 'ids' | 'companions' | 'changes' | 'bookings' | 'payouts' | 'reviews' | 'users' | 'website' | 'jobs' | 'errors' | 'call' | 'person';
 type Stats = {
   users: number; companions: number; pendingCompanions: number; bookings: number; heldCents: number; openReports: number; sos: number; pendingIds: number; pendingPayouts: number; openFeedback: number;
   /** Support desk: tickets that need the team (new or open), and the urgent ones among those not resolved. */
@@ -24,6 +25,8 @@ type Stats = {
   pendingDeletions: number; emailsToday: number; appErrors7d: number;
   /** Job applications nobody has looked at yet. */
   newApplications?: number;
+  /** SOS not closed yet (not "safe", ticket not resolved). */
+  openSos?: number;
   /** The last 7 days, from sign-up to a finished meet-up. */
   funnel7d: { signups: number; idChecks: number; requests: number; paid: number; completed: number };
 };
@@ -67,6 +70,7 @@ export function App() {
     ['overview', 'Overview'],
     ['live', 'Live now', stats?.live],
     ['tickets', 'Tickets', stats?.openTickets],
+    ['sos', 'SOS', stats?.openSos],
     ['ids', 'ID checks', stats?.pendingIds],
     ['companions', 'Companion reviews', stats?.pendingCompanions],
     ['changes', 'Profile changes', stats?.pendingChanges],
@@ -94,7 +98,7 @@ export function App() {
           </button>
         ))}
         <div className="foot">
-          <span>Reports, SOS, safety feedback, flagged chats, payment problems and messages arrive under Tickets.</span>
+          <span>Reports, SOS, safety feedback, flagged chats, payment problems and messages arrive under Tickets. SOS also has its own page.</span>
           <span>Changes apply immediately.</span>
           <button onClick={() => {
             if (!window.confirm('Make new recovery codes for two-step login? The old ones stop working.')) return;
@@ -125,6 +129,7 @@ export function App() {
         {page === 'users' && <Users {...ctx} openPerson={openPerson} />}
         {page === 'website' && <Website {...ctx} />}
         {page === 'jobs' && <Jobs {...ctx} />}
+        {page === 'sos' && <Sos {...ctx} openTicket={openTicketPage} openPerson={openPerson} />}
         {page === 'errors' && <AppErrors {...ctx} />}
       </main>
       {toast ? <div className="toast" role="status">{toast}</div> : null}
@@ -252,6 +257,7 @@ function Overview({ stats, go }: { stats: Stats | null; go: (p: Page) => void })
     ['Profile changes waiting', stats.pendingChanges, 'changes'],
     ['Payouts to send', stats.pendingPayouts, 'payouts'],
     ['Companions waiting for review', stats.pendingCompanions, 'companions'],
+    ['Open SOS', stats.openSos ?? 0, 'sos'],
     ['Urgent tickets: answer now', stats.urgentTickets, 'tickets'],
     ['Tickets that need you', stats.openTickets, 'tickets'],
     ['Money held now', eur(stats.heldCents), 'bookings'],

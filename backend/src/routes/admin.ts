@@ -29,6 +29,10 @@ export const admin = new Hono<AppEnv>();
  */
 const ringingSql = (b = '') => `(${b}status = 'pending' AND ${b}expires_at >= unixepoch() AND (${b}instant = 1 OR ${b}expires_at - ${b}created_at <= 1800))`;
 
+/** SOS nobody has closed yet: not "safe" and its ticket not resolved (the menu badge on the SOS page). */
+const OPEN_SOS = "s.safe_at IS NULL AND (t.id IS NULL OR t.status <> 'resolved')";
+const OPEN_SOS_COUNT = `SELECT COUNT(*) AS n FROM sos_events s LEFT JOIN tickets t ON t.id = s.ticket_id WHERE ${OPEN_SOS}`;
+
 admin.get('/stats', async (c) => {
   const q = (sql: string) => c.env.DB.prepare(sql).first<{ n: number }>().then((r) => r?.n ?? 0);
   const [users, companions, pendingCompanions, bookings, held, openReports, sos, pendingIds, pendingPayouts, openFeedback, pendingChanges, live, siteNew] = await Promise.all([
@@ -68,9 +72,10 @@ admin.get('/stats', async (c) => {
     c.env.DB.prepare("SELECT COUNT(*) AS n FROM bookings WHERE status = 'completed' AND ends_at > ? AND ends_at <= unixepoch()").bind(week).first<{ n: number }>().then((r) => r?.n ?? 0),
     q("SELECT COUNT(*) AS n FROM job_applications WHERE status = 'new'"),
   ]);
+  const openSos = await q(OPEN_SOS_COUNT);
   return c.json({
     users, companions, pendingCompanions, bookings, heldCents: held, openReports, sos, pendingIds, pendingPayouts, openFeedback, pendingChanges, live, siteNew,
-    openTickets, urgentTickets, pendingDeletions, emailsToday, appErrors7d, newApplications,
+    openTickets, urgentTickets, pendingDeletions, emailsToday, appErrors7d, newApplications, openSos,
     funnel7d: { signups: signups7d, idChecks: idChecks7d, requests: requests7d, paid: paid7d, completed: completed7d },
   });
 });
@@ -491,6 +496,48 @@ function aloneSince(log: Presence[], side: Side) {
   return since;
 }
 
+/**
+ * SOS: how many in the last 24 hours, 7 and 30 days, how many are still open, and each one: who, at which meet-up,
+ * where, whether the trusted contact was emailed, when they said they're safe, and its ticket.
+ */
+admin.get('/sos', async (c) => {
+  const t = now();
+  const days = Math.min(365, Math.max(1, Number(c.req.query('days')) || 30));
+  const count = (sql: string, ...binds: unknown[]) => c.env.DB.prepare(sql).bind(...binds).first<{ n: number }>().then((r) => r?.n ?? 0);
+  const [day, week, month, open] = await Promise.all([
+    count('SELECT COUNT(*) AS n FROM sos_events WHERE created_at > ?', t - 86400),
+    count('SELECT COUNT(*) AS n FROM sos_events WHERE created_at > ?', t - 7 * 86400),
+    count('SELECT COUNT(*) AS n FROM sos_events WHERE created_at > ?', t - 30 * 86400),
+    count(OPEN_SOS_COUNT),
+  ]);
+  const r = await c.env.DB.prepare(
+    `SELECT s.*, u.name, u.email, b.activity, b.starts_at, b.duration_h, b.place, b.customer_id, cu.name AS customer_name, cp.display_name AS companion_name,
+       k.contact_phone, k.status AS checkin_status, t.number AS ticket_number, t.status AS ticket_status, (${OPEN_SOS}) AS open
+     FROM sos_events s JOIN users u ON u.id = s.user_id LEFT JOIN bookings b ON b.id = s.booking_id LEFT JOIN users cu ON cu.id = b.customer_id
+       LEFT JOIN companions cp ON cp.user_id = b.companion_id LEFT JOIN checkins k ON k.id = s.checkin_id LEFT JOIN tickets t ON t.id = s.ticket_id
+     WHERE s.created_at > ? OR (${OPEN_SOS}) ORDER BY s.created_at DESC LIMIT 200`,
+  ).bind(t - days * 86400).all<{
+    id: string; user_id: string; booking_id: string | null; lat: number | null; lng: number | null; loc_at: number | null; contact_name: string | null; contact_mail: number | null;
+    ticket_id: string | null; presses: number; safe_at: number | null; created_at: number; name: string | null; email: string; activity: keyof typeof ACT_LABEL | null;
+    starts_at: number | null; duration_h: number | null; place: string | null; customer_id: string | null; customer_name: string | null; companion_name: string | null;
+    contact_phone: string | null; checkin_status: string | null; ticket_number: number | null; ticket_status: string | null; open: number;
+  }>();
+  return c.json({
+    counts: { day, week, month, open },
+    events: r.results.map((x) => ({
+      id: x.id, at: x.created_at, presses: x.presses, open: !!x.open, safeAt: x.safe_at,
+      person: { id: x.user_id, name: x.name ?? '', email: x.email, role: x.customer_id ? (x.customer_id === x.user_id ? 'Customer' : 'Companion') : null },
+      meet: x.booking_id && x.starts_at != null
+        ? { id: x.booking_id, act: x.activity ? ACT_LABEL[x.activity] : '', when: berlinWhen(x.starts_at).full, hours: x.duration_h, place: x.place ?? '',
+          with: x.customer_id === x.user_id ? (x.companion_name ?? '') : (x.customer_name ?? '').split(' ')[0] }
+        : null,
+      map: x.lat != null && x.lng != null ? `https://maps.google.com/?q=${x.lat},${x.lng}` : null, locAt: x.loc_at,
+      contact: x.contact_name ? { name: x.contact_name, phone: x.contact_phone ?? '', mail: x.contact_mail === 1 ? 'sent' : x.contact_mail === 0 ? 'failed' : 'none' } : null,
+      ticket: x.ticket_id ? { id: x.ticket_id, number: x.ticket_number ? ticketNo(x.ticket_number) : '', status: x.ticket_status ?? '' } : null,
+    })),
+  });
+});
+
 admin.get('/live', async (c) => {
   const t = now();
   const today = localToUnix(dateIn(t, DEFAULT_TZ), 0, DEFAULT_TZ) ?? t - 86400;
@@ -861,6 +908,7 @@ admin.delete('/users/:id', async (c) => {
   await c.env.DB.batch([
     c.env.DB.prepare('DELETE FROM conversations WHERE customer_id = ?1 OR companion_id = ?1').bind(id),
     c.env.DB.prepare(`DELETE FROM checkins WHERE user_id = ?1 OR booking_id IN ${mine}`).bind(id),
+    c.env.DB.prepare(`DELETE FROM sos_events WHERE user_id = ?1 OR booking_id IN ${mine}`).bind(id),
     // "I'm here" records of their bookings (the other side's selfies go with the hourly clean-up: cleanArrivals).
     c.env.DB.prepare(`DELETE FROM arrivals WHERE user_id = ?1 OR booking_id IN ${mine}`).bind(id),
     c.env.DB.prepare(`DELETE FROM reviews WHERE companion_id = ?1 OR booking_id IN ${mine}`).bind(id),

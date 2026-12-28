@@ -4,7 +4,7 @@ import { create, type StateCreator } from 'zustand';
 import { api, ApiError, setSuspendedHandler, setUnauthorizedHandler, tokenStore } from './api';
 import { pickAndUpload, takeSelfie } from './lib/photos';
 import { welcomeStore } from './lib/welcome';
-import { askLocation, currentLocation, quickLocation } from './lib/location';
+import { askLocation, currentLocation, freshLocation, lastLocation, placeName, quickLocation } from './lib/location';
 import { runCheckout } from './lib/checkout';
 import { resolveLang, setLang } from './i18n';
 import { syncCallTexts } from './lib/callTexts';
@@ -12,7 +12,7 @@ import { supportChanged } from './lib/support';
 import { nativeCalls } from '../modules/zeitmit-calls';
 import { TZ } from './lib/tz';
 import type { Range, WeekRange } from './lib/dates';
-import { localWeekday, eur, firstOpen, freeOf, type ActId, type BookingStatus, type BTab, type Companion, type Gender, type Kind, type SORT, type Tone } from './data';
+import { localWeekday, eur, firstOpen, freeOf, isVideo, type ActId, type BookingStatus, type BTab, type Companion, type Gender, type Kind, type SORT, type Tone } from './data';
 
 /** Same rule as the API: customers cancel for free until this many hours before the start. */
 export const FREE_CANCEL_HOURS = 24;
@@ -109,7 +109,7 @@ export type Hours = {
 const NOTICE_FALLBACK = { notice: { video: 20, meet: 90 }, noticeOptions: { video: [20, 60, 240], meet: [90, 240, 1440] } };
 export type SheetKind =
   | 'filter' | 'sort' | 'city' | 'chatmenu' | 'report' | 'review' | 'edit' | 'saved' | 'gift'
-  | 'safety' | 'sos' | 'checkinShare' | 'cancel' | 'otp' | 'otpin' | 'delete' | 'redeem' | 'feedback' | 'hours' | 'block' | 'bookKind' | 'instant';
+  | 'safety' | 'sos' | 'checkinShare' | 'trusted' | 'cancel' | 'otp' | 'otpin' | 'delete' | 'redeem' | 'feedback' | 'hours' | 'block' | 'bookKind' | 'instant';
 
 /** Private answers after a meet-up: only the safety team sees them. `about` is the other person's user id. */
 export type Feedback = {
@@ -136,8 +136,32 @@ export type User = {
 /** A running safety check-in (same shape as the API's). */
 export type Checkin = {
   id: string; status: 'active' | 'alerted' | 'sos'; every: number; nextDue: number | null; share: boolean;
-  contactName: string; contactPhone: string; shareUrl: string | null; otherName: string; place: string; startsAt: number; endsAt: number;
+  contactName: string; contactPhone: string; contactEmail?: string; shareUrl: string | null; otherName: string; place: string; startsAt: number; endsAt: number;
 };
+/** The trusted contact saved for next time (and for an SOS when no check-in runs). */
+export type Trusted = { name: string; phone: string; email: string };
+/**
+ * The SOS screen: counting down (`idle`, 5 seconds to cancel a mistaken tap), sending, sent (what reached whom), or
+ * failed (nothing reached ZeitMit: call 112). `place`: the street address, to read out to 112.
+ */
+export type SosState = {
+  phase: 'idle' | 'sending' | 'sent' | 'failed'; bookingId: string | null; id?: string; at?: number;
+  contactName?: string; contactMail?: 'sent' | 'failed' | 'none'; loc?: { lat: number; lng: number } | null; place?: string | null;
+};
+type SosResult = { ok: true; id: string; at: number; again: boolean; contactName: string; contactMail: 'sent' | 'failed' | 'none'; checkin: Checkin | null };
+export const SOS_IDLE: SosState = { phase: 'idle', bookingId: null };
+/**
+ * The in-person meet-up on now (from 30 minutes before the start until an hour after the end), as customer or
+ * companion: SOS and a check-in are one tap away then, whether a check-in runs or not. The meet code doesn't end it.
+ */
+export function meetNow(s: { bookings: Booking[]; comp: { upcoming: CompBooking[]; done: CompBooking[] } }, at = Date.now() / 1000): { id: string; name: string } | null {
+  const on = (b: { status: BookingStatus; act: ActId; startsAt: number; endsAt: number }) =>
+    (b.status === 'confirmed' || b.status === 'completed') && !isVideo(b.act) && at >= b.startsAt - 30 * 60 && at <= b.endsAt + 60 * 60;
+  const mine = s.bookings.find(on);
+  if (mine) return { id: mine.id, name: mine.companionName };
+  const theirs = [...s.comp.upcoming, ...s.comp.done].find(on);
+  return theirs ? { id: theirs.id, name: theirs.who } : null;
+}
 export type IdStatus = 'none' | 'pending' | 'approved' | 'rejected';
 export type CompanionStatus = 'none' | 'pending' | 'approved' | 'rejected';
 
@@ -206,7 +230,9 @@ type State = {
   /** A booking waiting for its card payment (Stripe Checkout). Its time is held for others meanwhile. */
   pendingCheckout: { key: string; id: string; url: string; cid: string } | null;
   /** Draft for the check-in sheet. `name` is the other person (companion or customer). */
-  safety: { bid: string | null; name?: string; share: boolean; every: number; contactName: string; contactPhone: string };
+  safety: { bid: string | null; name?: string; share: boolean; every: number; contactName: string; contactPhone: string; contactEmail: string };
+  trusted: Trusted | null;
+  sosState: SosState;
   /** "I'm here" said on this phone (booking id → time), so the code shows even before the server answers or offline. */
   arrivedHere: Record<string, number>;
   /**
@@ -286,7 +312,15 @@ type Actions = {
   checkinOk: () => Promise<void>;
   loadCheckin: () => Promise<void>;
   endCheckin: () => Promise<void>;
-  sos: () => Promise<void>;
+  /** Opens the SOS screen (its 5-second countdown starts), for the meet-up `bookingId` when there's no check-in. */
+  openSos: (bookingId?: string | null) => void;
+  /** Sends the SOS now: to ZeitMit at once (a known location if there is one), then a fresh location and the address. */
+  sosNow: () => Promise<void>;
+  /** "I'm safe now" after an SOS. */
+  sosSafe: () => Promise<void>;
+  loadTrusted: () => Promise<void>;
+  saveTrusted: (k: Trusted) => Promise<boolean>;
+  removeTrusted: () => Promise<void>;
   sendLocation: () => Promise<void>;
   sendGift: () => Promise<void>;
   saveEdit: () => Promise<void>;
@@ -434,7 +468,9 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
     gift: { amt: 100, to: '', msg: '', done: false },
     checkin: null,
     pendingCheckout: null,
-    safety: { bid: null, share: true, every: 30, contactName: '', contactPhone: '' },
+    safety: { bid: null, share: true, every: 30, contactName: '', contactPhone: '', contactEmail: '' },
+    trusted: null,
+    sosState: SOS_IDLE,
 
     set: (patch) => set(patch),
     showToast: (m) => {
@@ -500,7 +536,7 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
       nativeCalls.stopFreeNow();
       await tokenStore.save(null);
       arrivalRetry = null;
-      set({ session: 'out', suspended: false, user: null, bookings: [], convos: [], compConvos: [], notifs: [], saved: [], comp: EMPTY_COMP, companionStatus: 'none', checkin: null, sheet: null, arrivedHere: {}, arrival: { bid: null, busy: false, retry: false } });
+      set({ session: 'out', suspended: false, user: null, bookings: [], convos: [], compConvos: [], notifs: [], saved: [], comp: EMPTY_COMP, companionStatus: 'none', checkin: null, trusted: null, sosState: SOS_IDLE, sheet: null, arrivedHere: {}, arrival: { bid: null, busy: false, retry: false } });
     },
 
     refresh: async (opts) => {
@@ -508,6 +544,7 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
       // Everything at once: the companion side too when we already know they have one.
       const side = get().companionStatus !== 'none' ? get().loadCompanionSide() : null;
       void get().loadCheckin();
+      void get().loadTrusted();
       const [list, me, bookings, convos, notifs] = await Promise.allSettled([
         api<Companion[]>('GET', '/companions'),
         opts?.skipMe ? Promise.resolve(null) : api<MeResponse>('GET', '/me'),
@@ -940,9 +977,11 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
       const { safety } = get();
       if (!safety.contactName.trim() || !safety.contactPhone.trim()) return get().showToast('Add a trusted contact first.');
       const ck = await attempt(() => api<Checkin>('POST', '/safety/checkins', {
-        bookingId: safety.bid, contactName: safety.contactName, contactPhone: safety.contactPhone, share: safety.share, every: safety.every,
+        bookingId: safety.bid, contactName: safety.contactName, contactPhone: safety.contactPhone, contactEmail: safety.contactEmail.trim(), share: safety.share, every: safety.every,
       }));
       if (!ck) return;
+      // The server saved the contact for next time too.
+      set({ trusted: { name: ck.contactName, phone: ck.contactPhone, email: ck.contactEmail ?? '' } });
       // Next: send the contact the live link on WhatsApp.
       set({ checkin: ck, sheet: 'checkinShare' });
       if (ck.share && (await askLocation())) void get().sendLocation();
@@ -953,8 +992,9 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
       const loc = checkin.share ? await currentLocation() : null;
       const r = await attempt(() => api<{ nextDue: number | null }>('POST', `/safety/checkins/${checkin.id}/ok`, loc ?? {}));
       if (!r) return;
-      set((s) => ({ sheet: s.sheet === 'sos' ? null : s.sheet, checkin: s.checkin ? { ...s.checkin, status: 'active', nextDue: r.nextDue } : null }));
-      get().showToast(checkin.every ? `Thanks! Next check-in in ${checkin.every} min.` : 'Thanks! Next check-in at the end.');
+      const wasSos = checkin.status === 'sos';
+      set((s) => ({ sheet: s.sheet === 'sos' ? null : s.sheet, sosState: wasSos ? SOS_IDLE : s.sosState, checkin: s.checkin ? { ...s.checkin, status: 'active', nextDue: r.nextDue } : null }));
+      get().showToast(wasSos ? 'Glad you’re safe. We told the team.' : checkin.every ? `Thanks! Next check-in in ${checkin.every} min.` : 'Thanks! Next check-in at the end.');
     },
     endCheckin: async () => {
       const { checkin } = get();
@@ -969,18 +1009,80 @@ export const useStore = create<State & Actions>()(skipNoop((set, get) => {
       if (loc) await api('POST', `/safety/checkins/${checkin.id}/location`, loc).catch(() => {});
     },
     loadCheckin: async () => {
-      const ck = await api<Checkin | null>('GET', '/safety/checkins/active').catch(() => undefined);
-      if (ck === undefined) return;
-      set((s) => ({ checkin: keep(s.checkin, ck) }));
+      const [ck, open] = await Promise.all([
+        api<Checkin | null>('GET', '/safety/checkins/active').catch(() => undefined),
+        api<{ id: string; at: number; contactName: string; contactMail: 'sent' | 'failed' | 'none' } | null>('GET', '/safety/sos/current').catch(() => undefined),
+      ]);
+      if (ck !== undefined) set((s) => ({ checkin: keep(s.checkin, ck) }));
+      // An SOS still open (after a restart): the SOS screen shows it as sent, not a new countdown.
+      if (open !== undefined) {
+        set((s) => (open ? { sosState: s.sosState.id === open.id ? s.sosState : { ...SOS_IDLE, phase: 'sent', ...open } } : s.sosState.phase === 'sent' ? { sosState: SOS_IDLE } : {}));
+      }
       if (ck?.share) void get().sendLocation();
     },
-    /** Records the SOS for the ZeitMit team (never blocks: the WhatsApp alert opens either way). */
-    sos: async () => {
-      const { checkin } = get();
-      if (!checkin) return;
-      const loc = checkin.share ? await currentLocation() : null;
-      await api('POST', `/safety/checkins/${checkin.id}/sos`, loc ?? {}).catch(() => {});
-      set((s) => ({ checkin: s.checkin ? { ...s.checkin, status: 'sos' } : null }));
+    openSos: (bookingId) => {
+      const { sosState } = get();
+      // Already sent (or being sent): show what happened instead of counting down again.
+      set({ sheet: 'sos', sosState: sosState.phase === 'sent' || sosState.phase === 'sending' ? sosState : { ...SOS_IDLE, bookingId: bookingId ?? null } });
+    },
+    sosNow: async () => {
+      if (get().sosState.phase === 'sending' || get().sosState.phase === 'sent') return;
+      const bookingId = get().sosState.bookingId;
+      set((s) => ({ sosState: { ...s.sosState, phase: 'sending' } }));
+      // Never waits for GPS: the position the phone already knows goes with it, a fresh one follows.
+      const known = await lastLocation();
+      let r: SosResult | null = null;
+      for (let i = 0; i < 3 && !r; i++) {
+        r = await api<SosResult>('POST', '/safety/sos', { bookingId, ...(known ?? {}) }).catch(() => null);
+        if (!r && i < 2) await new Promise((res) => setTimeout(res, 1500 * (i + 1)));
+      }
+      if (!r) {
+        set((s) => ({ sosState: { ...s.sosState, phase: 'failed' } }));
+        return;
+      }
+      const sent = r;
+      set((s) => ({
+        sosState: { ...s.sosState, phase: 'sent', id: sent.id, at: sent.at, contactName: sent.contactName, contactMail: sent.contactMail, loc: known },
+        checkin: sent.checkin ? { ...sent.checkin, status: 'sos', share: true } : s.checkin ? { ...s.checkin, status: 'sos', share: true } : null,
+      }));
+      const fresh = await freshLocation(8000);
+      if (fresh) void api('POST', `/safety/sos/${sent.id}/location`, fresh).catch(() => {});
+      const where = fresh ?? known;
+      if (where) {
+        set((s) => (s.sosState.id === sent.id ? { sosState: { ...s.sosState, loc: where } } : {}));
+        const place = await placeName(where);
+        set((s) => (s.sosState.id === sent.id ? { sosState: { ...s.sosState, place } } : {}));
+      }
+    },
+    sosSafe: async () => {
+      const { sosState, checkin } = get();
+      if (sosState.id) {
+        const done = await attempt(() => api('POST', `/safety/sos/${sosState.id}/safe`));
+        if (!done) return;
+      }
+      set((s) => ({ sheet: null, sosState: SOS_IDLE, checkin: s.checkin ? { ...s.checkin, status: 'active' } : null }));
+      get().showToast(sosState.id ? 'Glad you’re safe. We told the team.' : 'OK. If you need help, call 112.');
+      if (checkin && !sosState.id) void get().loadCheckin();
+    },
+    loadTrusted: async () => {
+      const k = await api<Trusted | null>('GET', '/safety/contact').catch(() => undefined);
+      if (k === undefined) return;
+      set((s) => ({
+        trusted: k,
+        // An empty check-in form starts with the saved contact.
+        safety: k && !s.safety.contactName.trim() && !s.safety.contactPhone.trim() ? { ...s.safety, contactName: k.name, contactPhone: k.phone, contactEmail: k.email } : s.safety,
+      }));
+    },
+    saveTrusted: async (k) => {
+      const r = await attempt(() => api<Trusted>('PUT', '/safety/contact', k));
+      if (!r) return false;
+      set((s) => ({ trusted: r, safety: { ...s.safety, contactName: r.name, contactPhone: r.phone, contactEmail: r.email } }));
+      return true;
+    },
+    removeTrusted: async () => {
+      const r = await attempt(() => api('DELETE', '/safety/contact'));
+      if (!r) return;
+      set((s) => ({ trusted: null, safety: { ...s.safety, contactName: '', contactPhone: '', contactEmail: '' } }));
     },
 
     // ---------- account ----------

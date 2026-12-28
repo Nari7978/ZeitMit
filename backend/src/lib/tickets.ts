@@ -37,7 +37,7 @@ export const reportPriority = (reason: string): Priority => (HIGH_REASONS.includ
 
 /** The automatic first reply (English: the app and the push show it in the person's language). */
 export function ackText(t: { number: number; priority: Priority; category: Category }) {
-  if (t.priority === 'urgent') return 'We got your alert, and our team is looking at it now. In danger? Call 110.';
+  if (t.priority === 'urgent') return 'We got your alert, and our team is looking at it now. In danger? Call 112 (or 110 for the police).';
   if (SAFETY.includes(t.category)) {
     return `Thanks for telling us. Your report is ${ticketNo(t.number)}. Our safety team replies within ${t.priority === 'high' ? '4 hours' : 'a day'}. Unsafe right now? Call 110.`;
   }

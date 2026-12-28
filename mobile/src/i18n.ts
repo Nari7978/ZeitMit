@@ -944,10 +944,40 @@ const DE: Record<string, string> = {
   'Not the same person at the meet-up': 'Nicht dieselbe Person beim Treffen', 'Didn’t feel safe at a meet-up': 'Beim Treffen nicht sicher gefühlt',
   'Wasn’t sure they were safe at a meet-up': 'Beim Treffen unsicher gefühlt', 'Concern after a meet-up': 'Bedenken nach einem Treffen',
   'SOS during a meet-up': 'SOS während eines Treffens', 'Missed check-in during a meet-up': 'Verpasster Check-in während eines Treffens',
+  // SOS that works at every meet-up, the trusted contact saved with an optional email (December 2026)
+  'Feeling unsafe right now? Call 112 (or 110 for the police), then press SOS.': 'Fühlst du dich gerade unsicher? Ruf 112 an (oder 110 für die Polizei) und drück dann SOS.',
+  'In danger right now? Call 112 (or 110 for the police) first.': 'Gerade in Gefahr? Ruf zuerst 112 an (oder 110 für die Polizei).',
+  'We got your alert, and our team is looking at it now. In danger? Call 112 (or 110 for the police).': 'Wir haben deinen Alarm erhalten, unser Team kümmert sich jetzt darum. In Gefahr? Ruf 112 an (oder 110 für die Polizei).',
+  'A friend who can check on you. Use their WhatsApp number. Saved for next time.': 'Jemand, der nach dir sehen kann. Nimm die WhatsApp-Nummer. Wird fürs nächste Mal gespeichert.',
+  'With their email, an SOS reaches them by itself, even if you can’t send a message.': 'Mit der E-Mail-Adresse erreicht ein SOS die Person von selbst, auch wenn du keine Nachricht schicken kannst.',
+  'Someone who can check on you at meet-ups. With their email, an SOS reaches them by itself, even if you can’t send a message.': 'Jemand, der bei Treffen nach dir sehen kann. Mit der E-Mail-Adresse erreicht ein SOS die Person von selbst, auch wenn du keine Nachricht schicken kannst.',
+  'For check-ins and SOS at meet-ups. Add their email and an SOS reaches them by itself.': 'Für Check-ins und SOS bei Treffen. Mit der E-Mail-Adresse erreicht ein SOS die Person von selbst.',
+  'Contact email (optional)': 'E-Mail der Vertrauensperson (optional)', 'Their email (optional)': 'E-Mail (optional)',
+  'Trusted contact saved.': 'Vertrauensperson gespeichert.', 'Trusted contact removed.': 'Vertrauensperson entfernt.', 'Remove': 'Entfernen', 'Add': 'Hinzufügen',
+  'Sending SOS…': 'SOS wird gesendet…', 'SOS sent': 'SOS gesendet', 'SOS didn’t go out': 'SOS ging nicht raus', 'SOS didn’t go out · tap': 'SOS ging nicht raus · tippen',
+  'This alerts the ZeitMit safety team, with your location.': 'Das alarmiert das ZeitMit-Sicherheitsteam, mit deinem Standort.',
+  'Send SOS now': 'SOS jetzt senden', 'Alerting the ZeitMit team…': 'Das ZeitMit-Team wird alarmiert…', 'ZeitMit safety team alerted': 'ZeitMit-Sicherheitsteam alarmiert',
+  'We couldn’t reach ZeitMit. Call 112 now.': 'ZeitMit war nicht erreichbar. Ruf jetzt 112 an.',
+  'Where you are': 'Wo du bist', 'Read this out if you call 112.': 'Lies das vor, wenn du 112 anrufst.',
+  'Message your contact on WhatsApp': 'Deiner Vertrauensperson auf WhatsApp schreiben', 'Send an SMS instead': 'Stattdessen eine SMS senden',
+  'I’m safe now': 'Ich bin in Sicherheit', 'I’m safe': 'In Sicherheit', 'Safety: check-in or SOS': 'Sicherheit: Check-in oder SOS',
+  'Glad you’re safe. We told the team.': 'Gut, dass du in Sicherheit bist. Wir haben das Team informiert.', 'OK. If you need help, call 112.': 'OK. Wenn du Hilfe brauchst, ruf 112 an.',
+  'During a meet-up, the bar above the menu has Check-in and SOS. A check-in sends your trusted contact a private live link on WhatsApp; if you miss one, it shows on their page and our safety team is alerted. SOS alerts our team at once with your location and emails your trusted contact if you added their email. In an emergency, call 112.': 'Während eines Treffens hat die Leiste über dem Menü Check-in und SOS. Ein Check-in schickt deiner Vertrauensperson einen privaten Live-Link per WhatsApp; verpasst du einen, sieht sie das auf ihrer Seite und unser Sicherheitsteam wird alarmiert. SOS alarmiert sofort unser Team mit deinem Standort und schickt deiner Vertrauensperson eine E-Mail, wenn du ihre E-Mail-Adresse hinterlegt hast. Im Notfall ruf 112 an.',
+  'Check-ins work for confirmed meet-ups, until 6 hours after they end.': 'Check-ins gehen bei bestätigten Treffen, bis 6 Stunden nach dem Ende.',
+  'That email address doesn’t look right.': 'Diese E-Mail-Adresse sieht nicht richtig aus.', 'Add a name and a phone number.': 'Gib einen Namen und eine Telefonnummer an.', 'SOS not found.': 'SOS nicht gefunden.',
 };
 
 /** Dynamic messages: [English pattern, German replacement]. */
 const PATTERNS: [RegExp, string][] = [
+  // SOS (December 2026)
+  [/^Sending SOS in (\d+)…$/, 'SOS geht in $1 raus…'],
+  [/^This alerts the ZeitMit safety team and emails (.+), with your location\.$/, 'Das alarmiert das ZeitMit-Sicherheitsteam und schickt $1 eine E-Mail, mit deinem Standort.'],
+  [/^ZeitMit safety team alerted · (.+)$/, 'ZeitMit-Sicherheitsteam alarmiert · $1'],
+  [/^(.+) got an email with your location$/, '$1 hat eine E-Mail mit deinem Standort bekommen'],
+  [/^The email to (.+) didn’t go out$/, 'Die E-Mail an $1 ging nicht raus'],
+  [/^(.+) has no email here: message them$/, 'Für $1 ist keine E-Mail hinterlegt: schreib eine Nachricht'],
+  [/^Message (.+) on WhatsApp$/, '$1 auf WhatsApp schreiben'],
+  [/^Meet-up now · (.+)$/, 'Treffen jetzt · $1'],
   [/^(€[\d.]+) is in your Stripe account\. Stripe pays it out to your bank, usually within a few working days\.$/, '$1 sind auf deinem Stripe-Konto. Stripe überweist sie auf dein Bankkonto, meist innerhalb weniger Werktage.'],
   [/^Share this gift code with (.+)\. It’s valid until the end of (\d{4}) on any booking\.$/, 'Teile diesen Geschenkcode mit $1. Er gilt bis Ende $2 für jede Buchung.'],
   // Profile review (first: the wider “…: …” patterns below would catch these)

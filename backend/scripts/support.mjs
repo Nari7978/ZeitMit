@@ -208,7 +208,7 @@ ok(tc.priority === 'urgent' && one(`SELECT COUNT(*) AS n FROM tickets WHERE sour
 const dc = await detail(tc.id);
 ok(dc.context?.kind === 'checkin' && dc.context.contactName === 'Mama' && dc.context.status === 'sos' && typeof dc.context.lat === 'number', 'the team sees the trusted contact, the SOS and the last location');
 ok(dc.dueAt <= Date.now() / 1000 + 3605, 'an hour to act');
-ok(toLena(t5).some((p) => p.body === 'We got your alert, and our team is looking at it now. In danger? Call 110.'), 'the person gets the urgent automatic reply');
+ok(toLena(t5).some((p) => p.body === 'We got your alert, and our team is looking at it now. In danger? Call 112 (or 110 for the police).'), 'the person gets the urgent automatic reply');
 ok((await queue('?view=urgent')).tickets.some((x) => x.id === tc.id), 'it’s in the Urgent view');
 ok(((await admin('GET', '/live')).data?.sos ?? []).some((k) => k.id === ckId && k.ticket_id === tc.id), 'Live now links the SOS to its ticket');
 ok((await call('GET', '/support/tickets', M.token)).data.find((x) => x.id === tc.id)?.source === 'checkin', 'the app knows where it came from (to translate its subject)');

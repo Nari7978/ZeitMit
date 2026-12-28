@@ -160,7 +160,27 @@ function Notifications() {
         <ToggleRow title="News and offers" sub="Occasional updates from ZeitMit. Off by default." on={p.marketing} onPress={() => save({ marketing: !p.marketing })} last />
       </Card>
       <Note icon="shield-check">Safety alerts, like missed check-ins, are always sent.</Note>
+      <TrustedContact />
     </>
+  );
+}
+
+/** The trusted contact for meet-ups (check-ins and SOS): saved once, used every time. */
+function TrustedContact() {
+  const k = useStore((s) => s.trusted);
+  return (
+    <Card>
+      <Pressable accessibilityRole="button" onPress={() => useStore.getState().openSheet('trusted')} style={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Icon name="users-round" size={20} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Txt size={15} weight={700}>Trusted contact</Txt>
+          <Txt raw={!!k} size={12} color={colors.gray600} style={{ marginTop: 2 }}>
+            {k ? [k.name, k.phone, k.email].filter(Boolean).join(' · ') : 'For check-ins and SOS at meet-ups. Add their email and an SOS reaches them by itself.'}
+          </Txt>
+        </View>
+        <Txt size={14} weight={700}>{k ? 'Change' : 'Add'}</Txt>
+      </Pressable>
+    </Card>
   );
 }
 
@@ -310,7 +330,7 @@ function Help() {
     ['What if a video date is cut short?', 'If you leave early, the companion is still paid: they kept the time for you. If the companion isn’t in the call for all of it, you pay only for the time they were. Waiting for the other person? After 5 minutes you can leave without losing anything.'],
     ['Where can we meet?', 'Always in a public place: a café, park entrance, museum or venue. Home addresses, hotels and private locations are never allowed.'],
     ['What isn’t allowed?', 'Anything sexual, kissing or intimacy, overnight plans, and paying or meeting outside ZeitMit. Report anyone who asks.'],
-    ['How do I stay safe?', 'Start a safety check-in from a confirmed booking and send your trusted contact the private live link on WhatsApp. If you miss a check-in, it shows on their page and our safety team is alerted. SOS sends them a WhatsApp alert. In an emergency, call 112.'],
+    ['How do I stay safe?', 'During a meet-up, the bar above the menu has Check-in and SOS. A check-in sends your trusted contact a private live link on WhatsApp; if you miss one, it shows on their page and our safety team is alerted. SOS alerts our team at once with your location and emails your trusted contact if you added their email. In an emergency, call 112.'],
     ['How do gift codes work?', 'Redeem the code in Profile → Redeem a gift code. The credit is used automatically on your next booking.'],
     ['How do I become a companion?', 'Go to Profile → Become a Companion. We review every profile and check your ID before it goes live.'],
   ];

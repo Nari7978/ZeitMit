@@ -12,6 +12,8 @@ export const KEEP = {
   /** Check-in locations, after the meet-up ended (30 days when an SOS or alert is being handled). */
   checkinLocation: 7 * DAY,
   checkinLocationAlert: 30 * DAY,
+  /** SOS records (who, when, whether the contact was emailed, the outcome): a year, for the admin panel's counts. */
+  sosEvents: 365 * DAY,
   /** Closed support requests and resolved reports: the statutory limitation period. */
   closedCases: 3 * 365 * DAY,
   /** Deletion requests turn urgent when this little of the month is left. */
@@ -29,6 +31,9 @@ export async function applyRetention(env: Env) {
       `UPDATE checkins SET last_lat = NULL, last_lng = NULL
        WHERE last_lat IS NOT NULL AND booking_id IN (SELECT id FROM bookings WHERE ends_at < CASE WHEN checkins.status IN ('sos', 'alerted') THEN ?2 ELSE ?1 END)`,
     ).bind(t - KEEP.checkinLocation, t - KEEP.checkinLocationAlert),
+    // An SOS's location goes after 30 days like a check-in's after an alert; the record itself after a year.
+    env.DB.prepare('UPDATE sos_events SET lat = NULL, lng = NULL WHERE lat IS NOT NULL AND created_at < ?').bind(t - KEEP.checkinLocationAlert),
+    env.DB.prepare('DELETE FROM sos_events WHERE created_at < ?').bind(t - KEEP.sosEvents),
     env.DB.prepare("DELETE FROM tickets WHERE status = 'resolved' AND resolved_at IS NOT NULL AND resolved_at < ?").bind(t - KEEP.closedCases),
     env.DB.prepare("DELETE FROM reports WHERE status = 'resolved' AND created_at < ?").bind(t - KEEP.closedCases),
   ]);

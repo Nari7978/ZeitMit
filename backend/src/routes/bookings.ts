@@ -174,7 +174,10 @@ async function endThread(env: Env, bookingId: string, ctx?: { waitUntil(p: Promi
   else await send;
 }
 
-/** Ends a running safety check-in once its booking is over (an SOS stays visible for the team). */
+/**
+ * Ends a running safety check-in when its booking won't happen (cancelled). Not when the meet code is entered: that's
+ * when they meet, and the check-in (with its SOS) has to keep running until they part. An SOS stays visible for the team.
+ */
 const endCheckins = (env: Env, bookingId: string) =>
   env.DB.prepare("UPDATE checkins SET status = 'ended' WHERE booking_id = ? AND status IN ('active', 'alerted')").bind(bookingId).run();
 
@@ -1096,7 +1099,7 @@ companionBookings.post('/:id/verify-code', async (c) => {
   }
   // TODO(payouts): transfer `subtotal` to the companion (Stripe Connect) — until then payouts are made manually.
   await c.env.DB.prepare(`UPDATE bookings SET status = 'completed', pay_status = 'released', released_at = unixepoch(), ${NO_RESCHED}, updated_at = unixepoch() WHERE id = ? AND status = 'confirmed'`).bind(b.id).run();
-  await endCheckins(c.env, b.id);
+  // The safety check-in keeps running: they've only just met.
   await endThread(c.env, b.id, c.executionCtx); // the booking's chat ends for both once you've met
   const p = await peopleOf(c.env, b);
   await notify(c.env, b.customer_id, { icon: 'wallet', tone: 'success', title: 'Payment released to ' + p.companion, body: `Meet code confirmed. ${euros(b.total)} sent from ZeitMit.`, go: 'tab:completed' }, c.executionCtx);
@@ -1244,7 +1247,7 @@ export async function releaseBySupport(env: Env, id: string, ctx?: Ctx) {
   const res = await env.DB.prepare(`UPDATE bookings SET status = 'completed', pay_status = 'released', released_at = unixepoch(), ${NO_RESCHED}, updated_at = unixepoch() WHERE id = ? AND status = 'confirmed' AND pay_status = 'held'`)
     .bind(b.id).run();
   if (!res.meta.changes) fail(409, 'This booking was just updated. Reload and try again.');
-  await endCheckins(env, b.id);
+  // A running safety check-in keeps going until its own end (the meet-up may still be on).
   await endThread(env, b.id, ctx);
   const p = await peopleOf(env, b);
   await notify(env, b.companion_id, { icon: 'wallet', tone: 'success', title: 'Payment released by ZeitMit', body: `${euros(b.subtotal)} for your meet-up with ${p.customer} is in your balance.`, go: 'payouts' }, ctx);

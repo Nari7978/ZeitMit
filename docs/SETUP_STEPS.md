@@ -16,6 +16,7 @@ GitHub → Settings → Secrets and variables → Actions, and nowhere else.
 | 6 | Photos in R2 (optional) | 5 min | free allowance (check Cloudflare's current limits) |
 | 7 | Advice on the terms and privacy policy | — | free first advice is often available (IHK) |
 | 8 | Phone checks: TalkBack, large text, start time | 20 min | free |
+| 9 | Later, paid: SOS by SMS and WhatsApp | 1 h + Meta's review | a few cents per message |
 
 ---
 
@@ -112,6 +113,27 @@ free first stop: the founder advice of your local IHK (Chamber of Industry and C
 - **Start time:** close the app fully, then time from the tap to the first screen. Under 5 seconds is good.
 
 Tell me anything that sounds wrong or gets cut off, with a screenshot.
+
+## 9. Later, paid: SOS by SMS and WhatsApp
+
+Free today: an SOS alerts the team (email, push, urgent ticket, the SOS page) and **emails** the trusted contact
+automatically, with the location, when the person added their email. WhatsApp and SMS open on the person's own phone
+with the message ready; they tap Send. Until step 5 (your own domain) is done, those emails can land in spam: tell
+contacts to look there and mark ZeitMit as "not spam".
+
+For SOS to reach the contact by SMS and WhatsApp without the person pressing Send:
+
+1. **SMS** (works on every phone, no consent step needed for a safety alert): an account with an SMS provider (for
+   example seven.io or Twilio), about 7–10 cents per SMS in Germany, paid in advance (€10–20 to start). Sender name
+   "ZeitMit". Put the API key into a GitHub secret (I'll tell you its name); I add the sending and the limits.
+2. **WhatsApp**: a separate phone number (a cheap prepaid SIM works; it can't be used in the normal WhatsApp app at the
+   same time), a Meta Business account, the WhatsApp Business Platform, and a message template Meta approves (can take
+   a few days). A few cents per message. WhatsApp only allows messages to people who agreed: the contact taps "Yes,
+   send me SOS alerts" once on the live page; I'd add that button.
+3. Both: limits so nobody can use SOS to send paid messages to random numbers (only during a booked meet-up, at most
+   3 a meet-up, a daily cap, German and EU numbers), and a line in the privacy policy naming the provider.
+
+The admin panel's SOS page then also shows whether each SMS and WhatsApp was delivered, and the month's cost.
 
 ---
 

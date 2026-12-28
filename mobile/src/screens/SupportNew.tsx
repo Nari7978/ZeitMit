@@ -84,7 +84,7 @@ export default function SupportNew() {
           {topic === 'safety' ? (
             <Row style={{ gap: 8, alignItems: 'flex-start' }}>
               <Icon name="phone" size={15} color={colors.redDeep} style={{ marginTop: 2 }} />
-              <Txt size={13} lh={1.45} color={colors.gray800} style={{ flex: 1 }}>In danger right now? Call 110 first.</Txt>
+              <Txt size={13} lh={1.45} color={colors.gray800} style={{ flex: 1 }}>In danger right now? Call 112 (or 110 for the police) first.</Txt>
             </Row>
           ) : null}
 

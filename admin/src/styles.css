@@ -24,12 +24,13 @@ h1, h2, h3, .display { font-family: 'Bricolage Grotesque', system-ui, sans-serif
 a { color: inherit; }
 
 .shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
-.side { background: var(--ink); color: var(--white); padding: 24px 16px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; height: 100vh; }
+.side { background: var(--ink); color: var(--white); padding: 24px 16px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; height: 100vh; box-sizing: border-box; overflow-y: auto; }
 .side .logo { font-size: 24px; font-weight: 800; margin: 0 8px 18px; }
 .side .logo span { color: var(--pink); }
-.side button { all: unset; cursor: pointer; padding: 10px 12px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; font-weight: 600; color: #bdbdbd; }
+.side button { all: unset; cursor: pointer; padding: 8px 12px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; font-weight: 600; color: #bdbdbd; }
 .side button.on { background: rgba(255, 233, 77, 0.14); color: var(--sun); }
-.side .badge { background: var(--red); color: var(--white); border-radius: 999px; font-size: 11px; padding: 1px 7px; font-weight: 700; }
+/* A deeper red than --red: white 11px text on it needs 4.5:1 contrast. */
+.side .badge { background: #b0124e; color: var(--white); border-radius: 999px; font-size: 11px; padding: 1px 7px; font-weight: 700; }
 .side .foot { margin-top: auto; font-size: 12px; color: #9a9a9a; padding: 0 8px; display: grid; gap: 8px; }
 /* min-width 0: a wide table scrolls inside its card instead of stretching the page past the window */
 .main { padding: 28px 32px 60px; max-width: 1100px; min-width: 0; }

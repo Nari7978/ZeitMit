@@ -1,10 +1,11 @@
 // App chrome: floating nav bar, check-in bar and toast.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { colors } from '../theme';
-import { useStore } from '../store';
+import { useShallow } from 'zustand/react/shallow';
+import { meetNow, useStore } from '../store';
 import { Icon } from './Icon';
 import { Box, Enter, Txt } from './primitives';
 import { locale, t } from '../i18n';
@@ -97,26 +98,57 @@ export function CompanionNavBar(props: BottomTabBarProps) {
   );
 }
 
-/** Green "Check-in on" bar shown above the nav while a safety check-in runs. */
+/**
+ * Above the nav: the green "Check-in on" bar while a safety check-in runs, and during any in-person meet-up without
+ * one a bar with Check-in and SOS (the meet code doesn't end either). After an SOS it turns pink and shows what was sent.
+ */
 export function CheckinBar() {
   const checkin = useStore((s) => s.checkin);
   const sheet = useStore((s) => s.sheet);
-  // While a check-in runs with sharing on, update the location every 5 minutes.
+  const sos = useStore((s) => s.sosState);
+  // The meet-up window moves with the clock: look again every minute.
+  const [, setTick] = useState(0);
   useEffect(() => {
-    if (!checkin) return;
-    const t = setInterval(() => void useStore.getState().sendLocation(), 5 * 60 * 1000);
-    return () => clearInterval(t);
-  }, [checkin]);
+    const timer = setInterval(() => setTick((n) => n + 1), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  const meet = useStore(useShallow((s) => meetNow(s)));
+  // While a check-in runs with sharing on, the location goes out every 5 minutes; every minute after an SOS.
+  const ckId = checkin?.id;
+  const ckState = checkin?.status;
+  useEffect(() => {
+    if (!ckId) return;
+    const timer = setInterval(() => void useStore.getState().sendLocation(), ckState === 'sos' ? 60 * 1000 : 5 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [ckId, ckState]);
   const bottom = useNavBottom() + 78;
-  if (!checkin || sheet) return null;
-  const { checkinOk, openSheet } = useStore.getState();
-  const state = checkin.status;
-  const bg = state === 'sos' ? colors.pink : state === 'alerted' ? '#FFC93C' : colors.mint;
-  const line = state === 'sos' ? 'SOS sent · tap for help' : state === 'alerted' ? 'Missed check-in · tap “I’m OK”' : checkin.nextDue ? 'Next check-in ' + clock(checkin.nextDue) : 'Check in at the end';
-  return (
+  if (sheet) return null;
+  const { checkinOk, openSheet, openSos } = useStore.getState();
+  const sosButton = (bookingId?: string) => (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => openSos(bookingId)}
+      accessibilityLabel={t('SOS: get help now')}
+      style={{ height: 44, paddingHorizontal: 12, borderRadius: 12, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.ink, justifyContent: 'center' }}
+    >
+      <Txt size={13} weight={700} color={colors.white}>SOS</Txt>
+    </Pressable>
+  );
+  const bar = (bg: string, children: ReactNode) => (
     <Enter style={{ position: 'absolute', left: 14, right: 14, bottom, zIndex: 45 }}>
       <Box shadow={4} style={{ paddingVertical: 10, paddingRight: 10, paddingLeft: 14, borderRadius: 20, backgroundColor: bg, borderWidth: 2.5, borderColor: colors.ink, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('Share live link')} onPress={() => openSheet(state === 'active' ? 'checkinShare' : 'sos')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+        {children}
+      </Box>
+    </Enter>
+  );
+
+  if (checkin) {
+    const state = checkin.status;
+    const bg = state === 'sos' ? colors.pink : state === 'alerted' ? '#FFC93C' : colors.mint;
+    const line = state === 'sos' ? 'SOS sent · tap for help' : state === 'alerted' ? 'Missed check-in · tap “I’m OK”' : checkin.nextDue ? 'Next check-in ' + clock(checkin.nextDue) : 'Check in at the end';
+    return bar(bg, (
+      <>
+        <Pressable accessibilityRole="button" accessibilityLabel={t(state === 'sos' ? 'SOS sent · tap for help' : 'Share live link')} onPress={() => (state === 'sos' ? openSos() : openSheet('checkinShare'))} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
           <Icon name={state === 'active' ? 'shield-check' : 'shield-alert'} size={22} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Txt size={14} weight={700} numberOfLines={1}>Check-in on · {checkin.otherName}</Txt>
@@ -128,19 +160,39 @@ export function CheckinBar() {
           onPress={() => void checkinOk()}
           style={{ height: 44, paddingHorizontal: 12, borderRadius: 12, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, justifyContent: 'center' }}
         >
-          <Txt size={13} weight={700}>I’m OK</Txt>
+          <Txt size={13} weight={700}>{state === 'sos' ? 'I’m safe' : 'I’m OK'}</Txt>
         </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => openSheet('sos')}
-          accessibilityLabel={t('SOS: get help now')}
-          style={{ height: 44, paddingHorizontal: 12, borderRadius: 12, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.ink, justifyContent: 'center' }}
-        >
-          <Txt size={13} weight={700} color={colors.white}>SOS</Txt>
-        </Pressable>
-      </Box>
-    </Enter>
-  );
+        {sosButton()}
+      </>
+    ));
+  }
+  // An SOS that went out without a check-in (no meet-up was found): still one tap from what was sent.
+  if (sos.phase === 'sent' || sos.phase === 'failed') {
+    return bar(colors.pink, (
+      <Pressable accessibilityRole="button" onPress={() => openSos()} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+        <Icon name="shield-alert" size={22} />
+        <Txt size={14} weight={700} numberOfLines={1} style={{ flex: 1 }}>{sos.phase === 'sent' ? 'SOS sent · tap for help' : 'SOS didn’t go out · tap'}</Txt>
+      </Pressable>
+    ));
+  }
+  if (!meet) return null;
+  return bar(colors.white, (
+    <>
+      <Icon name="shield-check" size={22} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Txt size={14} weight={700} numberOfLines={1}>Meet-up now · {meet.name}</Txt>
+        <Txt size={12} numberOfLines={1}>Safety: check-in or SOS</Txt>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => openSheet('safety', { safety: { ...useStore.getState().safety, bid: meet.id, name: meet.name } })}
+        style={{ height: 44, paddingHorizontal: 12, borderRadius: 12, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, justifyContent: 'center' }}
+      >
+        <Txt size={13} weight={700}>Check-in</Txt>
+      </Pressable>
+      {sosButton(meet.id)}
+    </>
+  ));
 }
 
 export function Toast({ bottom }: { bottom: number }) {
