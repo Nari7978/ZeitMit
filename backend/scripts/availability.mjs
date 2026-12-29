@@ -53,7 +53,7 @@ for (const x of [...open.requests, ...open.upcoming]) await call('POST', `/compa
 sql(`UPDATE bookings SET starts_at = starts_at - 40 * 86400 WHERE companion_id = '${YID}' AND status IN ('confirmed', 'completed') AND starts_at > unixepoch() - 9 * 3600`);
 sql(`DELETE FROM hours_blocks WHERE companion_id = '${YID}'`);
 
-const book = (token, act, start, minutes) => call('POST', '/bookings', token, { companionId: YID, act, startsAt: start, minutes, place: '', boundariesAgreed: true });
+const book = (token, act, start, minutes) => call('POST', '/bookings', token, { companionId: YID, act, startsAt: start, minutes, place: 'Café Einstein', boundariesAgreed: true });
 const accept = (id) => call('POST', `/companion/bookings/${id}/accept`, Y.token);
 const setDay = (date, ranges) => call('PUT', `/companion/hours/days/${date}`, Y.token, { ranges });
 const free = async (kind) => (await call('GET', `/companions/${YID}/availability`)).data.kinds[kind].open;
@@ -234,7 +234,7 @@ r = await book(D, 'coffee', at(D3, '12:00'), 75);
 ok(r.status === 201 && r.data.total === Math.round(34 * 100 * 75 / 60 * 1.1), `R  75 minutes are priced by the minute (${r.data?.total} cents)`);
 r = await book(D, 'coffee', at(D3, '12:30'), 60);
 ok(r.status === 409 && /already asked/.test(r.data?.error), 'R  the same customer can’t ask twice for overlapping times');
-r = await call('POST', '/bookings', E, { companionId: YID, act: 'coffee', date: D3, time: '15:00', dur: 1.5, place: '' });
+r = await call('POST', '/bookings', E, { companionId: YID, act: 'coffee', date: D3, time: '15:00', dur: 1.5, place: 'Café Einstein' });
 ok(r.status === 201 && r.data.time === '15:00' && r.data.minutes === 90, 'R  older apps (date, time, hours in the companion’s zone) still book');
 
 // ---- Statuses: declined, older apps

@@ -2,24 +2,23 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useIsFocused } from 'expo-router';
 import { colors } from '../theme';
-import { AM, ageStr, freeOf, ratingStr, ROM, eur, isDateCompanion, type ActId, type Companion } from '../data';
+import { AM, ageStr, freeOf, placeFor, rateWithFee, ratingStr, ROM, eur, isDateCompanion, type ActId, type Companion } from '../data';
 import { useStore } from '../store';
-import { openProfile, pushOnce, searchWith } from '../nav';
-import { HeaderIcon } from '../ui/HeaderButtons';
+import { openProfile, pushOnce, searchWith, toBookings } from '../nav';
 import { Icon } from '../ui/Icon';
 import { Box, Enter, fitSize, H, PressBox, Row, Shimmer, Stripes, Txt, Photo } from '../ui/primitives';
 import { t } from '../i18n';
 import { PrimaryButton, SaveButton, SectionHead, StatusCover, TextButton, usePullRefresh, useTopPad } from '../ui/common';
-import { FaceMarquee, Sticker, WordSwap, type SwapWord } from '../ui/playful';
+import { FaceMarquee, Sticker, type SwapWord } from '../ui/playful';
 import { openSettings } from './Settings';
 import { useNavBottom } from '../ui/chrome';
 import { useAppWidth } from '../ui/layout';
 import { oklch } from '../lib/oklch';
-import { localAt, freeTag } from '../lib/dates';
+import { localAt, freeTag, whenAt } from '../lib/dates';
 import { FreeNowPill } from '../ui/FreeNowPill';
 import { feedbackDue, useFeedbackPopup } from '../lib/feedbackPrompt';
 
-/** "Rent …" — the headline's last word keeps changing. */
+/** The words that keep changing on the welcome screen ("Rent …"). */
 export const HERO_WORDS: SwapWord[] = [
   { text: 'a date.', bg: colors.pink, fg: colors.white },
   { text: 'a mate.', bg: colors.violet, fg: colors.white },
@@ -45,11 +44,14 @@ const STEPS: [string, string, string][] = [
   ['Meet & share your code', 'Meet in public. Your 4-digit code releases the payment.', colors.mint],
 ];
 
+const berlinHour = () => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hour: '2-digit', hour12: false }).format(new Date()));
 /** Good morning / afternoon / evening, by the time in Berlin. */
 function greeting() {
-  const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hour: '2-digit', hour12: false }).format(new Date()));
+  const h = berlinHour();
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 }
+/** "Who's free … today?" or, from 5 pm, "… tonight?". */
+const heroWord = () => (berlinHour() >= 17 ? 'tonight?' : 'today?');
 
 const DATE_TILES = [
   { bg: colors.pink, fg: colors.white },
@@ -73,12 +75,15 @@ export default function Discover() {
   const refresh = usePullRefresh();
   const saved = useStore((s) => s.saved);
   const newHere = useStore((s) => s.bookings.length === 0);
+  // The next confirmed meet-up: pinned at the top, a tap away from its ticket.
+  const nextUp = useStore((s) => s.bookings.filter((b) => b.status === 'confirmed' && b.endsAt > Date.now() / 1000).sort((a, b) => a.startsAt - b.startsAt)[0]);
   const compStatus = useStore((s) => s.companionStatus);
   // The private "How did it go?" for the latest meet-up (pops up once by itself, then stays here as a card).
   const ask = useStore((s) => feedbackDue(s.bookings));
   useFeedbackPopup('customer');
   const width = useAppWidth();
-  const featured = C.slice(0, 5);
+  const soonest = (c: Companion) => (c.freeNow ? 0 : freeOf(c).next ?? Infinity);
+  const featured = [...C].sort((a, b) => soonest(a) - soonest(b)).slice(0, 8);
   // Right after launch there may be no approved companions yet.
   const hasCompanions = loading || C.length > 0;
   const walkers = C.filter((c) => c.acts.includes('walks'));
@@ -106,7 +111,6 @@ export default function Discover() {
           <Row style={{ justifyContent: 'space-between', paddingTop: 8, paddingHorizontal: 20 }}>
             <Logo size={24} />
             <Row style={{ gap: 8 }}>
-              <HeaderIcon icon="layers" label="Swipe mode" onPress={() => pushOnce('/swipe')} />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t(`City: ${city}`)}
@@ -143,21 +147,36 @@ export default function Discover() {
             </PressBox>
           ) : null}
 
-          {/* Hero: "Rent" + a word that keeps changing */}
-          <View accessible accessibilityLabel={t('Rent a date or a mate')} style={{ paddingTop: 24, paddingHorizontal: 20 }}>
+          {/* The next meet-up, a tap away from its ticket. */}
+          {nextUp ? (
+            <PressBox fx="push" onPress={() => toBookings('upcoming')} style={{ marginTop: 14, marginHorizontal: 20, minHeight: 56, paddingVertical: 8, paddingLeft: 16, paddingRight: 8, borderRadius: 18, backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ width: 10, height: 10, borderRadius: 999, backgroundColor: colors.mint }} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Txt raw size={14} weight={700} color={colors.white} numberOfLines={1}>{`${t(whenAt(nextUp.startsAt))} · ${nextUp.companionName}`}</Txt>
+                <Txt raw size={12} color="rgba(255,255,255,.75)" numberOfLines={1}>{`${t(AM[nextUp.act].label)} · ${t(placeFor(nextUp.act, nextUp.place))}`}</Txt>
+              </View>
+              <View style={{ width: 36, height: 36, borderRadius: 999, backgroundColor: colors.sun, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="arrow-right" size={18} />
+              </View>
+            </PressBox>
+          ) : null}
+
+          {/* Hero: who's free today (tonight, in the evening), the last words on a tilted pink sticker. */}
+          <View style={{ paddingTop: 20, paddingHorizontal: 20 }}>
             <Txt size={15} color={colors.gray600} style={{ marginBottom: 2 }}>{`${greeting()}, ${first}`}</Txt>
-            <H size={52} lh={52} ls={-0.055}>Rent</H>
-            <HeroWord />
-            <Txt size={14} lh={1.5} color={colors.gray800} style={{ marginTop: 16, maxWidth: 330 }}>
-              Real people for coffee, culture, dates and plus-ones. Always in public, paid safely through ZeitMit.
-            </Txt>
+            <H size={44} lh={48} ls={-0.045}>Who’s free</H>
+            <View style={{ alignSelf: 'flex-start', marginTop: 6, transform: [{ rotate: '-2.5deg' }] }}>
+              <Sticker shadow={4} radius={16} style={{ paddingHorizontal: 14, paddingBottom: 2, backgroundColor: colors.pink }}>
+                <H size={fitSize(t(heroWord()), width - 90, 44, 24)} lh={50} ls={-0.045} color={colors.white}>{heroWord()}</H>
+              </Sticker>
+            </View>
           </View>
 
           {/* Search entry */}
           <View style={{ paddingTop: 20, paddingHorizontal: 20 }}>
             <Pressable
               accessibilityRole="search"
-              accessibilityLabel={t('Find a date or a mate')}
+              accessibilityLabel={t('Search companions')}
               onPress={() => router.navigate({ pathname: '/search', params: { focus: '1' } })}
               style={{
                 flexDirection: 'row', alignItems: 'center', gap: 12, height: 56, paddingLeft: 18, paddingRight: 8, borderRadius: 18, borderWidth: 2, borderColor: colors.ink,
@@ -165,44 +184,79 @@ export default function Discover() {
               }}
             >
               <Icon name="search" size={20} />
-              <Txt size={15} color={colors.gray600} style={{ flex: 1 }}>What do you feel like?</Txt>
+              <Txt size={15} color={colors.gray600} style={{ flex: 1 }}>Coffee, museum, dinner…</Txt>
               <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="sliders-horizontal" size={17} color={colors.white} />
               </View>
             </Pressable>
           </View>
 
-          {/* Activity stickers: rows of three sharing the width. (Widths worked out from the screen size can round
-              past the row on some phones, which pushed the third sticker onto its own line.) */}
-          <View style={{ gap: 12, paddingTop: 26, paddingHorizontal: 20 }}>
-            {[STICKERS.slice(0, 3), STICKERS.slice(3)].map((row, r) => (
-              <Row key={r} style={{ gap: 12, alignItems: 'stretch' }}>
-                {row.map((st) => {
-                  const n = C.filter((c) => c.acts.includes(st.id)).length;
-                  return (
-                    <PressBox
-                      key={st.id}
-                      fx="push"
-                      shadow={4}
-                      onPress={() => searchWith({ acts: [st.id] })}
-                      style={{ flex: 1, aspectRatio: 1 / 0.98, borderRadius: 20, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: st.bg, padding: 12, justifyContent: 'space-between', transform: [{ rotate: st.tilt }] }}
-                    >
-                      <Icon name={AM[st.id].icon} size={26} color={st.fg} />
-                      <View>
-                        <Txt kind="display" weight={800} size={fitSize(st.label, (width - 64) / 3 - 29, 16, 11)} lh={1.06} ls={-0.02} color={st.fg} numberOfLines={2}>{st.label}</Txt>
-                        {n ? <Txt size={11} weight={600} color={st.fg} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ opacity: 0.8, marginTop: 2 }}>{n === 1 ? '1 person' : `${n} people`}</Txt> : null}
-                      </View>
-                    </PressBox>
-                  );
-                })}
+          {/* Activity stickers: one row to scroll (the same tilted stickers), ending with all activities. */}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingTop: 22, paddingBottom: 12, paddingHorizontal: 20 }}>
+            {STICKERS.map((st) => {
+              const n = C.filter((c) => c.acts.includes(st.id)).length;
+              // Small text needs more contrast than the big stickers: dark text on pink, and a lighter violet.
+              const bg = st.id === 'walks' ? colors.lilac : st.bg;
+              const fg = st.id === 'coffee' || st.id === 'walks' ? colors.ink : st.fg;
+              return (
+                <PressBox
+                  key={st.id}
+                  fx="push"
+                  shadow={3}
+                  onPress={() => searchWith({ acts: [st.id] })}
+                  style={{ width: 92, height: 92, borderRadius: 20, borderWidth: 2, borderColor: colors.ink, backgroundColor: bg, padding: 10, justifyContent: 'space-between', transform: [{ rotate: st.tilt }] }}
+                >
+                  <Icon name={AM[st.id].icon} size={22} color={fg} />
+                  <View>
+                    <Txt kind="display" weight={800} size={fitSize(t(st.label), 70, 15, 11)} lh={1.06} ls={-0.02} color={fg} numberOfLines={2}>{st.label}</Txt>
+                    {n ? <Txt size={11} weight={600} color={fg} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ marginTop: 2 }}>{n === 1 ? '1 person' : `${n} people`}</Txt> : null}
+                  </View>
+                </PressBox>
+              );
+            })}
+            <PressBox fx="push" shadow={3} onPress={() => router.navigate('/search')}
+              style={{ width: 92, height: 92, borderRadius: 20, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.cream, padding: 10, justifyContent: 'space-between', transform: [{ rotate: '-1deg' }] }}>
+              <Icon name="layout-grid" size={22} />
+              <Txt kind="display" weight={800} size={fitSize(t('All activities'), 70, 15, 11)} lh={1.06} ls={-0.02} numberOfLines={2}>All activities</Txt>
+            </PressBox>
+          </ScrollView>
+
+          {/* Who's free soonest, as big cards; Swipe shows the same people one by one. */}
+          {hasCompanions ? (
+            <>
+              <Row style={{ marginTop: 14, marginBottom: 12, paddingHorizontal: 20, justifyContent: 'space-between', gap: 10 }}>
+                <Txt kind="display" weight={800} size={24} ls={-0.02} numberOfLines={1} style={{ flexShrink: 1 }}>Free soon</Txt>
+                <Row style={{ padding: 3, borderRadius: 999, backgroundColor: 'rgba(17,17,17,.1)' }}>
+                  <View style={{ height: 32, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.ink, justifyContent: 'center' }}>
+                    <Txt size={13} weight={700} color={colors.white}>List</Txt>
+                  </View>
+                  <Pressable accessibilityRole="button" onPress={() => pushOnce('/swipe')} style={{ height: 32, paddingHorizontal: 12, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                    <Icon name="layers" size={14} />
+                    <Txt size={13} weight={700}>Swipe</Txt>
+                  </Pressable>
+                </Row>
               </Row>
-            ))}
-          </View>
-          <TextButton label="All activities →" size={14} weight={700} onPress={() => router.navigate('/search')} style={{ alignSelf: 'center', marginTop: 10 }} />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={272} decelerationRate="fast" contentContainerStyle={{ gap: 16, paddingHorizontal: 20, paddingBottom: 22 }}>
+                {loading
+                  ? [0, 1].map((i) => <Shimmer key={i} style={{ width: 252, height: 336, borderRadius: 24 }} />)
+                  : featured.map((c, i) => <FeaturedCard key={c.id} c={c} i={i} wide={featured.length === 1 ? width - 46 : undefined} />)}
+                {!loading && C.length > featured.length ? (
+                  <PressBox fx="push" shadow={4} onPress={() => router.navigate('/search')}
+                    style={{ width: 150, height: 336, borderRadius: 24, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: colors.white, padding: 18, justifyContent: 'flex-end', gap: 8 }}>
+                    <Icon name="arrow-right" size={26} />
+                    <H size={22} lh={1.1}>See everyone</H>
+                    <Txt size={13} color={colors.gray600}>{`${C.length} in ${city}`}</Txt>
+                  </PressBox>
+                ) : null}
+              </ScrollView>
+            </>
+          ) : (
+            <LaunchCard />
+          )}
 
           {/* Faces */}
           {C.length ? (
-            <View style={{ marginTop: 22 }}>
+            <View style={{ marginTop: 22, marginBottom: 26 }}>
               <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', paddingHorizontal: 20, marginBottom: 12 }}>
                 <Txt kind="display" weight={700} size={22} ls={-0.02} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flex: 1, marginRight: 10 }}>Real people, right here</Txt>
                 <Sticker shadow={3} radius={999} style={{ paddingHorizontal: 10, paddingVertical: 3, backgroundColor: colors.white }}>
@@ -212,20 +266,6 @@ export default function Discover() {
               <Faces people={C} />
             </View>
           ) : null}
-
-          {/* Featured */}
-          {hasCompanions ? (
-            <>
-              <SectionHead title="Featured this week" onSeeAll={() => router.navigate('/search')} style={{ marginTop: 24, marginBottom: 14 }} />
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={272} decelerationRate="fast" contentContainerStyle={{ gap: 16, paddingHorizontal: 20, paddingBottom: 22 }}>
-                {loading
-                  ? [0, 1].map((i) => <Shimmer key={i} style={{ width: 252, height: 336, borderRadius: 24 }} />)
-                  : featured.map((c, i) => <FeaturedCard key={c.id} c={c} i={i} wide={featured.length === 1 ? width - 46 : undefined} />)}
-              </ScrollView>
-            </>
-          ) : (
-            <LaunchCard />
-          )}
 
           {/* How it works, for people who haven't booked yet */}
           {newHere ? (
@@ -293,7 +333,7 @@ export default function Discover() {
                   <View style={{ height: 160, borderRadius: 18, overflow: 'hidden' }}><Photo hue={c.hue} url={c.photoUrl} /></View>
                   <View style={{ paddingHorizontal: 2 }}>
                     <Txt size={14} weight={600} numberOfLines={1}>{c.name}{ageStr(c)}</Txt>
-                    <Txt size={12} color={colors.gray800}>{eur(c.rate)}/h · {c.area}</Txt>
+                    <Txt size={12} color={colors.gray800}>{eur(rateWithFee(c.rate))}/h · {c.area}</Txt>
                   </View>
                 </Pressable>
               ))}
@@ -335,7 +375,7 @@ export default function Discover() {
                 </View>
                 <View style={{ gap: 2, paddingHorizontal: 2 }}>
                   <Txt size={15} weight={600}>{c.name}{ageStr(c)}</Txt>
-                  <Txt size={13} color={colors.gray600}>{eur(c.rate)}/h · {c.area}</Txt>
+                  <Txt size={13} color={colors.gray600}>{eur(rateWithFee(c.rate))}/h · {c.area}</Txt>
                   <FreeLine c={c} />
                 </View>
               </Pressable>
@@ -368,7 +408,7 @@ export default function Discover() {
                     <Txt size={13}><Txt size={13} color={colors.amber}>★</Txt> {ratingStr(c)}</Txt>
                   </Row>
                   <Txt raw size={13} lh={1.35} color={colors.gray600} numberOfLines={1}>{c.tagline}</Txt>
-                  <Txt size={13} weight={600} style={{ marginTop: 2 }}>{eur(c.rate)} <Txt size={13} color={colors.gray600}>/ hour</Txt></Txt>
+                  <Txt size={13} weight={600} style={{ marginTop: 2 }}>{eur(rateWithFee(c.rate))} <Txt size={13} color={colors.gray600}>/ hour</Txt></Txt>
                 </View>
               </Pressable>
             ))}
@@ -394,7 +434,7 @@ export default function Discover() {
                 <View style={{ gap: 3, flex: 1, minWidth: 0 }}>
                   <Txt size={15} weight={600}>{c.name}{ageStr(c)}</Txt>
                   <Txt size={12} color={colors.gray600} numberOfLines={1}>{c.area} · {c.dist}</Txt>
-                  <Txt size={13} weight={600}>{eur(c.rate)}<Txt size={13} color={colors.gray600}>/h</Txt></Txt>
+                  <Txt size={13} weight={600}>{eur(rateWithFee(c.rate))}<Txt size={13} color={colors.gray600}>/h</Txt></Txt>
                 </View>
               </PressBox>
             ))}
@@ -414,7 +454,7 @@ export default function Discover() {
                     <Txt size={15} weight={600}>{c.name}{ageStr(c)}</Txt>
                     <Txt raw size={13} color={colors.gray600}>{shared.length ? `${t('You both like')} ${shared.slice(0, 2).map(t).join(' & ')}` : c.tagline}</Txt>
                   </View>
-                  <Txt size={14} weight={600}>{eur(c.rate)}<Txt size={14} color={colors.gray600}>/h</Txt></Txt>
+                  <Txt size={14} weight={600}>{eur(rateWithFee(c.rate))}<Txt size={14} color={colors.gray600}>/h</Txt></Txt>
                   <Icon name="chevron-right" size={18} color={colors.gray400} />
                 </Pressable>
               );
@@ -466,11 +506,6 @@ export function Logo({ size, bangColor = colors.pink, color = colors.ink }: { si
       zeitmit<Txt kind="display" weight={800} size={size} color={bangColor}>!</Txt>
     </H>
   );
-}
-
-/** The headline's changing word; it checks focus itself so switching tabs doesn't redraw the whole page. */
-function HeroWord() {
-  return <WordSwap words={HERO_WORDS} running={useIsFocused()} />;
 }
 
 /** The row of faces; pauses while another tab is open (again without redrawing the page). */
@@ -528,7 +563,7 @@ function FeaturedCard({ c, i, wide }: { c: Companion; i: number; wide?: number }
             <Row style={{ justifyContent: 'space-between', marginTop: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,.18)' }}>
               <Txt size={13} color="rgba(255,255,255,.85)">{c.area}</Txt>
               <Txt size={13} color={colors.white}>
-                <Txt size={16} weight={700} color={colors.white}>{eur(c.rate)}</Txt>
+                <Txt size={16} weight={700} color={colors.white}>{eur(rateWithFee(c.rate))}</Txt>
                 <Txt size={13} color="rgba(255,255,255,.7)">/h</Txt>
               </Txt>
             </Row>

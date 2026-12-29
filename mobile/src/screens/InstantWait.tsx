@@ -6,7 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import Svg, { Circle } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
-import { eur, hours } from '../data';
+import { eur, hours, rateWithFee } from '../data';
 import { useStore } from '../store';
 import { goBack, openInstant } from '../nav';
 import { Icon } from '../ui/Icon';
@@ -158,7 +158,7 @@ export default function InstantWait() {
               <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
                 <Row style={{ gap: 8, justifyContent: 'space-between' }}>
                   <Txt size={16} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>{o.name}</Txt>
-                  <Txt size={13} color={colors.gray600}>{`${eur(o.rate)} / hour`}</Txt>
+                  <Txt size={13} color={colors.gray600}>{`${eur(rateWithFee(o.rate))} / hour`}</Txt>
                 </Row>
                 <FreeNowPill short />
               </View>

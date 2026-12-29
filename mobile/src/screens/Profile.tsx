@@ -5,7 +5,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
-import { AM, ageStr, boundariesOf, eur, kindsOf, LEVEL, ratingStr, reviewsStr, slotDay, type Companion, type Kind } from '../data';
+import { AM, ageStr, boundariesOf, eur, kindsOf, LEVEL, ratingStr, rateWithFee, slotDay, type Companion, type Kind } from '../data';
 import { api, ApiError } from '../api';
 import { useStore } from '../store';
 import { canMessage, goBack, messageCompanion, openBooking, openInstant, openQuickBook } from '../nav';
@@ -13,16 +13,21 @@ import { daysOf, firstStart, timeOf, useAvailability, type Availability } from '
 import { whenAt } from '../lib/dates';
 import { Icon } from '../ui/Icon';
 import { Chip, fitSize, H, PressBox, Row, Txt, Photo } from '../ui/primitives';
-import { CircleButton, SaveButton, SecondaryButton, Unavailable, usePullRefresh, useTopPad } from '../ui/common';
+import { CircleButton, SaveButton, SecondaryButton, TextButton, Unavailable, usePullRefresh, useTopPad } from '../ui/common';
 import { getLang, locale, t } from '../i18n';
 import { useAppWidth } from '../ui/layout';
 
-/** About 4:5 like the uploaded photos, but at most ~60% of the screen's height (tablets turned sideways). */
+/** Nearly square (the 4:5 photos lose a little at the top and bottom), at most ~48% of the screen's height, so the name
+ * and the next free time show without scrolling. */
 function usePhotoHeight() {
   const width = useAppWidth();
   const { height } = useWindowDimensions();
-  return Math.round(Math.min(width * 1.2, height * 0.62));
+  return Math.round(Math.min(width * 1.05, height * 0.48));
 }
+
+/** "DE · EN": the languages as short codes for the facts row. */
+const LANG_CODE: Record<string, string> = { German: 'DE', English: 'EN', French: 'FR', Spanish: 'ES', Italian: 'IT', Turkish: 'TR', Japanese: 'JA', Arabic: 'AR', Russian: 'RU', Polish: 'PL', Portuguese: 'PT', Dutch: 'NL', Ukrainian: 'UK', Greek: 'EL', Chinese: 'ZH', Korean: 'KO', Hindi: 'HI' };
+const langCodes = (langs: [string, string][]) => langs.slice(0, 3).map(([l]) => LANG_CODE[l] ?? l.slice(0, 2).toUpperCase()).join(' · ');
 
 /** Profile photo first, then the companion's other photos: swipe through them, the dots show where you are. */
 function PhotoSlides({ c, height }: { c: Companion; height: number }) {
@@ -100,9 +105,10 @@ export default function Profile() {
   const top = useTopPad();
   const [scrolled, setScrolled] = useState(false);
   const [allReviews, setAllReviews] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const chatOpen = useStore((s) => canMessage(id, s));
   const photoH = usePhotoHeight();
-  // Small phones (and German, whose labels are longer, below 400 px): the Message button shows just its icon.
+  // Small phones (and German, whose labels are longer, below 400 px): beside the Message button, "Book now" is just "Book".
   const appWidth = useAppWidth();
   const narrow = appWidth < 360 || (getLang() === 'de' && appWidth < 400);
   const { showToast, openSheet } = useStore.getState();
@@ -137,17 +143,17 @@ export default function Profile() {
           <PhotoSlides c={c} height={photoH} />
         </View>
 
-        <View style={{ marginTop: -26, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.white, paddingTop: 26, paddingHorizontal: 20 }}>
+        <View style={{ marginTop: -28, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderTopWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, paddingTop: 22, paddingHorizontal: 20 }}>
           <Row style={{ alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
             <View style={{ flex: 1 }}>
               {/* Smaller for a long name, so no word of it breaks in the middle (beside the ID badge) */}
-              <H size={fitSize(`${c.name}${ageStr(c)}`, appWidth - 170, 31, 20)} lh={1.1} ls={-0.035}>{c.name}{ageStr(c)}</H>
+              <H size={fitSize(`${c.name}${ageStr(c)}`, appWidth - 170, 38, 22)} lh={1.1} ls={-0.035}>{c.name}{ageStr(c)}</H>
               {c.pron ? <Txt size={13} color={colors.gray600} style={{ marginTop: 4 }}>{c.pron}</Txt> : null}
             </View>
             {c.verified ? (
-              <Row style={{ height: 30, paddingHorizontal: 11, borderRadius: 999, backgroundColor: colors.blush, gap: 5, marginTop: 4 }}>
-                <Icon name="badge-check" size={15} />
-                <Txt size={12} weight={600}>ID verified</Txt>
+              <Row style={{ height: 32, paddingHorizontal: 10, borderRadius: 12, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.blush, gap: 5, marginTop: 6, transform: [{ rotate: '-3deg' }] }}>
+                <Icon name="badge-check" size={15} color={colors.roseDeep} />
+                <Txt size={13} weight={700} color={colors.roseDeep}>ID verified</Txt>
               </Row>
             ) : (
               <Row style={{ height: 30, paddingHorizontal: 11, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, gap: 5, marginTop: 4 }}>
@@ -156,18 +162,93 @@ export default function Profile() {
               </Row>
             )}
           </Row>
-          <Txt raw size={16} lh={1.4} color={colors.gray800} style={{ marginTop: 8 }}>{c.tagline}</Txt>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, columnGap: 16, marginTop: 14 }}>
-            <Row style={{ gap: 5 }}>
-              <Icon name="map-pin" size={15} color={colors.gray600} />
-              <Txt size={14}>{c.dist ? `${c.area} · ${c.dist} away` : c.area}</Txt>
-            </Row>
-            <Txt size={14}><Txt size={14} color={colors.amber}>★</Txt> <Txt size={14} weight={700}>{ratingStr(c)}</Txt> <Txt size={14} color={colors.gray600}>{reviewsStr(c)}</Txt></Txt>
-          </View>
-          <View style={{ height: 1, backgroundColor: colors.ink, marginVertical: 22 }} />
+          <Txt raw size={17} lh={1.4} color={colors.gray800} style={{ marginTop: 6 }}>{c.tagline}</Txt>
+          {/* The facts at a glance: rating, where, languages. */}
+          <Row style={{ gap: 8, marginTop: 16, alignItems: 'stretch' }}>
+            <Fact value={c.rating ? `★ ${ratingStr(c)}` : ratingStr(c)} label={c.rating ? `${c.reviews} reviews` : 'No reviews yet'} />
+            <Fact value={c.dist ? c.dist : c.area} label={c.dist ? c.area : 'Area'} />
+            <Fact value={langCodes(c.langs)} label="Speaks" />
+          </Row>
 
-          <Section title="About" first />
-          <Txt raw size={15} lh={1.6} color={colors.gray900} align="justify">{c.bio}</Txt>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 22, marginBottom: 12 }}>
+            <Txt size={17} weight={700}>Availability</Txt>
+            {/* Takes the room beside the title and wraps there (German is longer). */}
+            <Txt size={12} color={colors.gray600} align="right" style={{ flex: 1, marginLeft: 12 }}>Or tap a day to pick a time</Txt>
+          </Row>
+          {/* Free now: a video date that starts as soon as they accept (live: it goes when they're booked or switch it off). */}
+          {avail?.freeNow && kinds.includes('video') ? (
+            <View testID="free-now-card" style={{ marginBottom: 14 }}>
+              <View pointerEvents="none" style={{ position: 'absolute', top: 4, left: 4, right: -4, bottom: -4, borderRadius: 22, backgroundColor: colors.mint }} />
+              <View style={{ padding: 18, borderRadius: 22, backgroundColor: colors.ink, gap: 8 }}>
+                <Row style={{ gap: 8 }}>
+                  <View style={{ width: 10, height: 10, borderRadius: 999, backgroundColor: colors.mint }} />
+                  <Txt size={12} weight={700} color={colors.mint} ls={0.06}>FREE NOW</Txt>
+                </Row>
+                <H size={22} color={colors.white}>{`Video date with ${c.name}, right now`}</H>
+                <Txt size={13} lh={1.45} color={colors.gray300}>{`Starts as soon as ${c.name} accepts. You pay by the minute.`}</Txt>
+                <PressBox shadow={4} fx="push" onPress={() => openInstant(c.id, avail.freeNow!.max)} accessibilityLabel={t('Video date now')}
+                  style={{ marginTop: 6, height: 54, borderRadius: 16, backgroundColor: colors.mint, borderWidth: 2, borderColor: colors.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 }}>
+                  <Icon name="video" size={19} />
+                  <Txt size={16} weight={700}>Video date now</Txt>
+                </PressBox>
+              </View>
+            </View>
+          ) : null}
+          {/* When they're next free, live, for each kind they offer: once someone books it, it moves on to the next free time. */}
+          {kinds.map((k) => {
+            const f = free[k];
+            if (!avail?.kinds[k]) return null; // still loading
+            return f !== null ? (
+              <PressBox key={k} shadow={4} shadowColor={colors.greenDeep} fx="push" onPress={() => openQuickBook(c.id, k)}
+                style={{ marginBottom: 12, padding: 14, borderRadius: 18, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.mintSoft, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                {k === 'video' ? <Icon name="video" size={16} color={colors.greenDeep} /> : <View style={{ width: 10, height: 10, borderRadius: 999, backgroundColor: colors.green }} />}
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Txt size={12} weight={600} color={colors.gray800} numberOfLines={1}>{freeLabel(k)}</Txt>
+                  <Txt size={17} weight={700} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{whenAt(f)}</Txt>
+                </View>
+                <View style={{ height: 40, paddingHorizontal: 16, borderRadius: 12, backgroundColor: colors.ink, justifyContent: 'center' }}>
+                  <Txt size={14} weight={700} color={colors.white}>Book it</Txt>
+                </View>
+              </PressBox>
+            ) : (
+              <View key={k} style={{ marginBottom: 12, padding: 14, borderRadius: 18, backgroundColor: colors.cream }}>
+                <Txt size={14} color={colors.gray600}>{k === 'video' ? 'No video date free in the next 7 days.' : kinds.length > 1 ? 'No in-person time free in the next 7 days.' : `${c.name} isn’t free in the next 7 days.`}</Txt>
+              </View>
+            );
+          })}
+          {/* Both kinds: the day strip shows one at a time. */}
+          {kinds.length > 1 ? (
+            <Row style={{ gap: 8, marginBottom: 10 }}>
+              {kinds.map((k) => (
+                <Chip key={k} label={k === 'video' ? 'Video date' : 'In person'} icon={k === 'video' ? 'video' : 'map-pin'} on={stripKind === k} onPress={() => setStripPick(k)} height={34} style={{ flex: 1 }} />
+              ))}
+            </Row>
+          ) : null}
+          <Row style={{ gap: 6 }}>
+            {(strip.length ? strip : Array.from({ length: 7 }, () => null)).map((day, i) => {
+              const d = day ? slotDay(day.date, i) : null;
+              const n = day ? day.starts.length : 0;
+              const first = n ? timeOf(day!.starts[0]) : '';
+              return (
+                <Pressable
+                  key={day?.date ?? i}
+                  accessibilityRole="button"
+                  aria-disabled={!n}
+                  onPress={() => n && openBooking(c.id, day!.date, kinds.length > 1 ? stripKind : undefined)}
+                  style={{ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: n ? colors.ink : colors.cream, backgroundColor: n ? colors.white : colors.cream }}
+                >
+                  <Txt size={11} weight={500} color={n ? colors.ink : colors.gray400}>{d?.d ?? ' '}</Txt>
+                  <Txt size={17} weight={700} color={n ? colors.ink : colors.gray400}>{d?.n ?? ' '}</Txt>
+                  <Txt size={11} weight={n ? 400 : 700} color={colors.gray600} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.86} maxFontSizeMultiplier={1.3}>{!d ? ' ' : n ? first : 'Full'}</Txt>
+                </Pressable>
+              );
+            })}
+          </Row>
+
+
+          <Section title="About" />
+          <Txt raw size={15} lh={1.55} color={colors.gray900} numberOfLines={aboutOpen ? undefined : 4}>{c.bio}</Txt>
+          {!aboutOpen && c.bio.length > 200 ? <TextButton label="Read more" size={14} weight={700} underline onPress={() => setAboutOpen(true)} style={{ alignSelf: 'flex-start', marginTop: 2 }} /> : null}
 
           <Section title="Interests" />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -229,82 +310,6 @@ export default function Profile() {
             </Row>
           ))}
 
-          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 26, marginBottom: 12 }}>
-            <Txt size={17} weight={700}>Availability</Txt>
-            {/* Takes the room beside the title and wraps there (German is longer). */}
-            <Txt size={12} color={colors.gray600} align="right" style={{ flex: 1, marginLeft: 12 }}>Or tap a day to pick a time</Txt>
-          </Row>
-          {/* Free now: a video date that starts as soon as they accept (live: it goes when they're booked or switch it off). */}
-          {avail?.freeNow && kinds.includes('video') ? (
-            <View testID="free-now-card" style={{ marginBottom: 14 }}>
-              <View pointerEvents="none" style={{ position: 'absolute', top: 4, left: 4, right: -4, bottom: -4, borderRadius: 22, backgroundColor: colors.mint }} />
-              <View style={{ padding: 18, borderRadius: 22, backgroundColor: colors.ink, gap: 8 }}>
-                <Row style={{ gap: 8 }}>
-                  <View style={{ width: 10, height: 10, borderRadius: 999, backgroundColor: colors.mint }} />
-                  <Txt size={12} weight={700} color={colors.mint} ls={0.06}>FREE NOW</Txt>
-                </Row>
-                <H size={22} color={colors.white}>{`Video date with ${c.name}, right now`}</H>
-                <Txt size={13} lh={1.45} color={colors.gray300}>{`Starts as soon as ${c.name} accepts. You pay by the minute.`}</Txt>
-                <PressBox shadow={4} fx="push" onPress={() => openInstant(c.id, avail.freeNow!.max)} accessibilityLabel={t('Video date now')}
-                  style={{ marginTop: 6, height: 54, borderRadius: 16, backgroundColor: colors.mint, borderWidth: 2, borderColor: colors.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 }}>
-                  <Icon name="video" size={19} />
-                  <Txt size={16} weight={700}>Video date now</Txt>
-                </PressBox>
-              </View>
-            </View>
-          ) : null}
-          {/* When they're next free, live, for each kind they offer: once someone books it, it moves on to the next free time. */}
-          {kinds.map((k) => {
-            const f = free[k];
-            if (!avail?.kinds[k]) return null; // still loading
-            return f !== null ? (
-              <PressBox key={k} shadow={4} shadowColor={colors.greenDeep} fx="push" onPress={() => openQuickBook(c.id, k)} accessibilityLabel={t(`${freeLabel(k)}: ${whenAt(f)}. Book it`)}
-                style={{ marginBottom: 12, padding: 14, borderRadius: 18, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.mintSoft, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                {k === 'video' ? <Icon name="video" size={16} color={colors.greenDeep} /> : <View style={{ width: 10, height: 10, borderRadius: 999, backgroundColor: colors.green }} />}
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Txt size={12} weight={600} color={colors.gray800} numberOfLines={1}>{freeLabel(k)}</Txt>
-                  <Txt size={17} weight={700} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{whenAt(f)}</Txt>
-                </View>
-                <View style={{ height: 40, paddingHorizontal: 16, borderRadius: 12, backgroundColor: colors.ink, justifyContent: 'center' }}>
-                  <Txt size={14} weight={700} color={colors.white}>Book it</Txt>
-                </View>
-              </PressBox>
-            ) : (
-              <View key={k} style={{ marginBottom: 12, padding: 14, borderRadius: 18, backgroundColor: colors.cream }}>
-                <Txt size={14} color={colors.gray600}>{k === 'video' ? 'No video date free in the next 7 days.' : kinds.length > 1 ? 'No in-person time free in the next 7 days.' : `${c.name} isn’t free in the next 7 days.`}</Txt>
-              </View>
-            );
-          })}
-          {/* Both kinds: the day strip shows one at a time. */}
-          {kinds.length > 1 ? (
-            <Row style={{ gap: 8, marginBottom: 10 }}>
-              {kinds.map((k) => (
-                <Chip key={k} label={k === 'video' ? 'Video date' : 'In person'} icon={k === 'video' ? 'video' : 'map-pin'} on={stripKind === k} onPress={() => setStripPick(k)} height={34} style={{ flex: 1 }} />
-              ))}
-            </Row>
-          ) : null}
-          <Row style={{ gap: 6 }}>
-            {(strip.length ? strip : Array.from({ length: 7 }, () => null)).map((day, i) => {
-              const d = day ? slotDay(day.date, i) : null;
-              const n = day ? day.starts.length : 0;
-              const first = n ? timeOf(day!.starts[0]) : '';
-              return (
-                <Pressable
-                  key={day?.date ?? i}
-                  accessibilityRole="button"
-                  accessibilityLabel={t(d ? (n ? `${d.full}, free from ${first}` : `${d.full}, not free`) : 'Loading')}
-                  aria-disabled={!n}
-                  onPress={() => n && openBooking(c.id, day!.date, kinds.length > 1 ? stripKind : undefined)}
-                  style={{ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: n ? colors.ink : colors.cream, backgroundColor: n ? colors.white : colors.cream }}
-                >
-                  <Txt size={11} weight={500} color={n ? colors.ink : colors.gray400}>{d?.d ?? ' '}</Txt>
-                  <Txt size={17} weight={700} color={n ? colors.ink : colors.gray400}>{d?.n ?? ' '}</Txt>
-                  <Txt size={11} color={colors.gray600} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.86} maxFontSizeMultiplier={1.3}>{!d ? ' ' : n ? first : '—'}</Txt>
-                </Pressable>
-              );
-            })}
-          </Row>
-
           <Section title="Reviews" />
           <Row style={{ gap: 16, padding: 16, borderRadius: 18, backgroundColor: colors.sun }}>
             <H size={38} ls={-0.03}>{ratingStr(c)}</H>
@@ -356,17 +361,32 @@ export default function Profile() {
       {/* Sticky booking bar */}
       <Row style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 14, paddingHorizontal: 20, paddingBottom: Math.max(30, insets.bottom + 8), backgroundColor: 'rgba(255,255,255,.96)', borderTopWidth: 2, borderTopColor: colors.ink, gap: 10 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt size={14} color={colors.gray600} numberOfLines={1}><H size={22} weight={700} ls={-0.02}>{eur(c.rate)}</H>/h</Txt>
-          <Txt size={12} color={colors.gray600} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>+10% fee</Txt>
+          <Row style={{ alignItems: 'baseline', gap: 2 }}>
+            <H size={26} ls={-0.02}>{eur(rateWithFee(c.rate))}</H>
+            <Txt size={15} color={colors.gray800}>/h</Txt>
+          </Row>
+          <Txt size={12} color={colors.gray600} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>incl. 10% service fee</Txt>
         </View>
-        <SecondaryButton label={narrow ? '' : 'Message'} accessibilityLabel={t('Message')} icon={chatOpen ? 'message-circle' : 'lock'} iconSize={17} height={50} radius={14} size={15} style={{ paddingHorizontal: 14 }} onPress={() => messageCompanion(c.id, c.name)} />
+        {/* The chat opens once there's a booking; before that there's nothing to tap here (the request takes a note). */}
+        {/* Just the icon, so the price and its fee line keep their room. */}
+        {chatOpen ? <SecondaryButton label="" accessibilityLabel={t('Message')} icon="message-circle" iconSize={19} height={54} radius={16} style={{ width: 54, paddingHorizontal: 0 }} onPress={() => messageCompanion(c.id, c.name)} /> : null}
         {/* First in person or video date (when they offer both), then the booking step by step: the day and start time are
             yours to pick (only the "Next free" cards book a time in one step). */}
-        <PressBox shadow={3} shadowColor={colors.pink} fx="scale" accessibilityLabel={t('Book now')}
-          onPress={() => (kinds.length > 1 ? useStore.getState().openSheet('bookKind', { bookAsk: { cid: c.id, free } }) : openBooking(c.id, undefined, kinds[0]))} style={{ height: 50, paddingHorizontal: 18, borderRadius: 14, backgroundColor: colors.ink, justifyContent: 'center' }}>
-          <Txt size={15} weight={600} color={colors.white}>Book now</Txt>
+        <PressBox shadow={4} shadowColor={colors.pink} fx="scale" accessibilityLabel={t(chatOpen && narrow ? 'Book' : 'Book now')}
+          onPress={() => (kinds.length > 1 ? useStore.getState().openSheet('bookKind', { bookAsk: { cid: c.id, free } }) : openBooking(c.id, undefined, kinds[0]))} style={{ height: 54, paddingHorizontal: 22, borderRadius: 16, backgroundColor: colors.ink, justifyContent: 'center' }}>
+          <Txt size={16} weight={700} color={colors.white}>{chatOpen && narrow ? 'Book' : 'Book now'}</Txt>
         </PressBox>
       </Row>
+    </View>
+  );
+}
+
+/** One fact in the row under the name: a big value and what it is. */
+function Fact({ value, label }: { value: string; label: string }) {
+  return (
+    <View style={{ flex: 1, minWidth: 0, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 16, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.cream }}>
+      <Txt kind="display" weight={800} size={18} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{value}</Txt>
+      <Txt size={12} color={colors.gray600} numberOfLines={1}>{label}</Txt>
     </View>
   );
 }

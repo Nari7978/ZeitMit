@@ -3,7 +3,7 @@ import { Animated, Easing, PanResponder, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
-import { AM, ageStr, eur } from '../data';
+import { AM, ageStr, eur, rateWithFee } from '../data';
 import { useStore } from '../store';
 import { goBack, openBooking } from '../nav';
 import { Icon } from '../ui/Icon';
@@ -91,7 +91,7 @@ export default function Swipe() {
                   <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.white, borderWidth: 2.5, borderColor: colors.ink, gap: 6 }}>
                     <Row style={{ justifyContent: 'space-between', gap: 8 }}>
                       <H size={28} ls={-0.03} numberOfLines={1} style={{ flexShrink: 1 }}>{cur.name}{ageStr(cur)}</H>
-                      <Txt size={13}><Txt size={18} weight={700}>{eur(cur.rate)}</Txt>/h</Txt>
+                      <Txt size={13}><Txt size={18} weight={700}>{eur(rateWithFee(cur.rate))}</Txt>/h</Txt>
                     </Row>
                     <Txt raw size={14} color={colors.gray800}>{cur.tagline}</Txt>
                     <Row style={{ gap: 6, flexWrap: 'wrap' }}>

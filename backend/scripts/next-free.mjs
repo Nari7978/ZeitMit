@@ -32,7 +32,7 @@ const left = (await call('GET', '/companion/bookings', N.token)).data;
 for (const x of [...left.requests, ...left.upcoming]) await call('POST', `/companion/bookings/${x.id}/cancel`, N.token, { reason: 'Something else' });
 const slots = async () => (await call('GET', `/companions/${CID}/slots`)).data;
 const listed = async () => (await call('GET', '/companions')).data.find((c) => c.id === CID);
-const book = (token, date, time, dur) => call('POST', '/bookings', token, { companionId: CID, act: 'movies', date, time, dur, place: '' });
+const book = (token, date, time, dur) => call('POST', '/bookings', token, { companionId: CID, act: 'movies', date, time, dur, place: 'Kino Babylon' });
 const accept = (id) => call('POST', `/companion/bookings/${id}/accept`, N.token);
 const minutesOf = (t) => +t.slice(0, 2) * 60 + +t.slice(3);
 
@@ -73,7 +73,7 @@ r = await book(B, day, '18:30', 1);
 ok(r.status === 409, 'and nobody can request a time inside Anna’s booking any more');
 
 // 4) Ben requests 19:15 for 1½ hours and Noah accepts: 15 minutes left either side, too short for a booking
-r = await call('POST', '/bookings', B, { companionId: CID, act: 'movies', startsAt: L.next + 900, minutes: 90, place: '' });
+r = await call('POST', '/bookings', B, { companionId: CID, act: 'movies', startsAt: L.next + 900, minutes: 90, place: 'Kino Babylon' });
 ok(r.status === 201 && r.data.time === '19:15' && r.data.end === '20:45', `Ben requests 19:15–20:45 (${r.data?.time}–${r.data?.end ?? r.data?.error})`);
 const ben = r.data.id;
 await accept(ben);

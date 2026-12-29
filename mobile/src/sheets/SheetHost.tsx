@@ -6,7 +6,7 @@ import Slider from '@react-native-community/slider';
 import { useShallow } from 'zustand/react/shallow';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, font } from '../theme';
-import { A, AM, ageStr, eur, FEEDBACK_CONCERNS, FEEDBACK_GOOD, INTERESTS, isVideo, kindOf, kindsOf, LANGS, PREF, SORT, WHEN, type Kind } from '../data';
+import { A, AM, ageStr, eur, rateWithFee, FEEDBACK_CONCERNS, FEEDBACK_GOOD, INTERESTS, isVideo, kindOf, kindsOf, LANGS, PREF, SORT, WHEN, type Kind } from '../data';
 import { addDays, clock, dateLabel, KIND_SHORT, localAt, localToday, localUnix, MAX_RANGES, minutes, nextRange, PLAN_DAYS, rangeProblem, span, weekdayOf, whenAt, type HourKind, type Range } from '../lib/dates';
 import { TZ } from '../lib/tz';
 import { locale } from '../i18n';
@@ -857,7 +857,7 @@ function SavedSheet() {
             <View style={{ width: 48, height: 48, borderRadius: 14, overflow: 'hidden' }}><Photo hue={c.hue} url={c.photoUrl} /></View>
             <View style={{ flex: 1 }}>
               <Txt size={15} weight={600}>{c.name}{ageStr(c)}</Txt>
-              <Txt size={13} color={colors.gray600}>{c.area} · {eur(c.rate)}/h</Txt>
+              <Txt size={13} color={colors.gray600}>{c.area} · {eur(rateWithFee(c.rate))}/h</Txt>
             </View>
             <Icon name="chevron-right" size={18} color={colors.gray400} />
           </Pressable>

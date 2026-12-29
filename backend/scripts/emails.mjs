@@ -57,7 +57,7 @@ for (const [d, t] of (await call('GET', `/companions/${CID}/slots`)).data.slice(
   if (!times.some(([d2, t2]) => d2 === d && Math.abs(+t2.slice(0, 2) * 60 + +t2.slice(3) - m) < 180)) times.push([d, t]);
 }
 if (times.length < 6) throw new Error('Not enough open times: seed the demo companions again.');
-const book = (token, [date, time], dur, place = '') => call('POST', '/bookings', token, { companionId: CID, act: 'movies', date, time, dur, place });
+const book = (token, [date, time], dur, place = 'Kino International') => call('POST', '/bookings', token, { companionId: CID, act: 'movies', date, time, dur, place });
 const eur = (cents) => '€' + (cents / 100).toFixed(2);
 
 // 1) Paying sends the invoice
@@ -71,7 +71,7 @@ const total = Math.round(rate * 250 * 1.1);
 ok(!!inv && new RegExp(`^Invoice ZM-\\d{4}-\\d{5} · ${eur(total).replace('.', '\\.')} · Movies with Noah$`).test(inv.subject), `invoice email: “${inv?.subject}”`);
 const number = inv?.subject.match(/ZM-\d{4}-\d{5}/)?.[0];
 const html = inv?.html ?? '';
-ok([number, 'Billed to', 'Mira Hoffmann', A.user.email, `Movies with Noah · ${eur(rate * 100)}/h × 2.5 h`, eur(rate * 250), 'Service fee (10%)', eur(total - rate * 250), eur(total), '2½ hours', 'Agree on a place in the chat', first.id].every((s) => html.includes(s)),
+ok([number, 'Billed to', 'Mira Hoffmann', A.user.email, `Movies with Noah · ${eur(rate * 100)}/h × 2.5 h`, eur(rate * 250), 'Service fee (10%)', eur(total - rate * 250), eur(total), '2½ hours', 'Kino International', first.id].every((s) => html.includes(s)),
   'it lists number, customer, booking, length, place, line items and total');
 ok(/Paid by card/.test(html) && /Test mode: no card was charged\./.test(html), 'and how it was paid (test mode says no card was charged)');
 ok(['ZeitMit Test GmbH', 'Musterstraße 1, 10115 Berlin', 'USt-IdNr. DE000000000'].every((s) => html.includes(s)), 'seller details from INVOICE_DETAILS are printed');
@@ -91,7 +91,9 @@ const n1 = Number(number?.slice(-5)), n2 = Number(inv2?.subject.match(/ZM-\d{4}-
 ok(n2 === n1 + 1, `the next invoice number follows on (${number} → ${inv2?.subject.match(/ZM-\d{4}-\d{5}/)?.[0]})`);
 ok(inv2?.html.includes('Paid with gift credit') && inv2.html.includes('€10.00') && inv2.html.includes('Kino Babylon'), 'gift credit is shown as paid, with the meeting place');
 
-// 3) Accepting confirms by email to both sides, with a calendar file
+// 3) Accepting confirms by email to both sides, with a calendar file. (This one is made a booking from before the
+// place was required, so the calendar file has no place line.)
+sql(`UPDATE bookings SET place = '' WHERE id = '${first.id}'`);
 since = Date.now();
 await call('POST', `/companion/bookings/${first.id}/accept`, N.token);
 const cc = await mail(A.user.email, since, /^Confirmed: Movies with Noah, /);
@@ -100,7 +102,7 @@ ok(!!cc && !!nc, `confirmation emails: “${cc?.subject}” and “${nc?.subject
 const cal = cc ? ics(cc) : '';
 const startsAt = (await call('GET', '/bookings', A.token)).data.find((x) => x.id === first.id).startsAt;
 ok(cal.includes(`UID:${first.id}@zeitmit.app`) && cal.includes('SEQUENCE:0') && cal.includes(`DTSTART:${icsTime(startsAt)}`) && cal.includes(`DTEND:${icsTime(startsAt + 2.5 * 3600)}`), 'the calendar file has the right start and end (2½ hours)');
-ok(cal.includes('SUMMARY:Movies with Noah (ZeitMit)') && !cal.includes('LOCATION:') && cal.split('\r\n').every((line) => Buffer.byteLength(line) <= 75), 'with a title, no place yet, and properly folded lines');
+ok(cal.includes('SUMMARY:Movies with Noah (ZeitMit)') && !cal.includes('LOCATION:') && cal.split('\r\n').every((line) => Buffer.byteLength(line) <= 75), 'with a title, no place line for an older booking without one, and properly folded lines');
 const otp = (await call('GET', '/bookings', A.token)).data.find((x) => x.id === first.id).otp;
 ok(/^\d{4}$/.test(otp) && !cc?.html.includes(`>${otp}<`) && !new RegExp(`\\b${otp}\\b`).test(cc?.text ?? '') && !cal.split('\r\n').filter((l) => /^(SUMMARY|DESCRIPTION|LOCATION)/.test(l)).join(' ').includes(otp), 'the meet code is never in the email or the calendar file');
 ok(nc?.html.includes('You earn') && nc.html.includes(eur(rate * 250)) && nc.html.includes('Mira') && !nc.html.includes('Hoffmann') && !nc.html.includes(A.user.email), 'the companion sees what they earn and only the customer’s first name');

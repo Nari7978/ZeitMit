@@ -69,7 +69,7 @@ const openOn = (a, kind, date) => (a.kinds[kind]?.open ?? []).filter(([s, e]) =>
 const times = async (cid = YID) => (await call('GET', `/companions/${cid}/times`, null, null, true)).data;
 const listed = async (cid = YID) => (await call('GET', '/companions')).data.find((c) => c.id === cid);
 const on = (list, date) => list.find((d) => d.date === date);
-const book = (token, act, date, time, minutes = 60) => call('POST', '/bookings', token, { companionId: YID, act, startsAt: at(date, time), minutes, place: '', boundariesAgreed: true });
+const book = (token, act, date, time, minutes = 60) => call('POST', '/bookings', token, { companionId: YID, act, startsAt: at(date, time), minutes, place: 'Café Einstein', boundariesAgreed: true });
 const accept = (id) => call('POST', `/companion/bookings/${id}/accept`, Y.token);
 const notes = async (token) => (await call('GET', '/me/notifications', token)).data;
 const R = (from, to, kind) => (kind ? { from, to, kind } : { from, to });

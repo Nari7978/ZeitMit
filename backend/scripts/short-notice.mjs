@@ -61,7 +61,7 @@ const customer = async (name) => {
   return u.token;
 };
 const A = await customer('Asha'), B = await customer('Bo');
-const book = (token, act, startsAt, minutes = 60) => call('POST', '/bookings', token, { companionId: YID, act, startsAt, minutes, place: '', boundariesAgreed: true });
+const book = (token, act, startsAt, minutes = 60) => call('POST', '/bookings', token, { companionId: YID, act, startsAt, minutes, place: 'Café Einstein', boundariesAgreed: true });
 const accept = (id) => call('POST', `/companion/bookings/${id}/accept`, Y.token);
 const notes = async (token) => (await call('GET', '/me/notifications', token)).data;
 const avail = async () => (await call('GET', `/companions/${YID}/availability`)).data;

@@ -110,6 +110,16 @@ export function whenFree(date: string, time: string) {
 }
 /** The same for a moment. */
 export const whenAt = (unix: number) => { const p = localAt(unix); return whenFree(p.date, p.time); };
+/** "in 25 min", "in 3 hours", "in 2 days": how soon something starts ("Now" once it has). */
+export function inLabel(unix: number) {
+  const s = unix - Date.now() / 1000;
+  if (s <= 0) return 'Now';
+  const m = Math.round(s / 60);
+  if (m < 60) return `in ${Math.max(1, m)} min`;
+  const h = Math.round(s / 3600);
+  if (h < 48) return h === 1 ? 'in 1 hour' : `in ${h} hours`;
+  return `in ${Math.round(s / 86400)} days`;
+}
 /**
  * "Free today · 18:30", "Free tomorrow · 09:00", "Free Sat · 17:00": the short form for cards. For a video date
  * time: "Video today · 21:00".

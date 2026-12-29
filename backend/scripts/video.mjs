@@ -118,7 +118,7 @@ startedAgo(declined, -300);
 r = await call('POST', `/calls/${declined}`, C.token);
 ok(r.status === 409 && r.data?.error === 'This request was declined.' && row(declined).status === 'rejected', 'nor does a declined request at its time');
 const coffee = (await call('GET', '/companions/demo_noah/slots')).data.find((d) => d.times.length);
-const cof = (await call('POST', '/bookings', C.token, { companionId: 'demo_noah', act: 'movies', date: coffee.date, time: coffee.times[0], dur: 1, place: '' })).data.id;
+const cof = (await call('POST', '/bookings', C.token, { companionId: 'demo_noah', act: 'movies', date: coffee.date, time: coffee.times[0], dur: 1, place: 'Kino Babylon' })).data.id;
 ok((await call('POST', `/calls/${cof}`, C.token)).data?.error === 'This booking isn’t a video date.', 'only video dates have a call');
 await call('POST', `/bookings/${cof}/cancel`, C.token);
 

@@ -76,7 +76,7 @@ sql(`UPDATE users SET id_status = 'approved' WHERE id = '${C.user.id}'`);
 const left = (await call('GET', '/companion/bookings', N.token)).data;
 for (const x of [...left.requests, ...left.upcoming]) await call('POST', `/companion/bookings/${x.id}/cancel`, N.token, { reason: 'Something else' });
 const day = (await call('GET', `/companions/${CID}/slots`)).data.find((d) => d.times.length);
-const b = (await call('POST', '/bookings', C.token, { companionId: CID, act: 'movies', date: day.date, time: day.times[0], dur: 1, place: '' })).data;
+const b = (await call('POST', '/bookings', C.token, { companionId: CID, act: 'movies', date: day.date, time: day.times[0], dur: 1, place: 'Kino Babylon' })).data;
 await call('POST', `/companion/bookings/${b.id}/accept`, N.token);
 const otp = (await call('GET', '/bookings', C.token)).data.find((x) => x.id === b.id).otp;
 ok(/^\d{4}$/.test(otp) && !timeOrDate(otp), `the booking's code (${otp}) isn't a time or a date`);

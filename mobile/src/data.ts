@@ -200,6 +200,23 @@ export const eur = (n: number) => {
 };
 export const memberSince = (unix: number) => 'Member since ' + new Date(unix * 1000).getFullYear();
 /** "45 min", "1 hour", "2½ hours", "1 h 15 min": a length in minutes. */
+/**
+ * What a customer pays for `minutes` at `rate` €/h, in cents: the time by the minute plus the 10% service fee, rounded
+ * the way the server does. Prices are shown with the fee in (German price rules ask for the total price).
+ */
+export const totalCents = (rate: number, minutes: number) => {
+  const sub = Math.round((rate * 100 * minutes) / 60);
+  return sub + Math.round(sub * 0.1);
+};
+/** An hour with the service fee, in euros: 32 → 35.2. */
+export const rateWithFee = (rate: number) => totalCents(rate, 60) / 100;
+/** A length for a small tile: "45 min", "1 h", "1½ h", "2 h". */
+export function shortLength(min: number) {
+  const h = Math.floor(min / 60), m = Math.round(min % 60);
+  if (!h) return `${m} min`;
+  if (!m) return `${h} h`;
+  return m === 30 ? `${h}½ h` : `${h} h ${m} min`;
+}
 export function lengthLabel(min: number) {
   const h = Math.floor(min / 60), m = Math.round(min % 60);
   if (!h) return t(`${m} min`);

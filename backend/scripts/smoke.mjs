@@ -108,6 +108,8 @@ ok(r.status === 400, 'verification needs own uploaded photos');
 }
 r = await call('POST', '/bookings', T, { companionId: 'demo_kai', act: 'coffee', date: day.date, time: day.times[0], dur: 1, place: 'Café', note: 'mail me mira@example.com' });
 ok(r.status === 400 && /email/.test(r.data.error), 'contact details blocked in a booking note');
+r = await call('POST', '/bookings', T, { companionId: 'demo_kai', act: 'date', date: day.date, time: day.times[0], dur: 2, place: '  ', boundariesAgreed: true });
+ok(r.status === 400 && /meeting place/.test(r.data.error), 'a date in person needs a meeting place');
 r = await call('POST', '/conversations', T, { companionId: 'demo_kai' });
 ok(r.status === 403 && /once you’ve booked/.test(r.data.error), 'cannot message a companion before booking');
 r = await call('POST', '/bookings', T, { companionId: 'demo_kai', act: 'date', date: day.date, time: day.times[0], dur: 2, place: 'Museum lobby' });

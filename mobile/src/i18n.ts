@@ -993,10 +993,39 @@ const DE: Record<string, string> = {
   'Search by name': 'Nach Namen suchen', 'Search chats': 'Chats durchsuchen', 'Recent': 'Kürzlich', 'Past chats': 'Frühere Chats',
   'Hide past chats': 'Frühere Chats ausblenden', 'Show past chats': 'Frühere Chats zeigen', '1 chat, read only': '1 Chat, nur lesen',
   'No chats with that name.': 'Keine Chats mit diesem Namen.', '1 unread': '1 ungelesen',
+  // Customer screens (December 2026 redesign) and the meeting place a date in person needs
+  'Not added yet': 'Noch nicht hinzugefügt', 'Check-in & SOS': 'Check-in & SOS', 'On every meet-up · how it works': 'Bei jedem Treffen · so funktioniert’s',
+  'Your activities, your rate, your hours': 'Deine Aktivitäten, dein Preis, deine Zeiten', 'incl. fee': 'inkl. Gebühr', 'Required': 'Pflichtfeld',
+  'When?': 'Wann?', 'Check on the map': 'Auf der Karte ansehen', 'Pick an activity': 'Wähle eine Aktivität',
+  'Add a meeting place to continue': 'Gib einen Treffpunkt an, um weiterzumachen', 'Meeting place, required': 'Treffpunkt, Pflichtfeld', 'Map': 'Karte',
+  'Who’s free': 'Wer hat', 'today?': 'heute Zeit?', 'tonight?': 'heute Abend Zeit?', 'Coffee, museum, dinner…': 'Kaffee, Museum, Abendessen …',
+  'All activities': 'Alle Aktivitäten', 'Free soon': 'Bald frei', 'List': 'Liste', 'Swipe': 'Swipen', 'See everyone': 'Alle ansehen',
+  'incl. 10% service fee': 'inkl. 10 % Servicegebühr', 'Read more': 'Mehr lesen', 'Full': 'Voll', 'Other length': 'Andere Dauer',
+  'Place': 'Ort', 'Pay': 'Zahlen', 'Pick a day to see its free times.': 'Wähle einen Tag, um seine freien Zeiten zu sehen.',
+  'View': 'Ansehen', 'Turn on': 'Einschalten', 'Running until the end': 'Läuft bis zum Ende',
+  'Your trusted contact gets a live link': 'Deine Vertrauensperson bekommt einen Live-Link',
+  'Safety check-in · On': 'Check-in · An', 'Safety check-in · Off': 'Check-in · Aus', 'Credit': 'Guthaben',
+  'Your requests and the meet-ups companions accept show here.': 'Deine Anfragen und die Treffen, die Begleitpersonen annehmen, erscheinen hier.',
+  'in 1 hour': 'in 1 Stunde',
+  'Add a meeting place: a café, a museum or another public place.': 'Gib einen Treffpunkt an: ein Café, ein Museum oder einen anderen öffentlichen Ort.',
 };
 
 /** Dynamic messages: [English pattern, German replacement]. */
 const PATTERNS: [RegExp, string][] = [
+  // Customer screens (December 2026 redesign)
+  [/^(.+) · at least (.+) ahead$/, '{$1} · mindestens {$2} vorher'],
+  [/^(€[\d.]+) per hour incl\. fee, charged by the minute\.$/, '{$1} pro Stunde inkl. Gebühr, minutengenau abgerechnet.'],
+  [/^Up to (.+) from (\d\d:\d\d)\.$/, 'Bis zu {$1} ab $2.'],
+  [/^Ends (\d\d:\d\d)$/, 'Ende $1'],
+  [/^A public place\. (.+) sees it with your request\.$/, 'Ein öffentlicher Ort. $1 sieht ihn mit deiner Anfrage.'],
+  [/^Ideas near (.+)$/, 'Ideen nahe $1'],
+  [/^Next check-in at (\d\d:\d\d)$/, 'Nächster Check-in um $1'],
+  [/^in (\d+) min$/, 'in $1 Min.'],
+  [/^in (\d+) hours$/, 'in $1 Stunden'],
+  [/^in (\d+) days$/, 'in $1 Tagen'],
+  [/^(\d+) h$/, '$1 Std.'],
+  [/^(\d+)½ h$/, '$1½ Std.'],
+  [/^(\d+)\.(\d+) km$/, '$1,$2 km'],
   // Companion screens (December 2026 redesign)
   [/^New · (\d+)$/, 'Neu · $1'],
   [/^Upcoming · (\d+)$/, 'Geplant · $1'],

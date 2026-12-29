@@ -13,6 +13,7 @@ import { ModeSwitch } from './companion/Shell';
 import { t } from '../i18n';
 
 export const initials = (name: string) => name.split(' ').map((w) => w[0]).join('').slice(0, 2);
+const SOFT = 'rgba(255,255,255,.75)';
 
 export default function Account() {
   const top = useTopPad();
@@ -20,6 +21,9 @@ export default function Account() {
   const bottom = useNavBottom() + 90;
   const user = useStore((s) => s.user);
   const savedCount = useStore((s) => s.saved.length);
+  const city = useStore((s) => s.city);
+  const trusted = useStore((s) => s.trusted);
+  const upcoming = useStore((s) => s.bookings.filter((b) => b.status === 'confirmed' || b.status === 'pending').length);
   const compStatus = useStore((s) => s.companionStatus);
   const available = useStore((s) => s.comp.earnings.available);
   // Replies from the team you haven't opened yet (their notifications point to the request).
@@ -71,45 +75,82 @@ export default function Account() {
     ]);
   };
 
+  // The trusted contact gets the check-ins and SOS alerts of every meet-up: it belongs near the top, not deep in settings.
+  const idChip = user.idStatus === 'approved'
+    ? { label: 'ID verified', bg: colors.mint, fg: colors.ink, icon: 'check' }
+    : user.idStatus === 'pending'
+      ? { label: 'ID in review', bg: colors.amberSoft, fg: colors.amberDeep, icon: 'hourglass' }
+      : { label: 'Verify ID', bg: colors.white, fg: colors.ink, icon: 'shield-check' };
+  const companionCard = compStatus !== 'none' && compStatus !== 'rejected';
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.sun }}>
       <StatusCover color={colors.sun} />
       <ScrollView showsVerticalScrollIndicator={false} refreshControl={refresh} contentContainerStyle={{ paddingTop: top, paddingBottom: bottom }}>
         <Enter>
-          <Row style={{ paddingTop: 16, paddingHorizontal: 20, gap: 16 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={user.avatarUrl ? t('Change profile photo') : `${t('Change profile photo')}, ${initials(user.name)}`} onPress={changePhoto} style={{ width: 76, height: 76, borderRadius: 26, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              {user.avatarUrl ? <Photo hue={0} url={user.avatarUrl} /> : <H size={26}>{initials(user.name)}</H>}
-              <View style={{ position: 'absolute', right: 4, bottom: 4, width: 24, height: 24, borderRadius: 999, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="camera" size={13} color={colors.white} />
+          <Box shadow={4} shadowColor={colors.pink} style={{ marginTop: 12, marginHorizontal: 16, padding: 18, borderRadius: 28, backgroundColor: colors.ink }}>
+            <Row style={{ gap: 14, alignItems: 'flex-start' }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={user.avatarUrl ? t('Change profile photo') : `${t('Change profile photo')}, ${initials(user.name)}`} onPress={changePhoto} style={{ width: 64, height: 64 }}>
+                <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                  {user.avatarUrl ? <Photo hue={0} url={user.avatarUrl} /> : <H size={24}>{initials(user.name)}</H>}
+                </View>
+                <View style={{ position: 'absolute', right: -6, bottom: -6, width: 28, height: 28, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.sun, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="camera" size={13} />
+                </View>
+              </Pressable>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <H size={26} ls={-0.025} color={colors.white} numberOfLines={2}>{user.name}</H>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                  <Pressable accessibilityRole="button" onPress={page('verification')} style={{ height: 26, paddingHorizontal: 10, borderRadius: 999, backgroundColor: idChip.bg, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                    <Icon name={idChip.icon} size={13} color={idChip.fg} />
+                    <Txt size={12} weight={700} color={idChip.fg}>{idChip.label}</Txt>
+                  </Pressable>
+                  <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.gray800, justifyContent: 'center' }}>
+                    <Txt size={12} weight={700} color={colors.white}>Age 18+</Txt>
+                  </View>
+                </View>
+                <Txt size={12} color={SOFT} style={{ marginTop: 6 }}>{`${city} · Member since ${new Date(user.createdAt * 1000).getFullYear()}`}</Txt>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Edit profile')} onPress={() => openSheet('edit', { edit: editUser })} style={{ width: 40, height: 40, borderRadius: 999, backgroundColor: colors.gray800, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="pencil" size={17} color={colors.white} />
+              </Pressable>
+            </Row>
+            <Row style={{ marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,.18)' }}>
+              <Stat value={String(upcoming)} label="Upcoming" onPress={() => toBookings('upcoming')} first />
+              <Stat value={eur((user.credit ?? 0) / 100)} label="Credit" onPress={page('payments')} />
+              <Stat value={String(savedCount)} label="Saved" onPress={() => openSheet('saved')} />
+            </Row>
+          </Box>
+
+          <Box shadow={4} style={{ marginTop: 16, marginHorizontal: 16, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, borderRadius: 22, overflow: 'hidden' }}>
+            <Pressable accessibilityRole="button" onPress={() => openSheet('trusted')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: 14, paddingRight: 12, borderBottomWidth: 1, borderBottomColor: colors.hairline, backgroundColor: pressed ? colors.cream : colors.white })}>
+              <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="users-round" size={19} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Txt size={15} weight={700}>Trusted contact</Txt>
+                {trusted
+                  ? <Txt raw size={13} color={colors.gray600} numberOfLines={1}>{[trusted.name, trusted.phone].filter(Boolean).join(' · ')}</Txt>
+                  : <Txt size={13} weight={600} color={colors.red}>Not added yet</Txt>}
+              </View>
+              <View style={{ height: 36, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.ink, justifyContent: 'center' }}>
+                <Txt size={13} weight={700} color={colors.white}>{trusted ? 'Change' : 'Add'}</Txt>
               </View>
             </Pressable>
-            <View style={{ gap: 4, flex: 1, minWidth: 0 }}>
-              <H size={24} ls={-0.025} numberOfLines={2}>{user.name}</H>
-              <Txt size={13} color={colors.gray600}>Berlin · Member since {new Date(user.createdAt * 1000).getFullYear()}</Txt>
-              <Row style={{ gap: 5 }}>
-                <Icon name="shield-check" size={14} color={colors.green} />
-                <Txt size={12} weight={600} color={colors.green}>Age confirmed 18+</Txt>
-              </Row>
-            </View>
-          </Row>
-          <View style={{ paddingTop: 16, paddingHorizontal: 20 }}>
-            <SecondaryButton label="Edit profile" icon="pencil" height={44} onPress={() => openSheet('edit', { edit: editUser })} />
-          </View>
-
-          {compStatus === 'none' || compStatus === 'rejected' ? (
-            <View style={{ marginTop: 20, marginHorizontal: 20, padding: 22, borderRadius: 24, backgroundColor: colors.ink, overflow: 'hidden' }}>
-              <View style={{ position: 'absolute', right: -40, top: -40, width: 160, height: 160, borderRadius: 999, backgroundColor: 'rgba(255,79,139,.35)' }} />
-              <View style={{ gap: 8 }}>
-                <Txt kind="mono" size={11} weight={600} ls={0.08} color={colors.sun}>COMPANION MODE</Txt>
-                <Txt kind="display" weight={700} size={22} ls={-0.02} color={colors.white}>Become a Companion</Txt>
-                <Txt size={14} lh={1.5} color="rgba(255,255,255,.75)">Offer friendship or date-style company around the things you enjoy. You choose the activities, the rate and the schedule.</Txt>
-                <Pressable accessibilityRole="button" onPress={() => router.push('/become')} style={{ alignSelf: 'flex-start', marginTop: 8, height: 42, paddingHorizontal: 18, borderRadius: 12, backgroundColor: colors.white, justifyContent: 'center' }}>
-                  <Txt size={14} weight={600}>Learn how it works</Txt>
-                </Pressable>
+            <Pressable accessibilityRole="button" onPress={page('help')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: 14, paddingRight: 12, backgroundColor: pressed ? colors.cream : colors.white })}>
+              <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.lilac, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="shield-check" size={19} />
               </View>
-            </View>
-          ) : (
-            <Box shadow={4} style={{ marginTop: 20, marginHorizontal: 20, padding: 18, borderRadius: 22, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, gap: 14 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Txt size={15} weight={700}>Check-in & SOS</Txt>
+                <Txt size={13} color={colors.gray600}>On every meet-up · how it works</Txt>
+              </View>
+              <Icon name="chevron-right" size={16} color={colors.gray400} />
+            </Pressable>
+          </Box>
+
+          {companionCard ? (
+            <Box shadow={4} style={{ marginTop: 16, marginHorizontal: 16, padding: 18, borderRadius: 22, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, gap: 14 }}>
               <Row style={{ justifyContent: 'space-between' }}>
                 <Txt size={15} weight={700}>Companion profile</Txt>
                 <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 999, backgroundColor: compStatus === 'approved' ? colors.greenSoft : colors.amberSoft, justifyContent: 'center' }}>
@@ -124,10 +165,10 @@ export default function Account() {
                 <ModeSwitch on={false} />
               </Pressable>
             </Box>
-          )}
+          ) : null}
 
           {groups.map((g) => (
-            <View key={g.title} style={{ paddingHorizontal: 20, marginTop: 24 }}>
+            <View key={g.title} style={{ paddingHorizontal: 16, marginTop: 24 }}>
               <Txt size={13} weight={600} color={colors.gray600} style={{ marginHorizontal: 4, marginBottom: 8 }}>{g.title}</Txt>
               <Box shadow={4} style={{ backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, borderRadius: 20, overflow: 'hidden' }}>
                 {g.rows.map(([icon, label, value, fn]) => (
@@ -146,10 +187,24 @@ export default function Account() {
                   </Pressable>
                 ))}
               </Box>
+              {g.title === 'Account' && !companionCard ? (
+                <Box shadow={4} style={{ marginTop: 14, borderRadius: 20 }}>
+                  <Pressable accessibilityRole="button" onPress={() => router.push('/become')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 20, borderWidth: 2, borderColor: colors.ink, backgroundColor: pressed ? colors.cream : colors.white })}>
+                    <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+                      <Icon name="sparkles" size={17} color={colors.sun} />
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Txt size={15} weight={700}>Become a Companion</Txt>
+                      <Txt size={12} color={colors.gray600}>Your activities, your rate, your hours</Txt>
+                    </View>
+                    <Icon name="chevron-right" size={16} color={colors.gray600} />
+                  </Pressable>
+                </Box>
+              ) : null}
             </View>
           ))}
 
-          <View style={{ paddingHorizontal: 20, marginTop: 24, gap: 8 }}>
+          <View style={{ paddingHorizontal: 16, marginTop: 24, gap: 8 }}>
             <SecondaryButton label="Log out" height={50} radius={16} size={15} onPress={() => void logout()} />
             <View style={{ alignItems: 'center' }}>
               <TextButton label="Delete account" color={colors.red} onPress={() => openSheet('delete')} style={{ paddingVertical: 12 }} />
@@ -159,5 +214,15 @@ export default function Account() {
         </Enter>
       </ScrollView>
     </View>
+  );
+}
+
+/** A number on the profile card that opens what it counts. */
+function Stat({ value, label, onPress, first }: { value: string; label: string; onPress: () => void; first?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={{ flex: 1, minWidth: 0, paddingLeft: first ? 0 : 14, borderLeftWidth: first ? 0 : 1, borderLeftColor: 'rgba(255,255,255,.18)' }}>
+      <Txt kind="display" weight={800} size={22} color={colors.sun} numberOfLines={1}>{value}</Txt>
+      <Txt size={12} color={SOFT} numberOfLines={1}>{label}</Txt>
+    </Pressable>
   );
 }

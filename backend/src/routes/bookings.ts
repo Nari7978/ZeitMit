@@ -551,7 +551,7 @@ bookings.post('/', async (c) => {
     const problem = ruleProblem(kind, start, length, noticeS(kind, kind === 'video' ? comp!.notice_video : comp!.notice_meet));
     if (problem) fail(400, problem);
   }
-  // Optional: the two can agree on a place in the chat after the request is accepted. Video dates happen in the app.
+  // Where they meet: required for a date in person (checked once the time is known to fit, below). Video dates happen in the app.
   const place = b.act === VIDEO_ACT ? '' : (b.place ?? '').trim();
   if (ROMANTIC.includes(b.act) && !b.boundariesAgreed) fail(400, `Please agree to respect ${comp!.display_name}’s boundaries.`);
 
@@ -575,6 +575,8 @@ bookings.post('/', async (c) => {
       .bind(u.id, comp!.user_id, end, start).first();
     if (mine) fail(409, 'You already asked for this time. Wait for the answer, or cancel that request first.');
   }
+  // A date in person needs a meeting place: the companion sees it before accepting, and so does the safety team.
+  if (kind === 'meet' && place.length < 3) fail(400, 'Add a meeting place: a café, a museum or another public place.');
 
   // Priced by the minute: the hourly rate × length (15-minute steps keep it to whole cents), plus the service fee.
   const subtotal = Math.round((comp!.rate * 100 * length) / 60);

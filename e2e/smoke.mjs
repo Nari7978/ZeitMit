@@ -159,7 +159,7 @@ try {
   } catch (e) {
     ok(false, 'Profile (tapped on Discover)', String(e.message ?? e).split('\n')[0]);
   }
-  await visit(c, APP, '/book/demo_yuki', 'Booking flow', ['What would you like to do?', 'Pick a day and start time', 'Verify', 'ID check']);
+  await visit(c, APP, '/book/demo_yuki', 'Booking flow', ['What would you like to do?', 'When?', 'Verify', 'ID check']);
   await c.ctx.close();
 
   // ---------- 2) Companion ----------

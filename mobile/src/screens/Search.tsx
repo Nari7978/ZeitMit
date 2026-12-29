@@ -3,7 +3,7 @@ import { Pressable, ScrollView, TextInput, View, type NativeScrollEvent, type Na
 import { router, useLocalSearchParams } from 'expo-router';
 import { useShallow } from 'zustand/react/shallow';
 import { colors, font } from '../theme';
-import { A, ageStr, eur, freeOf, isDateCompanion, PREF, ratingStr, reviewsStr, SORT, WHEN } from '../data';
+import { A, ageStr, eur, freeOf, isDateCompanion, PREF, rateWithFee, ratingStr, reviewsStr, SORT, WHEN } from '../data';
 import { filterCount, filtered, toggleIn, useStore, type Filters } from '../store';
 import { openProfile } from '../nav';
 import { Icon } from '../ui/Icon';
@@ -190,7 +190,7 @@ export default function Search() {
                       })()}
                       <Row style={{ marginTop: c.freeNow ? 6 : freeOf(c, f.acts).next ? 2 : 'auto', justifyContent: 'space-between', alignItems: 'flex-end' }}>
                         <Txt size={13} color={colors.gray600} numberOfLines={1}>
-                          <Txt size={17} weight={700}>{eur(c.rate)}</Txt> / hour
+                          <Txt size={17} weight={700}>{eur(rateWithFee(c.rate))}</Txt> / hour
                         </Txt>
                       </Row>
                     </View>
