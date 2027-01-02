@@ -83,8 +83,10 @@ export function InstantRequest() {
     nativeCalls.lockScreen(false);
     setBusy(null);
   };
-  const R = short ? 56 : 72, C = 2 * Math.PI * R;
+  // Short phones: a smaller ring with one soft halo, the clock over its edge and no footnote, so the earnings still show.
+  const R = short ? 48 : 72, C = 2 * Math.PI * R;
   const ring = 2 * R + 16;
+  const halo = ring + (short ? 16 : 96);
   return (
     <View testID="instant-request" accessibilityViewIsModal accessibilityRole="alert" accessibilityLiveRegion="assertive"
       style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 120, backgroundColor: colors.sun, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16, paddingHorizontal: 24 }}>
@@ -99,11 +101,11 @@ export function InstantRequest() {
 
       <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: short ? 8 : 16, paddingVertical: 8 }}>
         {/* Soft rings around the face, the countdown running round it in pink. */}
-        <View style={{ width: ring + 96, height: ring + 96, alignItems: 'center', justifyContent: 'center' }}>
-          <View pointerEvents="none" style={{ position: 'absolute', width: ring + 96, height: ring + 96, borderRadius: 999, backgroundColor: 'rgba(255,255,255,.28)' }} />
-          <View pointerEvents="none" style={{ position: 'absolute', width: ring + 48, height: ring + 48, borderRadius: 999, backgroundColor: 'rgba(255,255,255,.42)' }} />
-          <Sparkle size={24} color={colors.ink} style={{ position: 'absolute', top: 8, right: 16 }} />
-          <Sparkle size={16} color={colors.pink} style={{ position: 'absolute', bottom: 24, left: 16 }} />
+        <View style={{ width: halo, height: halo, alignItems: 'center', justifyContent: 'center' }}>
+          {short ? null : <View pointerEvents="none" style={{ position: 'absolute', width: halo, height: halo, borderRadius: 999, backgroundColor: 'rgba(255,255,255,.28)' }} />}
+          <View pointerEvents="none" style={{ position: 'absolute', width: ring + (short ? 16 : 48), height: ring + (short ? 16 : 48), borderRadius: 999, backgroundColor: 'rgba(255,255,255,.42)' }} />
+          <Sparkle size={24} color={colors.ink} style={{ position: 'absolute', top: short ? -8 : 8, right: short ? -24 : 16 }} />
+          <Sparkle size={16} color={colors.pink} style={{ position: 'absolute', bottom: short ? 8 : 24, left: short ? -24 : 16 }} />
           <Svg width={ring} height={ring} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
             <Circle cx={R + 8} cy={R + 8} r={R} stroke="rgba(255,255,255,.7)" strokeWidth={8} fill="none" />
             <Circle cx={R + 8} cy={R + 8} r={R} stroke={colors.pink} strokeWidth={8} fill="none" strokeLinecap="round" strokeDasharray={`${C}`} strokeDashoffset={C * (1 - share)} />
@@ -112,13 +114,13 @@ export function InstantRequest() {
             <Initial who={req.who} hue={hueOf(req.customerId)} url={req.avatarUrl} size={2 * R - 24} fontSize={34} />
           </View>
         </View>
-        <View style={[{ height: 40, paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.pink, flexDirection: 'row', alignItems: 'center', gap: 8, transform: [{ rotate: '-3deg' }] }, shadows.sticker]}>
+        <View style={[{ height: 40, marginTop: short ? -24 : 0, zIndex: 1, paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.pink, flexDirection: 'row', alignItems: 'center', gap: 8, transform: [{ rotate: '-3deg' }] }, shadows.sticker]}>
           <Icon name="clock" size={16} color={colors.white} />
           <H size={22} color={colors.white} accessibilityLabel={tr(`${left} seconds left`)}>{clock}</H>
         </View>
         <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: 8 }}>
           {/* A long name takes two lines, its longest word sized to fit (it ran off both edges) */}
-          <H size={fitSize(req.who, width - 48, 34, 22)} numberOfLines={2} align="center">{req.who}</H>
+          <H size={short ? 22 : fitSize(req.who, width - 48, 34, 22)} numberOfLines={2} align="center">{req.who}</H>
           <Row style={{ gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
             {req.customer?.verified ? (
               <Row style={[{ gap: 4, backgroundColor: colors.mint, borderRadius: 16, height: 32, paddingHorizontal: 12, transform: [{ rotate: '3deg' }] }, shadows.sticker]}>
@@ -158,7 +160,7 @@ export function InstantRequest() {
           <Txt size={13} weight={700}>Accept</Txt>
         </PressBox>
       </Row>
-      <Txt size={13} color={colors.gray600} align="center" style={{ marginTop: 16 }}>Rings with sound and vibration until you answer</Txt>
+      {short ? null : <Txt size={13} color={colors.gray600} align="center" style={{ marginTop: 16 }}>Rings with sound and vibration until you answer</Txt>}
     </View>
   );
 }
