@@ -48,40 +48,40 @@ export default function Support() {
   useEffect(() => onSupportChange(() => void load()), [load]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.sun }}>
-      <StatusCover color={colors.sun} />
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <StatusCover color={colors.bg} />
       <ScrollView showsVerticalScrollIndicator={false} refreshControl={refresh} contentContainerStyle={{ paddingTop: insets.top + 4, paddingBottom: 40 + insets.bottom }}>
         <Row style={{ paddingTop: 4, paddingHorizontal: 12 }}>
           <CircleButton icon="chevron-left" label="Back" size={40} iconSize={24} border={0} bg="transparent" onPress={() => goBack()} />
         </Row>
         <H size={fitSize('Help & support', width - 40, 30)} ls={-0.035} style={{ marginTop: 6, marginHorizontal: 20, marginBottom: 14 }}>Help & support</H>
         <View style={{ paddingHorizontal: 20, gap: 14 }}>
-          <Row style={{ gap: 10, alignItems: 'flex-start', backgroundColor: colors.redSoft, borderWidth: 2, borderColor: colors.ink, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14 }}>
+          <Row style={{ gap: 10, alignItems: 'flex-start', backgroundColor: colors.redSoft, borderWidth: 1, borderColor: colors.hairline, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14 }}>
             <Icon name="shield-alert" size={18} color={colors.redDeep} style={{ marginTop: 1 }} />
-            <Txt size={14} lh={1.45} style={{ flex: 1 }}>Feeling unsafe right now? Call 112 (or 110 for the police), then press SOS.</Txt>
+            <Txt size={13} lh={1.45} style={{ flex: 1 }}>Feeling unsafe right now? Call 112 (or 110 for the police), then press SOS.</Txt>
           </Row>
-          <PrimaryButton label="New request" icon="plus" height={52} onPress={() => router.push('/support/new')} />
-          <H size={20} style={{ marginTop: 6 }}>Your requests</H>
+          <PrimaryButton label="New request" icon="plus" height={56} onPress={() => router.push('/support/new')} />
+          <H size={22} style={{ marginTop: 6 }}>Your requests</H>
           {!list ? (
-            <Txt size={14} color={colors.gray600}>Loading…</Txt>
+            <Txt size={13} color={colors.gray600}>Loading…</Txt>
           ) : !list.length ? (
-            <Box shadow={4} style={{ backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, borderRadius: 18, padding: 16, gap: 6 }}>
-              <Txt size={15} weight={700}>No requests yet</Txt>
-              <Txt size={14} lh={1.5} color={colors.gray800}>A question about a booking, a payment or your account? Write to us and follow the answer here.</Txt>
+            <Box shadow={4} style={{ backgroundColor: colors.white, borderWidth: 1, borderColor: colors.hairline, borderRadius: 16, padding: 16, gap: 6 }}>
+              <Txt size={17} weight={700}>No requests yet</Txt>
+              <Txt size={13} lh={1.5} color={colors.gray800}>A question about a booking, a payment or your account? Write to us and follow the answer here.</Txt>
             </Box>
           ) : list.map((r) => (
             <Pressable key={r.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/support/[id]', params: { id: r.id } })}>
-              <Box shadow={4} style={{ backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16 }}>
+              <Box shadow={4} style={{ backgroundColor: colors.white, borderWidth: 1, borderColor: colors.hairline, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16 }}>
                 <Row style={{ justifyContent: 'space-between', gap: 8 }}>
                   <Row style={{ gap: 6, flexShrink: 1 }}>
                     {r.unread ? <View accessibilityLabel={t('New reply')} style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: colors.pink }} /> : null}
-                    <Txt size={12} weight={700} color={colors.gray600} raw style={{ flexShrink: 1 }}>{`${keepNumbers(r.number)} · ${t(CATEGORY_LABEL[r.category] ?? 'Question')}`}</Txt>
+                    <Txt size={13} weight={700} color={colors.gray600} raw style={{ flexShrink: 1 }}>{`${keepNumbers(r.number)} · ${t(CATEGORY_LABEL[r.category] ?? 'Question')}`}</Txt>
                   </Row>
                   <View style={{ backgroundColor: STATUS_STYLE[r.status].bg, borderRadius: 999, paddingVertical: 3, paddingHorizontal: 10 }}>
-                    <Txt size={12} weight={700} color={STATUS_STYLE[r.status].fg}>{STATUS_LABEL[r.status]}</Txt>
+                    <Txt size={13} weight={700} color={STATUS_STYLE[r.status].fg}>{STATUS_LABEL[r.status]}</Txt>
                   </View>
                 </Row>
-                <Txt size={16} weight={700} raw={ownWords(r.source)} numberOfLines={2} style={{ marginTop: 6 }}>{r.subject}</Txt>
+                <Txt size={17} weight={700} raw={ownWords(r.source)} numberOfLines={2} style={{ marginTop: 6 }}>{r.subject}</Txt>
                 <Txt size={13} weight={r.unread ? 700 : 400} color={r.unread ? colors.ink : colors.gray600} style={{ marginTop: 4 }}>{subline(r)}</Txt>
               </Box>
             </Pressable>

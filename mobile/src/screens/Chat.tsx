@@ -2,14 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, font } from '../theme';
+import { colors, font, shadows } from '../theme';
 import { notifWhen, ST, tabOf } from '../data';
 import { useStore } from '../store';
 import { api, ApiError, wsUrl } from '../api';
 import { asksForCode, sharesCode } from '../lib/meetCode';
 import { bookAgain, goBack, openCustomer, toBookings } from '../nav';
 import { Icon } from '../ui/Icon';
-import { Box, Enter, Row, Txt, TypingDots, Photo } from '../ui/primitives';
+import { Enter, Row, Txt, TypingDots, Photo } from '../ui/primitives';
 import { CircleButton, PrimaryButton, TextButton, useKeyboardShown, usePullRefresh } from '../ui/common';
 import { convoContext } from './Messages';
 import { locale, t } from '../i18n';
@@ -43,7 +43,7 @@ export default function Chat() {
   const lastTypingSent = useRef(0);
   const refresh = usePullRefresh(() => load());
   const keyboard = useKeyboardShown();
-  const barBottom = keyboard ? 10 : Math.max(30, insets.bottom + 8);
+  const barBottom = keyboard ? 8 : Math.max(16, insets.bottom);
 
   // Opened from a notification before the inbox loaded: fetch it once, then give up gracefully.
   const [missing, setMissing] = useState(false);
@@ -128,8 +128,8 @@ export default function Chat() {
       <View style={{ flex: 1, backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 28 }}>
         {missing ? (
           <>
-            <Txt size={16} weight={700} align="center">This chat isn’t available</Txt>
-            <PrimaryButton label="Back" height={46} radius={14} size={14} onPress={() => goBack()} style={{ alignSelf: 'stretch' }} />
+            <Txt size={17} weight={700} align="center">This chat isn’t available</Txt>
+            <PrimaryButton label="Back" height={48} size={17} onPress={() => goBack()} style={{ alignSelf: 'stretch' }} />
           </>
         ) : (
           <ActivityIndicator color={colors.ink} />
@@ -205,40 +205,38 @@ export default function Chat() {
   }
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.cream }}>
-      <Row style={{ paddingTop: insets.top + 4, paddingHorizontal: 12, paddingBottom: 10, backgroundColor: colors.white, borderBottomWidth: 2, borderBottomColor: colors.ink, gap: 10 }}>
-        <CircleButton icon="chevron-left" label="Back" size={40} iconSize={24} border={0} bg="transparent" onPress={() => goBack()} />
-        <Pressable accessibilityRole="button" disabled={!isComp} onPress={() => openCustomer(x.customerId)} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ width: 40, height: 40, borderRadius: 14, overflow: 'hidden' }}><Photo hue={x.hue} url={x.photoUrl} /></View>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Row style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 8, gap: 8 }}>
+        <CircleButton icon="chevron-left" label="Back" onPress={() => goBack()} />
+        <Pressable accessibilityRole="button" disabled={!isComp} onPress={() => openCustomer(x.customerId)} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ width: 48, height: 48, borderRadius: 999, overflow: 'hidden' }}><Photo hue={x.hue} url={x.photoUrl} /></View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt size={16} weight={700}>{name}</Txt>
+          <Txt size={17} weight={700} numberOfLines={1}>{name}</Txt>
           {typing ? (
-            <Txt size={12} weight={600} color={colors.greenDeep}>typing…</Txt>
+            <Txt size={13} weight={700} color={colors.green}>typing…</Txt>
           ) : (
-            <Txt size={12} color={colors.gray600}>{isComp ? 'Customer · tap to see their profile' : 'Usually replies within 2 hours'}</Txt>
+            <Txt size={13} color={colors.gray600} numberOfLines={1}>{isComp ? 'Customer · tap to see their profile' : 'Usually replies within 2 hours'}</Txt>
           )}
         </View>
         </Pressable>
-        <CircleButton icon="ellipsis" label="More options" size={40} iconSize={22} border={0} bg="transparent" onPress={() => useStore.getState().openSheet('chatmenu', { sheetChat: id })} />
+        <CircleButton icon="ellipsis" label="More options" onPress={() => useStore.getState().openSheet('chatmenu', { sheetChat: id })} />
       </Row>
 
       {st ? (
-        <Box shadow={3} style={{ marginTop: 10, marginHorizontal: 12, borderRadius: 14 }}>
-          <Pressable accessibilityRole="button" onPress={openCtx} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white }}>
-            <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center' }}><Icon name="calendar" size={16} /></View>
-            <Txt size={13} weight={600} style={{ flex: 1 }} numberOfLines={1}>{convoContext(x)}</Txt>
-            <View style={{ height: 22, paddingHorizontal: 8, borderRadius: 999, backgroundColor: st.bg, justifyContent: 'center' }}>
-              <Txt size={11} weight={600} color={st.fg}>{st.l}</Txt>
-            </View>
-            <Icon name="chevron-right" size={16} color={colors.gray400} />
-          </Pressable>
-        </Box>
+        <Pressable accessibilityRole="button" onPress={openCtx} style={({ pressed }) => [{ marginTop: 8, marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, paddingVertical: 8, paddingLeft: 16, paddingRight: 8, borderRadius: 24, backgroundColor: colors.sun, opacity: pressed ? 0.85 : 1 }, shadows.soft]}>
+          <Icon name="ticket" size={20} />
+          <Txt size={13} weight={700} style={{ flex: 1 }} numberOfLines={1}>{convoContext(x)}</Txt>
+          <View style={{ height: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.white, justifyContent: 'center' }}>
+            <Txt size={13} weight={700} color={st.fg === colors.white ? colors.ink : st.fg}>{st.l}</Txt>
+          </View>
+          <Icon name="chevron-right" size={20} color={colors.gray600} />
+        </Pressable>
       ) : null}
 
       <ScrollView
         ref={scroller}
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingTop: 14, paddingHorizontal: 14, paddingBottom: 10, gap: 6 }}
+        contentContainerStyle={{ paddingTop: 16, paddingHorizontal: 16, paddingBottom: 8, gap: 8 }}
         onContentSizeChange={() => {
           if (keepPlace.current) { keepPlace.current = false; return; }
           scroller.current?.scrollToEnd({ animated: true });
@@ -247,27 +245,29 @@ export default function Chat() {
         refreshControl={refresh}
       >
         {earlier !== 'none' ? (
-          <TextButton label={earlier === 'busy' ? 'Loading…' : 'Load earlier messages'} size={13} onPress={() => void loadEarlier()} style={{ alignSelf: 'center', paddingVertical: 10 }} />
+          <TextButton label={earlier === 'busy' ? 'Loading…' : 'Load earlier messages'} size={13} onPress={() => void loadEarlier()} style={{ alignSelf: 'center', minHeight: 48 }} />
         ) : null}
         {msgs && !msgs.length && open ? (
-          <Txt size={13} lh={1.5} color={colors.gray600} align="center" style={{ marginVertical: 30, alignSelf: 'center', maxWidth: 260 }}>
+          <Txt size={13} color={colors.gray600} align="center" style={{ marginVertical: 32, alignSelf: 'center', maxWidth: 264 }}>
             Say hello and suggest a plan. Keep it respectful, public and on ZeitMit.
           </Txt>
         ) : null}
         {rows.map((m, i) =>
           'sep' in m ? (
-            <Txt key={'s' + i} size={11} weight={600} ls={0.06} color={colors.gray500} style={{ alignSelf: 'center', marginTop: 10, marginBottom: 4, textTransform: 'uppercase' }}>{m.sep}</Txt>
+            <View key={'s' + i} style={{ alignSelf: 'center', marginTop: 8, marginBottom: 4, height: 24, paddingHorizontal: 12, borderRadius: 999, backgroundColor: 'rgba(17,17,17,.06)', justifyContent: 'center' }}>
+              <Txt size={13} weight={700} color={colors.gray600}>{m.sep}</Txt>
+            </View>
           ) : (
             <Enter key={m.id} style={{ alignItems: m.me ? 'flex-end' : 'flex-start', opacity: m.pending ? 0.6 : 1 }}>
-              <View style={{ maxWidth: '76%', paddingTop: 10, paddingHorizontal: 14, paddingBottom: 8, borderWidth: 1, borderColor: colors.ink, backgroundColor: m.me ? colors.ink : colors.white, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderBottomLeftRadius: m.me ? 20 : 6, borderBottomRightRadius: m.me ? 6 : 20 }}>
-                <Txt raw size={15} lh={1.4} color={m.me ? colors.white : colors.ink}>{m.t}</Txt>
-                <Txt size={11} color={m.me ? 'rgba(255,255,255,.8)' : colors.gray500} align="right" style={{ marginTop: 3 }}>{timeOf(m.at)}</Txt>
+              <View style={[{ maxWidth: '78%', paddingTop: 12, paddingHorizontal: 16, paddingBottom: 8, backgroundColor: m.me ? colors.ink : colors.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderBottomLeftRadius: m.me ? 24 : 8, borderBottomRightRadius: m.me ? 8 : 24 }, m.me ? null : shadows.soft]}>
+                <Txt raw size={17} color={m.me ? colors.white : colors.ink}>{m.t}</Txt>
+                <Txt size={13} color={m.me ? 'rgba(255,255,255,.7)' : colors.gray500} align="right">{timeOf(m.at)}</Txt>
               </View>
               {/* Someone asks for a code in chat: remind the customer it's only for in person. */}
               {!m.me && !isComp && open && asksForCode(m.t) ? (
-                <Row style={{ maxWidth: '86%', gap: 6, alignItems: 'flex-start', marginTop: 6, marginBottom: 2, paddingHorizontal: 4 }}>
-                  <Icon name="shield-alert" size={14} color={colors.redDeep} />
-                  <Txt size={12} lh={1.4} color={colors.gray800} style={{ flexShrink: 1 }}>Never send your meet code in chat. Show it only in person, when you meet.</Txt>
+                <Row style={{ maxWidth: '86%', gap: 8, alignItems: 'flex-start', marginTop: 8, paddingHorizontal: 4 }}>
+                  <Icon name="shield-alert" size={16} color={colors.redDeep} />
+                  <Txt size={13} color={colors.gray800} style={{ flexShrink: 1 }}>Never send your meet code in chat. Show it only in person, when you meet.</Txt>
                 </Row>
               ) : null}
             </Enter>
@@ -275,31 +275,31 @@ export default function Chat() {
         )}
         {typing ? (
           // Same shape as a received message, sized to the dots (a shadowed Box would stretch here on Android).
-          <View accessibilityLabel={t(`${name} is typing`)} style={{ alignSelf: 'flex-start', height: 40, justifyContent: 'center', paddingHorizontal: 16, borderWidth: 1, borderColor: colors.ink, backgroundColor: colors.white, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderBottomRightRadius: 20, borderBottomLeftRadius: 6 }}>
+          <View accessibilityLabel={t(`${name} is typing`)} style={[{ alignSelf: 'flex-start', height: 40, justifyContent: 'center', paddingHorizontal: 16, backgroundColor: colors.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderBottomRightRadius: 24, borderBottomLeftRadius: 8 }, shadows.soft]}>
             <TypingDots />
           </View>
         ) : null}
       </ScrollView>
 
       {!open ? (
-        <View style={{ paddingTop: 14, paddingHorizontal: 20, paddingBottom: barBottom, backgroundColor: colors.white, borderTopWidth: 2, borderTopColor: colors.ink, gap: 10 }}>
-          <Row style={{ gap: 10, alignItems: 'flex-start' }}>
-            <Icon name="lock" size={18} color={colors.gray600} />
-            <Txt size={13} lh={1.45} color={colors.gray800} style={{ flex: 1 }}>
+        <View style={[{ marginHorizontal: 16, marginBottom: barBottom, padding: 16, borderRadius: 24, backgroundColor: colors.white, gap: 8 }, shadows.card]}>
+          <Row style={{ gap: 8, alignItems: 'flex-start' }}>
+            <Icon name="lock" size={20} color={colors.gray600} />
+            <Txt size={13} color={colors.gray800} style={{ flex: 1 }}>
               {x.status === 'completed' ? 'You’ve met, so this booking’s chat has ended.' : x.status === 'cancelled' ? 'This booking was cancelled, so its chat has ended.' : 'Chat opens with a paid booking. Each booking has its own chat.'}
             </Txt>
           </Row>
-          {!isComp && x ? <PrimaryButton label="Book again" height={46} radius={14} size={14} onPress={() => bookAgain(x.cid)} /> : null}
+          {!isComp && x ? <PrimaryButton label="Book again" height={48} size={17} onPress={() => bookAgain(x.cid)} /> : null}
         </View>
       ) : (
-      <View style={{ paddingTop: 10, paddingHorizontal: 12, paddingBottom: barBottom, backgroundColor: colors.white, borderTopWidth: 2, borderTopColor: colors.ink, gap: 8 }}>
+      <View style={{ paddingTop: 8, paddingHorizontal: 16, paddingBottom: barBottom, gap: 8 }}>
       {note ? (
-        <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, backgroundColor: codeNote ? colors.redSoft : colors.butter }}>
-          <Icon name={codeNote ? 'lock' : 'info'} size={16} color={codeNote ? colors.redDeep : colors.ink} style={{ marginTop: 1 }} />
-          <Txt size={13} lh={1.4} color={colors.ink} style={{ flex: 1 }}>{note}</Txt>
+        <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', paddingVertical: 8, paddingHorizontal: 16, borderRadius: 16, backgroundColor: codeNote ? colors.redSoft : colors.butter }}>
+          <Icon name={codeNote ? 'lock' : 'info'} size={16} color={codeNote ? colors.redDeep : colors.ink} />
+          <Txt size={13} color={colors.ink} style={{ flex: 1 }}>{note}</Txt>
         </View>
       ) : null}
-      <Row style={{ gap: 8 }}>
+      <Row style={[{ gap: 8, height: 64, paddingLeft: 8, paddingRight: 8, borderRadius: 999, backgroundColor: colors.white }, shadows.float]}>
         <TextInput
           value={draft}
           onChangeText={onDraft}
@@ -309,10 +309,10 @@ export default function Chat() {
           accessibilityLabel={t('Message')}
           placeholder={t(`Message ${name.split(' ')[0]}…`)}
           placeholderTextColor={colors.gray500}
-          style={[font('body'), { flex: 1, minWidth: 0, height: 46, paddingHorizontal: 18, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.sun, fontSize: 15, color: colors.ink, outlineStyle: 'none' } as object]}
+          style={[font('body'), { flex: 1, minWidth: 0, height: 48, paddingHorizontal: 16, borderRadius: 999, backgroundColor: 'transparent', fontSize: 17, color: colors.ink, outlineStyle: 'none' } as object]}
         />
-        <Pressable accessibilityRole="button" accessibilityLabel={t('Send')} aria-disabled={!canSend} onPress={() => void send()} style={{ width: 46, height: 46, borderRadius: 999, backgroundColor: canSend ? colors.ink : colors.track, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="arrow-up" size={20} color={canSend ? colors.white : colors.gray500} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Send')} aria-disabled={!canSend} onPress={() => void send()} style={{ width: 48, height: 48, borderRadius: 999, backgroundColor: canSend ? colors.ink : colors.track, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="arrow-up" size={20} color={canSend ? colors.sun : colors.gray500} />
         </Pressable>
       </Row>
       </View>

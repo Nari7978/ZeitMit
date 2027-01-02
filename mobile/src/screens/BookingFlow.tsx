@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Linking, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, font } from '../theme';
+import { colors, font, shadows } from '../theme';
 import { AM, boundariesOf, BSTEPS, eur, isVideo, kindOf, kindsOf, lengthLabel, MAX_MINUTES, MIN_MINUTES, noticeLabel, placeFor, placeOr, rateWithFee, ROM, slotDay, type ActId, type Kind } from '../data';
 import { daysOf, deadlineFor, earliestNow, firstStart, freeFrom, otherZone, timeOf, useAvailability } from '../lib/avail';
 import { cityOf } from '../lib/tz';
@@ -14,6 +14,9 @@ import { Box, Confetti, Enter, H, Ring, Row, Txt, Photo } from '../ui/primitives
 import { DayBar, DayStrip, LengthPicker, spanText, StartPicker } from '../ui/TimePicker';
 import { CircleButton, PrimaryButton, TextButton, Unavailable, useKeyboardShown, useTopPad } from '../ui/common';
 import { t } from '../i18n';
+import { Ambient, Sparkle } from '../ui/playful';
+
+const TILES = [colors.peach, colors.lilac, colors.blush, colors.mintSoft, colors.sky, colors.butter];
 
 /** `start`: unix; `minutes`: the length. */
 type Draft = { act: ActId | null; date: string | null; start: number | null; minutes: number | null; place: string; note: string; agree: boolean };
@@ -134,7 +137,7 @@ export default function BookingFlow() {
     scroller.current?.scrollTo({ y: 0, animated: false });
   }, [step]);
   if (!c && listLoaded) return <Unavailable title="This companion isn’t available" body="They may have paused or removed their profile." />;
-  if (!c) return <View style={{ flex: 1, backgroundColor: colors.sun, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.ink} /></View>;
+  if (!c) return <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.ink} /></View>;
 
   // Priced by the minute, in cents, as the server does: rate × minutes ÷ 60, plus the 10% fee.
   const sub = b.minutes ? Math.round((c.rate * 100 * b.minutes) / 60) : 0;
@@ -194,40 +197,43 @@ export default function BookingFlow() {
 
   if (done) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.sun, alignItems: 'center', justifyContent: 'center', paddingTop: 60, paddingHorizontal: 28, paddingBottom: 40, gap: 12 }}>
-        <View style={{ width: 100, height: 100, marginBottom: 16, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ flex: 1, backgroundColor: colors.sun, alignItems: 'center', justifyContent: 'center', paddingTop: 56, paddingHorizontal: 24, paddingBottom: 40, gap: 8 }}>
+        <Ambient kind="light" />
+        <Sparkle size={24} color={colors.pink} style={{ position: 'absolute', top: 120, left: 48 }} />
+        <Sparkle size={16} color={colors.ink} style={{ position: 'absolute', top: 96, right: 64 }} />
+        <View style={{ width: 104, height: 104, marginBottom: 16, alignItems: 'center', justifyContent: 'center' }}>
           <Ring size={100} color={colors.pink} />
           <Confetti />
-          <Enter kind="pop" style={{ width: 100, height: 100, borderRadius: 999, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+          <Enter kind="pop" style={[{ width: 104, height: 104, borderRadius: 999, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }, shadows.button]}>
             <Enter kind="pop" delay={260}>
               <Icon name="check" size={48} color={colors.sun} />
             </Enter>
           </Enter>
         </View>
         {/* Every booking is a request: it's confirmed once the companion accepts. */}
-        <Enter kind="rise" delay={320}><H size={28} ls={-0.03} align="center">Paid & request sent</H></Enter>
+        <Enter kind="rise" delay={320}><H size={34} ls={-0.03} align="center">Paid & request sent</H></Enter>
         <Enter kind="rise" delay={420}>
-          <Txt size={15} lh={1.55} color={colors.gray800} align="center">
+          <Txt size={17} color={colors.gray600} align="center">
             {video
               ? `You paid ${total}. ${c.name} has until ${until} to accept. Once they do, join from Bookings from 10 minutes before the start. ZeitMit holds the money until the video date ends. If they decline or don’t accept in time, you get a full refund.`
               : `You paid ${total}. ZeitMit holds it safely until you meet. ${c.name} has until ${until} to accept. If they decline or don’t accept in time, you get a full refund.`}
           </Txt>
         </Enter>
         <Enter kind="rise" delay={540} style={{ width: '100%' }}>
-        <Box shadow={4} fit style={{ width: '100%', marginTop: 12, padding: 16, borderRadius: 18, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 48, height: 48, borderRadius: 14, overflow: 'hidden' }}><Photo hue={c.hue} url={c.photoUrl} /></View>
+        <Box shadow={4} fit style={{ width: '100%', marginTop: 16, padding: 16, borderRadius: 24, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <View style={{ width: 48, height: 48, borderRadius: 999, overflow: 'hidden' }}><Photo hue={c.hue} url={c.photoUrl} /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Txt size={15} weight={700}>{actLabel} · {durLabel}</Txt>
+            <Txt size={17} weight={700}>{actLabel} · {durLabel}</Txt>
             <Txt size={13} color={colors.gray600}>{dayLabel} · {when}</Txt>
           </View>
-          <Txt size={15} weight={700}>{total}</Txt>
+          <Txt size={17} weight={700}>{total}</Txt>
         </Box>
         </Enter>
-        <Enter kind="fade" delay={700}><Txt size={12} color={colors.gray600} align="center">Free cancellation until it’s accepted. After that, the service fee isn’t refundable.</Txt></Enter>
-        <View style={{ width: '100%', gap: 6, marginTop: 16 }}>
+        <Enter kind="fade" delay={700}><Txt size={13} color={colors.gray600} align="center">Free cancellation until it’s accepted. After that, the service fee isn’t refundable.</Txt></Enter>
+        <View style={{ width: '100%', gap: 8, marginTop: 16 }}>
           <PrimaryButton label="View in Bookings" onPress={() => toBookings('pending')} />
           <View style={{ alignItems: 'center' }}>
-            <TextButton label="Back to Discover" size={15} onPress={() => router.dismissTo('/')} style={{ paddingVertical: 12 }} />
+            <TextButton label="Back to Discover" onPress={() => router.dismissTo('/')} style={{ minHeight: 48 }} />
           </View>
         </View>
       </View>
@@ -235,9 +241,9 @@ export default function BookingFlow() {
   }
 
   const zoneNote = zone ? (
-    <Row style={{ gap: 6, marginTop: 10, alignItems: 'flex-start' }}>
-      <Icon name="globe" size={14} color={colors.gray600} style={{ marginTop: 2 }} />
-      <Txt size={13} lh={1.45} color={colors.gray600} style={{ flex: 1 }}>{`Times are in your time zone. ${c.name}’s hours are set in ${cityOf(zone)} time.`}</Txt>
+    <Row style={{ gap: 8, marginTop: 8, alignItems: 'flex-start' }}>
+      <Icon name="globe" size={16} color={colors.gray600} />
+      <Txt size={13} color={colors.gray600} style={{ flex: 1 }}>{`Times are in your time zone. ${c.name}’s hours are set in ${cityOf(zone)} time.`}</Txt>
     </Row>
   ) : null;
   // How long, in one place for both ways of booking: the common lengths with their price (fee included), any other length,
@@ -245,93 +251,94 @@ export default function BookingFlow() {
   const lengthPart = b.start !== null && fits ? (
     <View>
       <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-        <Txt size={17} weight={700}>How long?</Txt>
+        <Txt kind="display" weight={700} size={22} ls={-0.02}>How long?</Txt>
         {b.minutes ? <EndsChip start={b.start} minutes={b.minutes} dst={day?.dst} /> : null}
       </Row>
-      <Txt size={13} color={colors.gray600} style={{ marginTop: 2, marginBottom: 12 }}>{`${eur(rateWithFee(c.rate))} per hour incl. fee, charged by the minute.`}</Txt>
+      <Txt size={13} color={colors.gray600} style={{ marginBottom: 16 }}>{`${eur(rateWithFee(c.rate))} per hour incl. fee, charged by the minute.`}</Txt>
       <LengthPicker video={kind === 'video'} minutes={b.minutes} min={minLen} max={room} rate={c.rate} onChange={(m) => upd({ minutes: m })}
         note={`Up to ${lengthLabel(room)} from ${timeOf(b.start, day?.dst)}.`} />
     </View>
   ) : null;
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.sun }}>
-      <Row style={{ paddingTop: top, paddingHorizontal: 16, gap: 10 }}>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Ambient kind="sun" />
+      <Row style={{ paddingTop: top, paddingHorizontal: 24, gap: 8 }}>
         <CircleButton icon="chevron-left" label="Back" onPress={back} />
         <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
           <Row style={{ gap: 8, maxWidth: '100%' }}>
-            <View style={{ width: 34, height: 34, borderRadius: 12, borderWidth: 2, borderColor: colors.ink, overflow: 'hidden' }}><Photo hue={c.hue} url={c.photoUrl} /></View>
+            <View style={{ width: 32, height: 32, borderRadius: 999, overflow: 'hidden' }}><Photo hue={c.hue} url={c.photoUrl} /></View>
             <Txt size={17} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>Book {c.name}</Txt>
           </Row>
-          {quick ? <Txt size={12} color={colors.gray600} numberOfLines={1} style={{ marginTop: 2 }}>{kind === 'video' ? 'Video date' : 'Next free time'}</Txt> : null}
+          {quick ? <Txt size={13} color={colors.gray600} numberOfLines={1} style={{ marginTop: 2 }}>{kind === 'video' ? 'Video date' : 'Next free time'}</Txt> : null}
         </View>
-        <CircleButton icon="x" label="Close" iconSize={19} onPress={close} />
+        <CircleButton icon="x" label="Close" onPress={close} />
       </Row>
       {/* The steps by name, the ones done ticked off. Read out as one line ("Step 2 of 4 · Date & time"). */}
       {!quick ? (
         <View accessible accessibilityRole="progressbar" accessibilityLabel={t(`Step ${at + 1} of ${order.length} · ${stepLabel}`)} accessibilityValue={{ min: 1, max: order.length, now: at + 1 }}
-          style={{ flexDirection: 'row', gap: 6, paddingTop: 14, paddingHorizontal: 16 }}>
+          style={{ flexDirection: 'row', gap: 8, paddingTop: 16, paddingHorizontal: 24 }}>
           {order.map((n, i) => {
             const past = i < at, cur = i === at;
             return (
-              <View key={n} style={{ flex: 1, minWidth: 0, height: 32, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4, backgroundColor: past ? colors.ink : cur ? colors.white : colors.hairline, borderWidth: cur ? 2 : 0, borderColor: colors.ink }}>
-                {past ? <Icon name="check" size={13} color={colors.sun} /> : null}
-                <Txt raw size={13} weight={700} numberOfLines={1} color={past ? colors.sun : cur ? colors.ink : colors.gray600}>{past ? t(pillOf(n)) : `${i + 1} · ${t(pillOf(n))}`}</Txt>
+              <View key={n} style={{ flex: 1, minWidth: 0, gap: 8 }}>
+                <View style={{ height: 8, borderRadius: 4, backgroundColor: past ? colors.ink : cur ? colors.pink : 'rgba(17,17,17,.1)' }} />
+                <Txt raw size={13} weight={cur ? 700 : 500} numberOfLines={1} color={past || cur ? colors.ink : colors.gray600}>{t(pillOf(n))}</Txt>
               </View>
             );
           })}
         </View>
       ) : null}
 
-      <ScrollView ref={scroller} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, paddingTop: 22 }}>
+      <ScrollView ref={scroller} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 24, paddingBottom: 24 }}>
         {quick && (
           <>
-            <Box shadow={4} shadowColor={colors.greenDeep} style={{ padding: 18, borderRadius: 20, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.mintSoft, gap: 4 }}>
-              <Row style={{ gap: 7 }}>
-                <View style={{ width: 9, height: 9, borderRadius: 999, backgroundColor: b.start !== null ? colors.green : colors.gray400 }} />
-                <Txt size={13} weight={600} color={colors.gray800}>{b.start !== null ? (kind === 'video' ? 'Next free video date' : 'Next free') : !a ? 'Checking…' : 'Nothing free this week'}</Txt>
+            <Box style={{ padding: 24, borderRadius: 32, backgroundColor: colors.mintSoft, gap: 4 }}>
+              <Row style={{ gap: 8 }}>
+                <View style={{ width: 10, height: 10, borderRadius: 999, backgroundColor: b.start !== null ? colors.greenDot : colors.gray400 }} />
+                <Txt size={13} weight={700} color={colors.green}>{b.start !== null ? (kind === 'video' ? 'Next free video date' : 'Next free') : !a ? 'Checking…' : 'Nothing free this week'}</Txt>
               </Row>
-              {b.start !== null ? <H size={26} ls={-0.02}>{whenAt(b.start)}</H> : null}
-              <Txt size={13} lh={1.45} color={colors.gray800}>
+              {b.start !== null ? <H size={22} ls={-0.02}>{whenAt(b.start)}</H> : null}
+              <Txt size={13} color={colors.gray600}>
                 {b.start !== null ? `${c.name} is free for up to ${lengthLabel(room)} from then.` : !a ? ' ' : 'Try again later: times free up when bookings are cancelled.'}
               </Txt>
               {b.start !== null && deadline ? (
-                <Row style={{ gap: 6, marginTop: 4, alignItems: 'flex-start' }}>
-                  <Icon name="hourglass" size={14} color={colors.greenDeep} style={{ marginTop: 2 }} />
-                  <Txt size={13} weight={600} lh={1.45} color={colors.greenDeep} style={{ flex: 1 }}>{`${c.name} has until ${untilLabel(deadline)} to accept, or you get a full refund.`}</Txt>
+                <Row style={{ gap: 8, marginTop: 4, alignItems: 'flex-start' }}>
+                  <Icon name="hourglass" size={16} color={colors.green} />
+                  <Txt size={13} weight={700} color={colors.green} style={{ flex: 1 }}>{`${c.name} has until ${untilLabel(deadline)} to accept, or you get a full refund.`}</Txt>
                 </Row>
               ) : null}
             </Box>
             {zoneNote}
-            <Txt size={17} weight={700} style={{ marginTop: 24, marginBottom: 10 }}>What would you like to do?</Txt>
+            <Txt kind="display" weight={700} size={22} ls={-0.02} style={{ marginTop: 32, marginBottom: 16 }}>What would you like to do?</Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {acts.map((x) => {
                 const on = b.act === x;
                 return (
                   <Pressable key={x} accessibilityRole="radio" aria-checked={on} onPress={() => pickAct(x)}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: 42, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: on ? colors.ink : colors.white }}>
-                    <Icon name={AM[x].icon} size={16} color={on ? colors.white : colors.ink} />
-                    <Txt size={14} weight={600} color={on ? colors.white : colors.ink}>{AM[x].label}</Txt>
+                    style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, paddingHorizontal: 16, borderRadius: 999, backgroundColor: on ? colors.ink : colors.white }, on ? shadows.button : shadows.soft]}>
+                    <Icon name={AM[x].icon} size={20} color={on ? colors.white : colors.ink} />
+                    <Txt size={17} weight={700} color={on ? colors.white : colors.ink}>{AM[x].label}</Txt>
                   </Pressable>
                 );
               })}
             </View>
-            {lengthPart ? <View style={{ marginTop: 24 }}>{lengthPart}</View> : null}
+            {lengthPart ? <View style={{ marginTop: 32 }}>{lengthPart}</View> : null}
             {kind === 'video' ? (
               <Row style={{ marginTop: 16, gap: 8 }}>
-                <Icon name="video" size={15} color={colors.gray600} />
+                <Icon name="video" size={16} color={colors.gray600} />
                 <Txt size={13} color={colors.gray600}>Video call in the app</Txt>
               </Row>
             ) : (
-              <View style={{ marginTop: 24 }}>
+              <View style={{ marginTop: 32 }}>
                 <PlaceField value={b.place} onChange={(v) => upd({ place: v })} area={c.area} name={c.name} />
               </View>
             )}
             {/* What's refundable, before paying with one tap (the step-by-step flow says it on its last step). */}
             {fits && b.minutes ? (
-              <Row style={{ marginTop: 14, gap: 8, alignItems: 'flex-start' }}>
-                <Icon name="rotate-ccw" size={15} color={colors.gray600} style={{ marginTop: 1 }} />
-                <Txt size={13} lh={1.45} color={colors.gray600} style={{ flex: 1 }}>
+              <Row style={{ marginTop: 16, gap: 8, alignItems: 'flex-start' }}>
+                <Icon name="rotate-ccw" size={16} color={colors.gray600} />
+                <Txt size={13} color={colors.gray600} style={{ flex: 1 }}>
                   {video
                     ? `Once ${c.name} accepts, the ${eur(fee / 100)} service fee isn’t refundable. If they’re not in the call for all of it, you pay only for the time they were.`
                     : `Once ${c.name} accepts, the ${eur(fee / 100)} service fee isn’t refundable.`}
@@ -340,23 +347,25 @@ export default function BookingFlow() {
             ) : null}
             {fits && b.minutes ? <NoWithdrawal /> : null}
             {isDateAct ? <Boundaries c={c} kind={kind} agree={b.agree} onToggle={() => upd({ agree: !b.agree })} /> : null}
-            <TextButton label="Pick another time" icon="calendar" size={14} weight={700} onPress={() => { setQuick(false); setStep(b.act || oneAct ? 2 : 1); }} style={{ alignSelf: 'center', marginTop: 18 }} />
+            <TextButton label="Pick another time" icon="calendar" onPress={() => { setQuick(false); setStep(b.act || oneAct ? 2 : 1); }} style={{ alignSelf: 'center', marginTop: 16, minHeight: 48 }} />
           </>
         )}
         {!quick && step === 1 && (
           <>
             <StepTitle title="What would you like to do?" sub={`${c.name} offers these activities.`} />
-            <View style={{ gap: 10 }}>
-              {acts.map((x) => {
+            <View style={{ gap: 8 }}>
+              {acts.map((x, i) => {
                 const on = b.act === x;
                 return (
-                  <Pressable key={x} accessibilityRole="radio" aria-checked={on} onPress={() => pickAct(x)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, borderWidth: on ? 2 : 1.5, borderColor: colors.ink, backgroundColor: on ? colors.butter : colors.white }}>
-                    <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center' }}><Icon name={AM[x].icon} size={20} /></View>
+                  <Pressable key={x} accessibilityRole="radio" aria-checked={on} onPress={() => pickAct(x)} style={[{ flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 80, paddingVertical: 12, paddingLeft: 16, paddingRight: 16, borderRadius: 24, borderWidth: 2, borderColor: on ? colors.ink : 'transparent', backgroundColor: on ? colors.cream : colors.white }, shadows.soft]}>
+                    <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: TILES[i % TILES.length], alignItems: 'center', justifyContent: 'center' }}><Icon name={AM[x].icon} size={20} /></View>
                     <View style={{ flex: 1 }}>
-                      <Txt size={16} weight={600}>{AM[x].label}</Txt>
-                      <Txt size={13} color={colors.gray600} style={{ marginTop: 2 }}>{AM[x].desc}</Txt>
+                      <Txt size={17} weight={700}>{AM[x].label}</Txt>
+                      <Txt size={13} color={colors.gray600}>{AM[x].desc}</Txt>
                     </View>
-                    <View style={{ width: 22, height: 22, borderRadius: 999, borderWidth: on ? 6 : 2, borderColor: colors.ink }} />
+                    <View style={{ width: 24, height: 24, borderRadius: 999, borderWidth: on ? 0 : 2, borderColor: colors.outline, backgroundColor: on ? colors.ink : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                      {on ? <Icon name="check" size={16} color={colors.sun} strokeWidth={3} /> : null}
+                    </View>
                   </Pressable>
                 );
               })}
@@ -368,26 +377,26 @@ export default function BookingFlow() {
           <>
             <StepTitle title="When?" sub={free?.lead ? `${actLabel} · at least ${noticeLabel(free.lead)} ahead` : actLabel} />
             {!a ? (
-              <Txt size={14} color={colors.gray600}>Loading availability…</Txt>
+              <Txt size={13} color={colors.gray600}>Loading availability…</Txt>
             ) : (
               <>
                 <DayStrip days={days} selected={b.date} onPick={(d) => upd({ date: d, start: null })} />
                 {zoneNote}
                 {day && day.starts.length ? (
                   <>
-                    <Box shadow={4} style={{ marginTop: 16, padding: 16, gap: 14, borderRadius: 24, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
-                      <Txt raw size={16} weight={700}>{slotDay(day.date, 9).full}</Txt>
+                    <Box shadow={4} style={{ marginTop: 16, padding: 16, gap: 16, borderRadius: 24, backgroundColor: colors.white }}>
+                      <Txt raw size={17} weight={700}>{slotDay(day.date, 9).full}</Txt>
                       <DayBar day={day} pick={b.start !== null && b.minutes && b.minutes <= room ? [b.start, b.start + b.minutes * 60] : null} />
                       <StartPicker day={day} value={b.start !== null && day.starts.includes(b.start) ? b.start : null} onPick={(u) => {
                         const r = Math.min(maxLen, freeFrom(free!.open, u));
                         upd({ start: u, minutes: b.minutes && b.minutes <= r ? b.minutes : r >= minLen ? minLen : null });
                       }} />
                     </Box>
-                    {lengthPart ? <View style={{ marginTop: 22 }}>{lengthPart}</View> : null}
+                    {lengthPart ? <View style={{ marginTop: 32 }}>{lengthPart}</View> : null}
                   </>
                 ) : (
-                  <View style={{ marginTop: 24, padding: 18, borderRadius: 16, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.ink }}>
-                    <Txt size={14} color={colors.gray600} align="center">{days.some((d) => d.starts.length) ? 'Pick a day to see its free times.' : `${c.name} has nothing free in the next 7 days.`}</Txt>
+                  <View style={{ marginTop: 24, padding: 24, borderRadius: 24, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.line }}>
+                    <Txt size={13} color={colors.gray600} align="center">{days.some((d) => d.starts.length) ? 'Pick a day to see its free times.' : `${c.name} has nothing free in the next 7 days.`}</Txt>
                   </View>
                 )}
               </>
@@ -401,21 +410,21 @@ export default function BookingFlow() {
               <>
                 <StepTitle title="Where will you meet?" sub={`A public place. ${c.name} sees it with your request.`} />
                 <PlaceField value={b.place} onChange={(v) => upd({ place: v })} area={c.area} name={c.name} />
-                <Row style={{ marginTop: 18, gap: 12, padding: 16, borderRadius: 16, backgroundColor: colors.lilac, alignItems: 'flex-start' }}>
-                  <Icon name="shield-check" size={18} />
-                  <Txt size={13} lh={1.5} color={colors.gray800} style={{ flex: 1 }}>Always meet in a public place. ZeitMit never asks for your home address.</Txt>
+                <Row style={{ marginTop: 16, gap: 16, padding: 16, borderRadius: 24, backgroundColor: colors.lilac, alignItems: 'center' }}>
+                  <Icon name="shield-check" size={24} color={colors.violet} />
+                  <Txt size={13} color={colors.gray800} style={{ flex: 1 }}>Always meet in a public place. ZeitMit never asks for your home address.</Txt>
                 </Row>
               </>
             ) : null}
             {video
               ? <StepTitle title="Add a note" sub="Optional. Share what you have in mind." />
               : (
-                <Row style={{ marginTop: 24, marginBottom: 10, justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-                  <Txt size={17} weight={700}>Add a note</Txt>
+                <Row style={{ marginTop: 24, marginBottom: 8, justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                  <Txt size={13} weight={700}>Add a note</Txt>
                   <Txt size={13} color={colors.gray600}>Optional</Txt>
                 </Row>
               )}
-            <Box shadow={3} style={{ borderRadius: 16 }}>
+            <Box shadow={3} style={{ borderRadius: 24 }}>
               <TextInput
                 value={b.note}
                 onChangeText={(v) => upd({ note: v.slice(0, 240) })}
@@ -424,15 +433,15 @@ export default function BookingFlow() {
                 placeholderTextColor={colors.gray500}
                 multiline
                 textAlignVertical="top"
-                style={[font('body'), inputReset, { height: 130, padding: 16, borderRadius: 16, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, fontSize: 15, lineHeight: 22 }]}
+                style={[font('body'), inputReset, { height: 128, padding: 16, borderRadius: 24, backgroundColor: colors.white, fontSize: 17, lineHeight: 24 }]}
               />
             </Box>
-            <Txt size={12} color={colors.gray600} align="right" style={{ marginTop: 6 }}>{b.note.length}/240</Txt>
+            <Txt size={13} color={colors.gray600} align="right" style={{ marginTop: 8 }}>{b.note.length}/240</Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-              {['First time doing this', 'Practising my German', 'Happy to follow your lead'].map((x) => (
-                <Pressable key={x} accessibilityRole="button" onPress={() => upd({ note: ((b.note ? b.note + ' ' : '') + x + '.').slice(0, 240) })} style={[pill, { flexDirection: 'row', alignItems: 'center', gap: 5 }]}>
-                  <Icon name="plus" size={13} color={colors.gray600} />
-                  <Txt size={13}>{x}</Txt>
+              {['First time doing this', 'Practising my German', 'Happy to follow your lead'].map((x, i) => (
+                <Pressable key={x} accessibilityRole="button" onPress={() => upd({ note: ((b.note ? b.note + ' ' : '') + x + '.').slice(0, 240) })} style={[pill, { backgroundColor: TILES[i % TILES.length] }]}>
+                  <Icon name="plus" size={16} />
+                  <Txt size={13} weight={700}>{x}</Txt>
                 </Pressable>
               ))}
             </View>
@@ -441,30 +450,30 @@ export default function BookingFlow() {
 
         {!quick && step === 6 && (
           <>
-            <H size={30} ls={-0.03} style={{ marginBottom: 18 }}>Review your request</H>
-            <Box shadow={4} style={{ backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, borderRadius: 20, paddingVertical: 4, paddingHorizontal: 16 }}>
-              <ReviewRow icon="sparkles" label="Activity" value={actLabel} onEdit={() => setStep(1)} />
-              <ReviewRow icon="calendar" label="When" value={`${dayLabel} · ${when}`} onEdit={() => setStep(2)} />
-              <ReviewRow icon="clock" label="Duration" value={durLabel} onEdit={() => setStep(2)} />
+            <H size={34} ls={-0.03} style={{ marginBottom: 24 }}>Review your request</H>
+            <Box shadow={4} style={{ backgroundColor: colors.white, borderRadius: 24, paddingVertical: 4, paddingHorizontal: 16 }}>
+              <ReviewRow icon="sparkles" bg={colors.peach} label="Activity" value={actLabel} onEdit={() => setStep(1)} />
+              <ReviewRow icon="calendar" bg={colors.sun} label="When" value={`${dayLabel} · ${when}`} onEdit={() => setStep(2)} />
+              <ReviewRow icon="clock" bg={colors.sky} label="Duration" value={durLabel} onEdit={() => setStep(2)} />
               {video
-                ? <ReviewRow icon="video" label="Where" value={placeFor(b.act!, '')} />
-                : <ReviewRow icon="map-pin" label="Meeting place" value={placeOr(b.place.trim())} onEdit={() => setStep(4)} />}
-              <ReviewRow icon="message-square-text" label="Note" value={b.note || 'No note added'} onEdit={() => setStep(4)} last />
+                ? <ReviewRow icon="video" bg={colors.lilac} label="Where" value={placeFor(b.act!, '')} />
+                : <ReviewRow icon="map-pin" bg={colors.lilac} label="Meeting place" value={placeOr(b.place.trim())} onEdit={() => setStep(4)} />}
+              <ReviewRow icon="message-square-text" bg={colors.mintSoft} label="Note" value={b.note || 'No note added'} onEdit={() => setStep(4)} last />
             </Box>
-            <Box shadow={4} style={{ marginTop: 14, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, borderRadius: 20, padding: 16, gap: 10 }}>
+            <Box shadow={4} style={{ marginTop: 16, backgroundColor: colors.white, borderRadius: 24, padding: 24, gap: 8 }}>
               <PriceRow l="Hourly rate" r={eur(c.rate)} />
               <PriceRow l={`${eur(c.rate)} × ${durLabel}`} r={eur(sub / 100)} />
               <PriceRow l="Service fee (10%)" r={eur(fee / 100)} />
               {creditUse ? <PriceRow l="Gift credit" r={'−' + eur(creditUse / 100)} /> : null}
-              <View style={{ height: 1, backgroundColor: colors.ink }} />
+              <View style={{ height: 0, marginVertical: 8, borderTopWidth: 2, borderStyle: 'dashed', borderColor: colors.line }} />
               <Row style={{ justifyContent: 'space-between' }}>
-                <Txt size={16} weight={700}>Total payable</Txt>
-                <Txt size={16} weight={700}>{total}</Txt>
+                <Txt kind="display" weight={700} size={22}>Total payable</Txt>
+                <Txt kind="display" weight={800} size={22}>{total}</Txt>
               </Row>
             </Box>
             {isDateAct ? <Boundaries c={c} kind={kind} agree={b.agree} onToggle={() => upd({ agree: !b.agree })} /> : null}
-            <View style={{ marginTop: 14, gap: 8, padding: 16, borderRadius: 16, backgroundColor: colors.lilac }}>
-              <Txt size={14} weight={700}>How payment works</Txt>
+            <View style={{ marginTop: 16, gap: 8, padding: 24, borderRadius: 24, backgroundColor: colors.lilac }}>
+              <Txt size={17} weight={700}>How payment works</Txt>
               <Row style={{ gap: 4, alignItems: 'flex-start' }}>
                 <FlowStep icon="user" bg={colors.white} label={'You pay\nnow'} />
                 <Icon name="arrow-right" size={16} style={{ marginTop: 14 }} />
@@ -476,13 +485,13 @@ export default function BookingFlow() {
               </Row>
               {deadline ? (
                 <Row style={{ gap: 8, alignItems: 'flex-start' }}>
-                  <Icon name="hourglass" size={16} style={{ marginTop: 2 }} />
-                  <Txt size={13} lh={1.5} color={colors.gray800} style={{ flex: 1 }}>{`${c.name} has until ${untilLabel(deadline)} to accept.`}</Txt>
+                  <Icon name="hourglass" size={16} />
+                  <Txt size={13} color={colors.gray800} style={{ flex: 1 }}>{`${c.name} has until ${untilLabel(deadline)} to accept.`}</Txt>
                 </Row>
               ) : null}
               <Row style={{ gap: 8, alignItems: 'flex-start' }}>
-                <Icon name="rotate-ccw" size={16} style={{ marginTop: 2 }} />
-                <Txt size={13} lh={1.5} color={colors.gray800} style={{ flex: 1 }}>
+                <Icon name="rotate-ccw" size={16} />
+                <Txt size={13} color={colors.gray800} style={{ flex: 1 }}>
                   {video
                     ? `Full refund if ${c.name} declines or doesn’t accept in time. Once they accept, the ${eur(fee / 100)} service fee isn’t refundable: you get the rest back if you cancel 24+ hours before or within 10 minutes after they accept, or if ${c.name} cancels or doesn’t join.`
                     : `Full refund if ${c.name} declines or doesn’t accept in time. Once they accept, the ${eur(fee / 100)} service fee isn’t refundable: you get the rest back if you cancel 24+ hours before or within 10 minutes after they accept, or if ${c.name} cancels.`}
@@ -491,8 +500,8 @@ export default function BookingFlow() {
               <NoWithdrawal />
               {video ? (
                 <Row style={{ gap: 8, alignItems: 'flex-start' }}>
-                  <Icon name="video" size={16} style={{ marginTop: 2 }} />
-                  <Txt size={13} lh={1.5} color={colors.gray800} style={{ flex: 1 }}>{`If ${c.name} isn’t in the call for all of it, you pay only for the time they were.`}</Txt>
+                  <Icon name="video" size={16} />
+                  <Txt size={13} color={colors.gray800} style={{ flex: 1 }}>{`If ${c.name} isn’t in the call for all of it, you pay only for the time they were.`}</Txt>
                 </Row>
               ) : null}
             </View>
@@ -500,21 +509,22 @@ export default function BookingFlow() {
         )}
       </ScrollView>
 
-      <View style={{ paddingTop: 12, paddingHorizontal: 20, paddingBottom: keyboard ? 12 : Math.max(30, insets.bottom + 8), backgroundColor: colors.white, borderTopWidth: 2, borderTopColor: colors.ink, gap: 10 }}>
-        <Row style={{ gap: 14 }}>
+      {/* A floating glass bar, in the flow so the keyboard lifts it. */}
+      <View style={[{ marginTop: 8, marginHorizontal: 16, marginBottom: keyboard ? 8 : Math.max(16, insets.bottom), padding: 8, paddingLeft: 24, borderRadius: 999, backgroundColor: 'rgba(255,255,255,.94)', gap: 8 }, shadows.float]}>
+        <Row style={{ gap: 16, minHeight: 56 }}>
           {/* The plan so far and the total (or the hourly price, fee included, before a length is picked). The total keeps
               room for itself; on small phones a long button label (German) wraps instead. */}
           <View style={{ flex: 1, minWidth: 84 }}>
-            <Txt raw size={12} color={colors.gray600} numberOfLines={1}>{summary}</Txt>
-            <Row style={{ gap: 5, alignItems: 'baseline' }}>
-              <H size={24} ls={-0.02}>{b.minutes ? total : `${eur(rateWithFee(c.rate))}/h`}</H>
-              <Txt size={12} color={colors.gray600} numberOfLines={1} style={{ flexShrink: 1 }}>incl. fee</Txt>
+            <Txt raw size={13} color={colors.gray600} numberOfLines={1}>{summary}</Txt>
+            <Row style={{ gap: 4, alignItems: 'baseline' }}>
+              <H size={22} ls={-0.02}>{b.minutes ? total : `${eur(rateWithFee(c.rate))}/h`}</H>
+              <Txt size={13} color={colors.gray600} numberOfLines={1} style={{ flexShrink: 1 }}>incl. fee</Txt>
             </Row>
           </View>
-          {!payNow ? <PrimaryButton label={step === 4 && video && !b.note.trim() ? 'Skip for now' : 'Continue'} dim={!valid || busy} onPress={go} style={{ paddingHorizontal: 16, flexShrink: 1 }} /> : null}
+          {!payNow ? <PrimaryButton label={step === 4 && video && !b.note.trim() ? 'Skip for now' : 'Continue'} icon={valid && !busy ? 'arrow-right' : undefined} dim={!valid || busy} onPress={go} style={{ paddingHorizontal: 24, flexShrink: 1, flexDirection: 'row-reverse' }} /> : null}
         </Row>
         {/* Paying: the button gets the whole width (its label is long, more so in German). */}
-        {payNow ? <PrimaryButton label={busy ? 'Sending…' : 'Pay & send request'} dim={!valid || busy} onPress={go} /> : null}
+        {payNow ? <PrimaryButton label={busy ? 'Sending…' : 'Pay & send request'} dim={!valid || busy} onPress={go} style={{ marginLeft: -16 }} /> : null}
       </View>
     </KeyboardAvoidingView>
   );
@@ -525,8 +535,8 @@ function EndsChip({ start, minutes, dst }: { start: number; minutes: number; dst
   const end = start + minutes * 60;
   const nextDay = localAt(end).date !== localAt(start).date && localAt(end).time !== '00:00';
   return (
-    <Row style={{ gap: 5 }}>
-      <Icon name="clock" size={15} />
+    <Row style={[{ gap: 4, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.sun, transform: [{ rotate: '3deg' }] }, shadows.sticker]}>
+      <Icon name="clock" size={16} />
       <Txt raw size={13} weight={700}>{`${t(`Ends ${timeOf(end, dst)}`)}${nextDay ? ` ${t('(next day)')}` : ''}`}</Txt>
     </Row>
   );
@@ -544,28 +554,28 @@ function PlaceField({ value, onChange, area, name }: { value: string; onChange: 
     <View>
       <Row style={{ justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
         <Txt size={13} weight={700}>Meeting place</Txt>
-        <View style={{ height: 22, paddingHorizontal: 8, borderRadius: 999, backgroundColor: colors.blush, justifyContent: 'center' }}>
-          <Txt size={11} weight={700} color={colors.roseDeep}>Required</Txt>
+        <View style={{ height: 24, paddingHorizontal: 8, borderRadius: 999, backgroundColor: colors.blush, justifyContent: 'center' }}>
+          <Txt size={13} weight={700} color={colors.roseDeep}>Required</Txt>
         </View>
       </Row>
       <Box shadow={3} style={{ borderRadius: 16 }}>
-        <Row style={{ height: 56, gap: 10, paddingLeft: 14, paddingRight: 8, borderRadius: 16, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
-          <Icon name="map-pin" size={19} />
-          <TextInput value={value} onChangeText={(v) => onChange(v.slice(0, 160))} accessibilityLabel={t('Meeting place, required')} placeholder={t('e.g. Café at Paul-Lincke-Ufer')} placeholderTextColor={colors.gray500} style={[font('body'), inputReset, { flex: 1, fontSize: 16 }]} />
+        <Row style={{ height: 56, gap: 8, paddingLeft: 16, paddingRight: 4, borderRadius: 16, backgroundColor: colors.white, borderWidth: 2, borderColor: value.trim() ? colors.ink : 'transparent' }}>
+          <Icon name="map-pin" size={20} />
+          <TextInput value={value} onChangeText={(v) => onChange(v.slice(0, 160))} accessibilityLabel={t('Meeting place, required')} placeholder={t('e.g. Café at Paul-Lincke-Ufer')} placeholderTextColor={colors.gray500} style={[font('body'), inputReset, { flex: 1, fontSize: 17 }]} />
           {value ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={t('Clear meeting place')} hitSlop={8} onPress={() => onChange('')} style={{ width: 36, height: 36, borderRadius: 999, backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="x" size={16} />
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Clear meeting place')} onPress={() => onChange('')} style={{ width: 48, height: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="x" size={20} color={colors.gray600} />
             </Pressable>
           ) : null}
         </Row>
       </Box>
-      {value.trim().length >= 3 ? <TextButton label="Check on the map" icon="map" size={13} weight={700} underline onPress={() => void Linking.openURL(mapsUrl(value.trim()))} style={{ alignSelf: 'flex-start', marginTop: 6 }} /> : null}
-      <Txt size={12} weight={700} color={colors.gray600} style={{ marginTop: 14 }}>{`Ideas near ${name}`}</Txt>
+      {value.trim().length >= 3 ? <TextButton label="Check on the map" icon="map" size={13} underline onPress={() => void Linking.openURL(mapsUrl(value.trim()))} style={{ alignSelf: 'flex-start', minHeight: 40 }} /> : null}
+      <Txt size={13} color={colors.gray600} style={{ marginTop: 16 }}>{`Ideas near ${name}`}</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-        {ideas.map((x) => (
-          <Pressable key={x} accessibilityRole="button" onPress={() => onChange(x)} style={[pill, { flexDirection: 'row', alignItems: 'center', gap: 5 }]}>
-            <Icon name="plus" size={13} color={colors.gray600} />
-            <Txt size={13}>{x}</Txt>
+        {ideas.map((x, i) => (
+          <Pressable key={x} accessibilityRole="button" onPress={() => onChange(x)} style={[pill, { backgroundColor: [colors.peach, colors.lilac, colors.mintSoft][i % 3] }]}>
+            <Icon name="plus" size={16} />
+            <Txt size={13} weight={700}>{x}</Txt>
           </Pressable>
         ))}
       </View>
@@ -574,7 +584,7 @@ function PlaceField({ value, onChange, area, name }: { value: string; onChange: 
 }
 
 const inputReset = { paddingVertical: 0, color: colors.ink, outlineStyle: 'none' } as object;
-const pill = { height: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, justifyContent: 'center' as const };
+const pill = { height: 40, paddingHorizontal: 16, borderRadius: 999, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4 };
 
 /**
  * The companion's boundaries for a date, and "I'll respect these boundaries" (needed to book one). A video date has
@@ -583,20 +593,20 @@ const pill = { height: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth
 function Boundaries({ c, kind, agree, onToggle }: { c: { name: string; ok: string[]; okVideo?: string[] }; kind: Kind; agree: boolean; onToggle: () => void }) {
   const bd = boundariesOf(c, kind);
   return (
-    <View style={{ marginTop: 14, padding: 16, borderRadius: 18, backgroundColor: colors.blush, gap: 10 }}>
-      <Row style={{ gap: 6 }}>
-        <Icon name={kind === 'video' ? 'video' : 'heart'} size={15} />
-        <Txt size={14} weight={700} style={{ flex: 1 }}>{kind === 'video' ? `${c.name}’s video date boundaries` : `${c.name}’s boundaries`}</Txt>
+    <View style={{ marginTop: 16, padding: 24, borderRadius: 24, backgroundColor: colors.blush, gap: 8 }}>
+      <Row style={{ gap: 8 }}>
+        <Icon name={kind === 'video' ? 'video' : 'heart'} size={16} />
+        <Txt size={17} weight={700} style={{ flex: 1 }}>{kind === 'video' ? `${c.name}’s video date boundaries` : `${c.name}’s boundaries`}</Txt>
       </Row>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {(bd.ok.length ? bd.ok : [bd.none]).map((o) => <BoundaryChip key={o} label={o} icon="check" color={colors.greenDeep} />)}
         {bd.no.map((o) => <BoundaryChip key={o} label={o} icon="x" color={colors.redDeep} />)}
       </View>
-      <Pressable accessibilityRole="checkbox" aria-checked={agree} onPress={onToggle} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 4 }}>
-        <View style={{ width: 22, height: 22, borderRadius: 8, borderWidth: 1.5, borderColor: agree ? colors.roseDeep : colors.ink, backgroundColor: agree ? colors.roseDeep : colors.white, alignItems: 'center', justifyContent: 'center' }}>
-          {agree ? <Icon name="check" size={14} color={colors.white} /> : null}
+      <Pressable accessibilityRole="checkbox" aria-checked={agree} onPress={onToggle} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 }}>
+        <View style={{ width: 24, height: 24, borderRadius: 8, borderWidth: 2, borderColor: agree ? colors.roseDeep : colors.outline, backgroundColor: agree ? colors.roseDeep : colors.white, alignItems: 'center', justifyContent: 'center' }}>
+          {agree ? <Icon name="check" size={16} color={colors.white} strokeWidth={3} /> : null}
         </View>
-        <Txt size={13} weight={600}>I’ll respect these boundaries</Txt>
+        <Txt size={17} weight={700}>I’ll respect these boundaries</Txt>
       </Pressable>
     </View>
   );
@@ -605,48 +615,50 @@ function Boundaries({ c, kind, agree, onToggle }: { c: { name: string; ok: strin
 export function StepTitle({ title, sub }: { title: string; sub?: string }) {
   return (
     <>
-      <H size={30} ls={-0.03} style={{ marginBottom: sub ? 6 : 18 }}>{title}</H>
-      {sub ? <Txt size={14} color={colors.gray600} style={{ marginBottom: 18 }}>{sub}</Txt> : null}
+      <H size={34} ls={-0.03} style={{ marginBottom: sub ? 4 : 24 }}>{title}</H>
+      {sub ? <Txt size={13} color={colors.gray600} style={{ marginBottom: 24 }}>{sub}</Txt> : null}
     </>
   );
 }
 
 /** `onEdit` left out: the value can't be changed (a video date's "Video call in the app"). */
-function ReviewRow({ icon, label, value, onEdit, last }: { icon: string; label: string; value: string; onEdit?: () => void; last?: boolean }) {
+function ReviewRow({ icon, bg, label, value, onEdit, last }: { icon: string; bg: string; label: string; value: string; onEdit?: () => void; last?: boolean }) {
   return (
-    <Row style={{ gap: 12, paddingVertical: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.hairline }}>
-      <Icon name={icon} size={17} color={colors.gray600} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt size={14} color={colors.gray600}>{label}</Txt>
-        <Txt size={14}>{value}</Txt>
+    <Row style={{ gap: 16, minHeight: 72, paddingVertical: 8, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.hairline }}>
+      <View style={{ width: 40, height: 40, borderRadius: 16, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={20} />
       </View>
-      {onEdit ? <TextButton label="Edit" size={13} onPress={onEdit} /> : null}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Txt size={13} color={colors.gray600}>{label}</Txt>
+        <Txt size={17} weight={700} numberOfLines={2}>{value}</Txt>
+      </View>
+      {onEdit ? <TextButton label="Edit" size={13} onPress={onEdit} style={{ minHeight: 48, paddingHorizontal: 4 }} /> : null}
     </Row>
   );
 }
 
 const PriceRow = ({ l, r }: { l: string; r: string }) => (
-  <Row style={{ justifyContent: 'space-between' }}>
-    <Txt size={14} color={colors.gray600}>{l}</Txt>
-    <Txt size={14}>{r}</Txt>
+  <Row style={{ justifyContent: 'space-between', gap: 8 }}>
+    <Txt size={17} color={colors.gray600} style={{ flexShrink: 1 }}>{l}</Txt>
+    <Txt size={17}>{r}</Txt>
   </Row>
 );
 
 // Long labels (German, small phones) wrap inside the chip instead of running past the card.
 const BoundaryChip = ({ label, icon, color }: { label: string; icon: string; color: string }) => (
-  <Row style={{ minHeight: 26, maxWidth: '100%', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.white, gap: 4 }}>
-    <Icon name={icon} size={12} color={color} />
-    <Txt size={12} color={color} style={{ flexShrink: 1 }}>{label}</Txt>
+  <Row style={{ minHeight: 32, maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.white, gap: 4 }}>
+    <Icon name={icon} size={16} color={color} />
+    <Txt size={13} color={color} style={{ flexShrink: 1 }}>{label}</Txt>
   </Row>
 );
 
 function FlowStep({ icon, bg, label }: { icon: string; bg: string; label: ReactNode }) {
   return (
-    <View style={{ flex: 1, alignItems: 'center', gap: 6 }}>
-      <View style={{ width: 44, height: 44, borderRadius: 14, borderWidth: 2, borderColor: colors.ink, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ flex: 1, alignItems: 'center', gap: 8 }}>
+      <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={icon} size={20} />
       </View>
-      <Txt size={11} weight={700} lh={1.25} align="center">{label}</Txt>
+      <Txt size={13} weight={700} align="center">{label}</Txt>
     </View>
   );
 }
@@ -657,9 +669,9 @@ function FlowStep({ icon, bg, label }: { icon: string; bg: string; label: ReactN
  */
 function NoWithdrawal() {
   return (
-    <Row style={{ marginTop: 6, gap: 8, alignItems: 'flex-start' }}>
-      <Icon name="info" size={15} color={colors.gray600} style={{ marginTop: 1 }} />
-      <Txt size={12} lh={1.45} color={colors.gray600} style={{ flex: 1 }}>
+    <Row style={{ marginTop: 8, gap: 8, alignItems: 'flex-start' }}>
+      <Icon name="info" size={16} color={colors.gray600} />
+      <Txt size={13} color={colors.gray600} style={{ flex: 1 }}>
         A booking is for a set date, so there’s no statutory right of withdrawal. The cancellation rules above apply.
       </Txt>
     </Row>

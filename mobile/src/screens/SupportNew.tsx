@@ -59,22 +59,22 @@ export default function SupportNew() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.sun }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <StatusCover color={colors.sun} />
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <StatusCover color={colors.bg} />
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 4, paddingBottom: 40 + insets.bottom }}>
         <Row style={{ paddingTop: 4, paddingHorizontal: 12 }}>
           <CircleButton icon="chevron-left" label="Back" size={40} iconSize={24} border={0} bg="transparent" onPress={() => goBack()} />
         </Row>
         <H size={fitSize('New request', width - 40, 30)} ls={-0.035} style={{ marginTop: 6, marginHorizontal: 20, marginBottom: 14 }}>New request</H>
         <View style={{ paddingHorizontal: 20, gap: 12 }}>
-          <Txt size={15} weight={700}>What’s it about?</Txt>
-          <Box shadow={4} style={{ backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, borderRadius: 18, overflow: 'hidden' }}>
+          <Txt size={17} weight={700}>What’s it about?</Txt>
+          <Box shadow={4} style={{ backgroundColor: colors.white, borderWidth: 1, borderColor: colors.hairline, borderRadius: 16, overflow: 'hidden' }}>
             {TOPICS.map((x, i) => (
               <Pressable key={x.k} accessibilityRole="radio" aria-checked={topic === x.k} onPress={() => setTopic(x.k)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingHorizontal: 14, borderBottomWidth: i < TOPICS.length - 1 ? 1 : 0, borderBottomColor: colors.hairline, backgroundColor: topic === x.k ? colors.butter : colors.white }}>
                 <Icon name={x.icon} size={19} color={x.k === 'safety' ? colors.redDeep : colors.ink} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Txt size={15} weight={600}>{x.label}</Txt>
+                  <Txt size={17} weight={600}>{x.label}</Txt>
                   <Txt size={13} lh={1.4} color={colors.gray600}>{x.sub}</Txt>
                 </View>
                 <Icon name={topic === x.k ? 'circle-check' : 'circle'} size={20} color={topic === x.k ? colors.ink : colors.gray400} />
@@ -90,16 +90,16 @@ export default function SupportNew() {
 
           {shown.length ? (
             <>
-              <Txt size={15} weight={700} style={{ marginTop: 6 }}>Which booking? <Txt size={13} color={colors.gray600}>(optional)</Txt></Txt>
-              <Box shadow={4} style={{ backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, borderRadius: 18, overflow: 'hidden' }}>
+              <Txt size={17} weight={700} style={{ marginTop: 6 }}>Which booking? <Txt size={13} color={colors.gray600}>(optional)</Txt></Txt>
+              <Box shadow={4} style={{ backgroundColor: colors.white, borderWidth: 1, borderColor: colors.hairline, borderRadius: 16, overflow: 'hidden' }}>
                 {[{ id: '', label: t('Not about a booking'), startsAt: 0 }, ...shown].map((b, i, all) => {
                   const on = (booking ?? '') === b.id;
                   return (
                     <Pressable key={b.id || 'none'} accessibilityRole="radio" aria-checked={on} onPress={() => setBooking(b.id || null)}
                       style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingVertical: 8, paddingHorizontal: 14, borderBottomWidth: i < all.length - 1 ? 1 : 0, borderBottomColor: colors.hairline }}>
                       <View style={{ flex: 1, gap: 1 }}>
-                        <Txt size={15} weight={on ? 600 : 400} numberOfLines={1} raw>{b.label}</Txt>
-                        {b.startsAt ? <Txt size={12} color={colors.gray600}>{whenShort(b.startsAt)}</Txt> : null}
+                        <Txt size={17} weight={on ? 600 : 400} numberOfLines={1} raw>{b.label}</Txt>
+                        {b.startsAt ? <Txt size={13} color={colors.gray600}>{whenShort(b.startsAt)}</Txt> : null}
                       </View>
                       <Icon name={on ? 'circle-check' : 'circle'} size={20} color={on ? colors.ink : colors.gray400} />
                     </Pressable>
@@ -109,7 +109,7 @@ export default function SupportNew() {
             </>
           ) : null}
 
-          <Txt size={15} weight={700} style={{ marginTop: 6 }}>Tell us what happened</Txt>
+          <Txt size={17} weight={700} style={{ marginTop: 6 }}>Tell us what happened</Txt>
           <TextInput
             value={text}
             onChangeText={setText}
@@ -119,10 +119,10 @@ export default function SupportNew() {
             accessibilityLabel={t('Tell us what happened')}
             placeholder={t('What happened, and when? The more we know, the faster we can help.')}
             placeholderTextColor={colors.gray500}
-            style={[font('body'), { minHeight: 140, borderRadius: 16, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, padding: 14, fontSize: 16, lineHeight: 22, color: colors.ink, outlineStyle: 'none' } as object]}
+            style={[font('body'), { minHeight: 140, borderRadius: 16, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.white, padding: 14, fontSize: 17, lineHeight: 22, color: colors.ink, outlineStyle: 'none' } as object]}
           />
-          <Txt size={12} color={colors.gray600} align="right">{`${text.length} / 2000`}</Txt>
-          <PrimaryButton label={busy ? 'Sending…' : 'Send request'} icon="send" height={52} dim={!ready} onPress={() => void send()} />
+          <Txt size={13} color={colors.gray600} align="right">{`${text.length} / 2000`}</Txt>
+          <PrimaryButton label={busy ? 'Sending…' : 'Send request'} icon="send" height={56} dim={!ready} onPress={() => void send()} />
           <Txt size={13} lh={1.45} color={colors.gray600}>We answer here and send you a notification. Only the ZeitMit team reads your request.</Txt>
         </View>
       </ScrollView>

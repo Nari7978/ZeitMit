@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Animated, Keyboard, Platform, Pressable, RefreshControl, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { goBack } from '../nav';
-import { colors, type Weight } from '../theme';
+import { colors, shadows, type Weight } from '../theme';
 import { useStore } from '../store';
 import { Icon } from './Icon';
 import { H, HeartGlyph, PressBox, Txt, Row } from './primitives';
+import { Blob } from './playful';
 import { t } from '../i18n';
 
 /** Instead of a screen that needs your profile while it couldn't be loaded (e.g. the app started without internet). */
@@ -17,10 +18,10 @@ export function NotLoaded() {
     setBusy(false);
   };
   return (
-    <View style={{ alignItems: 'center', gap: 8, paddingVertical: 28, paddingHorizontal: 12 }}>
-      <Icon name="wifi-off" size={28} color={colors.gray600} />
-      <Txt size={16} weight={700} align="center">Couldn’t load your details</Txt>
-      <Txt size={13} lh={1.5} color={colors.gray600} align="center">Check your connection and try again.</Txt>
+    <View style={{ alignItems: 'center', gap: 8, paddingVertical: 32, paddingHorizontal: 16 }}>
+      <Icon name="wifi-off" size={32} color={colors.gray600} />
+      <Txt size={17} weight={700} align="center">Couldn’t load your details</Txt>
+      <Txt size={13} color={colors.gray600} align="center">Check your connection and try again.</Txt>
       <SecondaryButton label={busy ? 'Loading…' : 'Try again'} icon="rotate-ccw" style={{ marginTop: 8, alignSelf: 'stretch' }} onPress={() => void retry()} />
     </View>
   );
@@ -30,21 +31,21 @@ export function NotLoaded() {
  * A whole screen for something that isn't there (any more): a removed companion, a booking that can't be changed,
  * an old link. Says what happened and always has a way back. `onRetry` adds "Try again" for connection problems.
  */
-export function Unavailable({ title, body, bg = colors.sun, onRetry }: { title: string; body?: string; bg?: string; onRetry?: () => void }) {
+export function Unavailable({ title, body, bg = colors.bg, onRetry }: { title: string; body?: string; bg?: string; onRetry?: () => void }) {
   const insets = useSafeAreaInsets();
   const back = goBack;
   return (
-    <View style={{ flex: 1, backgroundColor: bg, paddingTop: insets.top + 8, paddingHorizontal: 12 }}>
+    <View style={{ flex: 1, backgroundColor: bg, paddingTop: insets.top + 8, paddingHorizontal: 16 }}>
       <StatusCover color={bg} />
-      <CircleButton icon="chevron-left" label="Back" size={40} iconSize={24} border={0} bg="transparent" onPress={back} />
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 72 + insets.bottom }}>
-        <View style={{ width: 80, height: 80, marginBottom: 10, borderRadius: 26, backgroundColor: colors.white, borderWidth: 2.5, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={onRetry ? 'wifi-off' : 'search-x'} size={34} />
+      <CircleButton icon="chevron-left" label="Back" onPress={back} />
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8, paddingBottom: 72 + insets.bottom }}>
+        <View style={[{ width: 96, height: 96, marginBottom: 16, borderRadius: 32, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }, shadows.card]}>
+          <Icon name={onRetry ? 'wifi-off' : 'search-x'} size={32} />
         </View>
-        <H size={24} ls={-0.03} align="center">{title}</H>
-        {body ? <Txt size={14} lh={1.5} color={colors.gray800} align="center">{body}</Txt> : null}
-        {onRetry ? <PrimaryButton label="Try again" icon="rotate-ccw" style={{ marginTop: 14, alignSelf: 'stretch' }} onPress={onRetry} /> : null}
-        <SecondaryButton label="Back" style={{ marginTop: onRetry ? 4 : 14, alignSelf: 'stretch' }} onPress={back} />
+        <H size={22} ls={-0.02} align="center">{title}</H>
+        {body ? <Txt size={17} color={colors.gray600} align="center">{body}</Txt> : null}
+        {onRetry ? <PrimaryButton label="Try again" icon="rotate-ccw" style={{ marginTop: 16, alignSelf: 'stretch' }} onPress={onRetry} /> : null}
+        <SecondaryButton label="Back" style={{ marginTop: onRetry ? 8 : 16, alignSelf: 'stretch' }} onPress={back} />
       </View>
     </View>
   );
@@ -97,11 +98,11 @@ type BtnProps = {
 };
 
 /**
- * Black primary button with the pink (or custom) offset shadow. Not available yet (`dim`): plain gray without the
- * shadow, the same on every background (fading the black button let the yellow screens show through it as brown).
+ * The main action: an ink pill (56 tall, or 48 inline) with a soft shadow. One per screen. Not available yet (`dim`):
+ * a pale gray pill without the shadow, the same on every background.
  */
-export function PrimaryButton({ label, children, onPress, icon, iconSize = 16, height = 52, radius = 16, size = 15, weight = 600, style, dim, shadowColor = colors.pink, bg = colors.ink, fg = colors.white, accessibilityLabel }: BtnProps & { shadowColor?: string; bg?: string; fg?: string }) {
-  const color = dim ? colors.gray600 : fg;
+export function PrimaryButton({ label, children, onPress, icon, iconSize = 20, height = 56, radius = 999, size = 17, weight = 700, style, dim, shadowColor: _tint, bg = colors.ink, fg = colors.white, accessibilityLabel }: BtnProps & { shadowColor?: string; bg?: string; fg?: string }) {
+  const color = dim ? 'rgba(17,17,17,.38)' : fg;
   return (
     <PressBox
       onPress={dim ? undefined : onPress}
@@ -109,10 +110,8 @@ export function PrimaryButton({ label, children, onPress, icon, iconSize = 16, h
       // Disabled for screen readers on phones and the web (accessibilityState no longer reaches the web), and no press
       // animation.
       disabled={!!dim}
-      shadow={3}
-      shadowColor={dim ? 'transparent' : shadowColor}
       fx="scale"
-      style={[{ height, borderRadius: radius, backgroundColor: dim ? colors.gray300 : bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20 }, style]}
+      style={[{ height, borderRadius: radius, backgroundColor: dim ? 'rgba(17,17,17,.08)' : bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 24 }, !dim && bg === colors.ink && shadows.button, style]}
     >
       {icon ? <Icon name={icon} size={iconSize} color={color} /> : null}
       {/* A button squeezed by its neighbours (German on small phones) wraps its label instead of crushing them. */}
@@ -121,41 +120,44 @@ export function PrimaryButton({ label, children, onPress, icon, iconSize = 16, h
   );
 }
 
-/** White outlined button with the ink offset shadow. */
-export function SecondaryButton({ label, children, onPress, icon, iconSize = 15, height = 46, radius = 14, size = 14, weight = 600, style, shadow = 3, border = 2, accessibilityLabel }: BtnProps & { shadow?: number; border?: number }) {
+/** White pill with a thin outline: the second choice next to a main button. */
+export function SecondaryButton({ label, children, onPress, icon, iconSize = 20, height = 48, radius = 999, size = 17, weight = 700, style, shadow = 0, border = 2, accessibilityLabel }: BtnProps & { shadow?: number; border?: number }) {
   return (
     <PressBox
       onPress={onPress}
       accessibilityLabel={accessibilityLabel ?? label}
       shadow={shadow}
-      fx="push"
-      style={[{ height, borderRadius: radius, backgroundColor: colors.white, borderWidth: border, borderColor: colors.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20 }, style]}
+      fx="scale"
+      style={[{ height, borderRadius: radius, backgroundColor: colors.white, borderWidth: border ? 2 : 0, borderColor: colors.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 24 }, style]}
     >
       {icon ? <Icon name={icon} size={iconSize} /> : null}
-      {label ? <Txt size={size} weight={weight}>{label}</Txt> : children}
+      {label ? <Txt size={size} weight={weight} align="center" style={{ flexShrink: 1 }}>{label}</Txt> : children}
     </PressBox>
   );
 }
 
-/** Borderless text button. */
-export function TextButton({ label, onPress, size = 14, weight = 600, color = colors.ink, style, underline, icon }: { label: string; onPress: () => void; size?: number; weight?: Weight; color?: string; style?: StyleProp<ViewStyle>; underline?: boolean; icon?: string }) {
+/** Borderless text button (48 px to tap). */
+export function TextButton({ label, onPress, size = 17, weight = 700, color = colors.ink, style, underline, icon }: { label: string; onPress: () => void; size?: number; weight?: Weight; color?: string; style?: StyleProp<ViewStyle>; underline?: boolean; icon?: string }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={({ pressed }) => [{ paddingVertical: 6, opacity: pressed ? 0.6 : 1 }, icon ? { flexDirection: 'row', alignItems: 'center', gap: 5 } : null, style]}>
-      {icon ? <Icon name={icon} size={size + 1} color={color} /> : null}
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={({ pressed }) => [{ minHeight: 32, justifyContent: 'center', opacity: pressed ? 0.6 : 1 }, icon ? { flexDirection: 'row', alignItems: 'center', gap: 4 } : null, style]}>
+      {icon ? <Icon name={icon} size={size <= 13 ? 16 : 20} color={color} /> : null}
       <Txt size={size} weight={weight} color={color} style={underline ? { textDecorationLine: 'underline' } : null}>{label}</Txt>
     </Pressable>
   );
 }
 
-/** Round icon button (back / close / share). */
-export function CircleButton({ icon, onPress, label, size = 42, iconSize = 21, bg = colors.white, border = 2, borderColor = colors.ink, color = colors.ink, style }: { icon: string; onPress: () => void; label: string; size?: number; iconSize?: number; bg?: string; border?: number; borderColor?: string; color?: string; style?: StyleProp<ViewStyle> }) {
+/** Round icon button (back / close / share): a 48 px white circle with a soft shadow. */
+export function CircleButton({ icon, onPress, label, size = 48, iconSize = 24, bg = colors.white, border = 0, borderColor = colors.line, color = colors.ink, style }: { icon: string; onPress: () => void; label: string; size?: number; iconSize?: number; bg?: string; border?: number; borderColor?: string; color?: string; style?: StyleProp<ViewStyle> }) {
+  // The old ink outlines became the soft shadow; a coloured outline (e.g. on a photo) stays.
+  const bw = borderColor === colors.ink ? 0 : border;
+  const raised = bg !== 'transparent' && !bg.startsWith('rgba(255,255,255,0') && bg !== colors.ink;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t(label)}
       onPress={onPress}
-      hitSlop={4}
-      style={({ pressed }) => [{ width: size, height: size, borderRadius: size / 2, borderWidth: border, borderColor, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 }, style]}
+      hitSlop={Math.max(4, Math.ceil((48 - size) / 2))}
+      style={({ pressed }) => [{ width: size, height: size, borderRadius: size / 2, borderWidth: bw, borderColor, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 }, raised && shadows.soft, style]}
     >
       <Icon name={icon} size={iconSize} color={color} />
     </Pressable>
@@ -172,21 +174,12 @@ export function SaveButton({ id, size, iconSize, variant, scrolled, style }: { i
     Animated.spring(scale, { toValue: bump ? 1.28 : 1, useNativeDriver: true, speed: 40, bounciness: 14 }).start();
   }, [bump, scale]);
 
-  let bg: string = colors.cream;
-  let stroke: string = saved ? colors.ink : colors.gray600;
-  let border = 0;
-  let borderColor: string = 'transparent';
-  let sw = 2.2;
-  if (variant === 'photo') {
-    bg = saved ? colors.white : 'rgba(255,255,255,.24)';
-    stroke = saved ? colors.ink : colors.white;
-    sw = size < 38 ? 2.2 : 2;
-  } else if (variant === 'profile') {
-    bg = scrolled ? colors.white : 'rgba(255,255,255,.88)';
-    border = 1;
-    borderColor = scrolled ? colors.ink : 'transparent';
-    sw = 2;
-  }
+  // A white circle with a pink heart, filled once saved.
+  const bg: string = variant === 'light' ? colors.white : variant === 'profile' && !scrolled ? 'rgba(255,255,255,.92)' : colors.white;
+  const stroke: string = colors.pink;
+  const border = 0;
+  const borderColor: string = 'transparent';
+  const sw = 2;
   return (
     <Animated.View style={[{ transform: [{ scale }] }, style]}>
       <Pressable
@@ -195,9 +188,9 @@ export function SaveButton({ id, size, iconSize, variant, scrolled, style }: { i
         accessibilityState={{ selected: saved }}
         onPress={() => toggleSave(id)}
         hitSlop={6}
-        style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, borderWidth: border, borderColor, alignItems: 'center', justifyContent: 'center' }}
+        style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, borderWidth: border, borderColor, alignItems: 'center', justifyContent: 'center' }, shadows.soft]}
       >
-        <HeartGlyph size={iconSize} fill={saved ? colors.ink : 'none'} stroke={stroke} strokeWidth={sw} />
+        <HeartGlyph size={iconSize} fill={saved ? colors.pink : 'none'} stroke={stroke} strokeWidth={sw} />
       </Pressable>
     </Animated.View>
   );
@@ -206,16 +199,16 @@ export function SaveButton({ id, size, iconSize, variant, scrolled, style }: { i
 /** Section heading row: "Featured this week ........ See all". */
 export function SectionHead({ title, onSeeAll, style, dot }: { title: string; onSeeAll?: () => void; style?: StyleProp<ViewStyle>; dot?: boolean }) {
   return (
-    <Row style={[{ justifyContent: 'space-between', alignItems: 'flex-end', paddingHorizontal: 20 }, style]}>
+    <Row style={[{ justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24 }, style]}>
       <Row style={{ gap: 8 }}>
         {dot ? (
-          <View style={{ width: 16, height: 16, borderRadius: 999, backgroundColor: 'rgba(23,138,96,.15)', alignItems: 'center', justifyContent: 'center' }}>
-            <View style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: colors.green }} />
+          <View style={{ width: 16, height: 16, borderRadius: 999, backgroundColor: 'rgba(31,191,134,.2)', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: colors.greenDot }} />
           </View>
         ) : null}
         <Txt kind="display" weight={700} size={22} ls={-0.02} numberOfLines={1}>{title}</Txt>
       </Row>
-      {onSeeAll ? <TextButton label="See all" onPress={onSeeAll} /> : null}
+      {onSeeAll ? <TextButton label="See all" size={13} color={colors.gray600} onPress={onSeeAll} style={{ minHeight: 48 }} /> : null}
     </Row>
   );
 }
@@ -223,36 +216,35 @@ export function SectionHead({ title, onSeeAll, style, dot }: { title: string; on
 /** Tilted sticker icon used for empty states. */
 export function EmptyState({ icon, title, body, tilt, action }: { icon: string; title: string; body: string; tilt: number; action?: ReactNode }) {
   return (
-    <View style={{ alignItems: 'center', paddingVertical: 44, paddingHorizontal: 36, gap: 10 }}>
-      <View style={{ width: 88, height: 88, marginBottom: 8 }}>
-        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 28, backgroundColor: colors.blush, transform: [{ rotate: tilt + 'deg' }] }} />
-        <View style={{ position: 'absolute', top: 4, left: 4, right: -4, bottom: -4, borderRadius: 28, backgroundColor: colors.ink }} />
-        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 28, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={icon} size={34} />
+    <View style={{ alignItems: 'center', paddingVertical: 40, paddingHorizontal: 32, gap: 8 }}>
+      <View style={{ width: 120, height: 104, marginBottom: 8, alignItems: 'center', justifyContent: 'center' }}>
+        <Blob size={112} color={colors.blush} rotate={tilt * 12} style={{ position: 'absolute', left: 4, top: -4 }} />
+        <View style={[{ width: 72, height: 72, borderRadius: 24, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: tilt + 'deg' }] }, shadows.card]}>
+          <Icon name={icon} size={32} />
         </View>
       </View>
-      <Txt kind="display" weight={700} size={20} align="center">{title}</Txt>
-      <Txt size={14} lh={1.5} color={colors.gray600} align="center">{body}</Txt>
+      <Txt kind="display" weight={700} size={22} align="center">{title}</Txt>
+      <Txt size={17} color={colors.gray600} align="center">{body}</Txt>
       {action}
     </View>
   );
 }
 
 /** "Sample" / status pills. */
-export function Pill({ label, bg, fg, dot, height = 26, size = 12, style, icon }: { label: string; bg: string; fg: string; dot?: string; height?: number; size?: number; style?: StyleProp<ViewStyle>; icon?: string }) {
+export function Pill({ label, bg, fg, dot, height = 24, size = 13, style, icon }: { label: string; bg: string; fg: string; dot?: string; height?: number; size?: number; style?: StyleProp<ViewStyle>; icon?: string }) {
   return (
     <Row style={[{ height, paddingHorizontal: 10, borderRadius: 999, backgroundColor: bg, gap: 6 }, style]}>
       {dot ? <View style={{ width: 6, height: 6, borderRadius: 999, backgroundColor: dot }} /> : null}
-      {icon ? <Icon name={icon} size={size + 1} color={fg} /> : null}
-      <Txt size={size} weight={600} color={fg} numberOfLines={1} maxFontSizeMultiplier={1.3}>{label}</Txt>
+      {icon ? <Icon name={icon} size={16} color={fg} /> : null}
+      <Txt size={size} weight={700} color={fg} numberOfLines={1} maxFontSizeMultiplier={1.3}>{label}</Txt>
     </Row>
   );
 }
 
 /** Square icon tile (e.g. 40×40 pink rounded square with an icon). */
-export function IconTile({ icon, size = 40, radius = 13, bg = colors.blush, color = colors.ink, iconSize = 18, border, style }: { icon: string; size?: number; radius?: number; bg?: string; color?: string; iconSize?: number; border?: number; style?: StyleProp<ViewStyle> }) {
+export function IconTile({ icon, size = 48, radius = 16, bg = colors.blush, color = colors.ink, iconSize = 20, border, style }: { icon: string; size?: number; radius?: number; bg?: string; color?: string; iconSize?: number; border?: number; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={[{ width: size, height: size, borderRadius: radius, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderWidth: border ?? 0, borderColor: colors.ink }, style]}>
+    <View style={[{ width: size, height: size, borderRadius: radius, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderWidth: border ? 1 : 0, borderColor: colors.hairline }, style]}>
       <Icon name={icon} size={iconSize} color={color} />
     </View>
   );

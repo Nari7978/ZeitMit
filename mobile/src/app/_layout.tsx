@@ -42,10 +42,10 @@ const contactUrl = () => (useStore.getState().user?.language === 'de' ? `${SITE_
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => { reportError(error, { fatal: false }); }, [error]);
   return (
-    <View style={{ flex: 1, backgroundColor: colors.sun, justifyContent: 'center', padding: 28, gap: 14 }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center', padding: 28, gap: 14 }}>
       <StatusBar style="dark" />
-      <H size={28}>Something went wrong</H>
-      <Txt size={15} lh={1.45} color={colors.gray600}>This screen ran into a problem. Your bookings and messages are safe, and our team has been told.</Txt>
+      <H size={34}>Something went wrong</H>
+      <Txt size={17} lh={1.45} color={colors.gray600}>This screen ran into a problem. Your bookings and messages are safe, and our team has been told.</Txt>
       <PrimaryButton label="Try again" onPress={() => void retry()} />
       <SecondaryButton label="Back to the start" onPress={() => router.replace('/')} />
     </View>
@@ -56,9 +56,9 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 function Suspended() {
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.sun, justifyContent: 'center', padding: 28, gap: 14 }}>
-      <H size={28}>Your account is on hold</H>
-      <Txt size={15} lh={1.45} color={colors.gray600}>Our team has paused this account, usually because of a report or a problem with a booking. You can’t book or chat while it’s on hold.</Txt>
-      <Txt size={15} lh={1.45} color={colors.gray600}>If you think this is a mistake, write to us with the contact form on our website. We reply by email.</Txt>
+      <H size={34}>Your account is on hold</H>
+      <Txt size={17} lh={1.45} color={colors.gray600}>Our team has paused this account, usually because of a report or a problem with a booking. You can’t book or chat while it’s on hold.</Txt>
+      <Txt size={17} lh={1.45} color={colors.gray600}>If you think this is a mistake, write to us with the contact form on our website. We reply by email.</Txt>
       <PrimaryButton label="Contact us" onPress={() => void Linking.openURL(contactUrl())} />
       <SecondaryButton label="Log out" onPress={() => void useStore.getState().logout()} />
     </View>
@@ -88,7 +88,7 @@ function BootScreen() {
     return () => clearTimeout(t);
   }, []);
   return (
-    <View style={{ flex: 1, backgroundColor: colors.sun, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
       <StatusBar style="dark" />
       <Image source={SPLASH} accessibilityLabel="ZeitMit" resizeMode="contain" style={{ width: SPLASH_WIDTH, height: Math.round(SPLASH_WIDTH / SPLASH_RATIO) }} />
       <View style={{ position: 'absolute', top: '50%', marginTop: 56, opacity: slow ? 1 : 0 }}>
@@ -244,18 +244,18 @@ export default function RootLayout() {
   const signedIn = session === 'in';
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.sun }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StatusBar style="dark" />
       {/* Tablets: the phone layout in a framed column (screens get exactly APP_MAX_WIDTH inside the frame). */}
-      <View style={framed ? { flex: 1, width: APP_MAX_WIDTH + 4, alignSelf: 'center', borderLeftWidth: 2, borderRightWidth: 2, borderColor: colors.ink, overflow: 'hidden' } : { flex: 1 }}>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.sun }, animation: 'fade' }}>
+      <View style={framed ? { flex: 1, width: APP_MAX_WIDTH + 4, alignSelf: 'center', borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.hairline, overflow: 'hidden' } : { flex: 1 }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'fade' }}>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="companion" />
-          <Stack.Screen name="profile/[id]" options={{ animation: 'slide_from_right', contentStyle: { backgroundColor: colors.white } }} />
+          <Stack.Screen name="profile/[id]" options={{ animation: 'slide_from_right', contentStyle: { backgroundColor: colors.bg } }} />
           <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right', contentStyle: { backgroundColor: colors.cream } }} />
           <Stack.Screen name="call/[id]" options={{ animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: '#101012' } }} />
-          <Stack.Screen name="notifications" options={{ animation: 'slide_from_right', contentStyle: { backgroundColor: colors.white } }} />
+          <Stack.Screen name="notifications" options={{ animation: 'slide_from_right', contentStyle: { backgroundColor: colors.bg } }} />
           <Stack.Screen name="book/[cid]" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="become" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="verify" options={{ animation: 'slide_from_bottom' }} />
@@ -264,7 +264,7 @@ export default function RootLayout() {
           <Stack.Screen name="history" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="customer/[id]" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="reschedule/[id]" options={{ animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="instant/[id]" options={{ animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: colors.sun } }} />
+          <Stack.Screen name="instant/[id]" options={{ animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: colors.bg } }} />
           <Stack.Screen name="swipe" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="settings/index" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="settings/[page]" options={{ animation: 'slide_from_right' }} />

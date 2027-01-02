@@ -53,7 +53,7 @@ export default function InstantWait() {
   const top = (
     <Row style={{ paddingTop: insets.top + 8, paddingHorizontal: 18, justifyContent: 'space-between' }}>
       <CircleButton icon="x" label="Close" onPress={() => (router.canGoBack() ? goBack() : router.replace('/'))} />
-      <Txt size={14} weight={700}>Video date now</Txt>
+      <Txt size={17} weight={700}>Video date now</Txt>
       <View style={{ width: 44 }} />
     </Row>
   );
@@ -89,16 +89,16 @@ export default function InstantWait() {
               {photo(2 * R - 18)}
             </View>
           </View>
-          <H size={30} align="center">{`Calling ${name}…`}</H>
-          <H size={short ? 46 : 58} accessibilityLabel={tr(`${left} seconds left`)}>{clock}</H>
-          <Txt size={15} align="center">{`${name} has 2 minutes to accept`}</Txt>
-          <Row style={{ alignSelf: 'stretch', gap: 12, marginTop: 18, padding: 16, borderRadius: 18, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, alignItems: 'flex-start' }}>
+          <H size={34} align="center">{`Calling ${name}…`}</H>
+          <H size={34} accessibilityLabel={tr(`${left} seconds left`)}>{clock}</H>
+          <Txt size={17} align="center">{`${name} has 2 minutes to accept`}</Txt>
+          <Row style={{ alignSelf: 'stretch', gap: 12, marginTop: 18, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.white, alignItems: 'flex-start' }}>
             <Icon name="lock" size={20} />
-            <Txt size={14} lh={1.45} style={{ flex: 1 }}>{`${eur(b.total / 100)} is held by ZeitMit. If ${name} doesn’t accept in time, it all comes back to you at once.`}</Txt>
+            <Txt size={13} lh={1.45} style={{ flex: 1 }}>{`${eur(b.total / 100)} is held by ZeitMit. If ${name} doesn’t accept in time, it all comes back to you at once.`}</Txt>
           </Row>
         </ScrollView>
         <PressBox onPress={() => void cancel()} accessibilityLabel={tr('Cancel request')} disabled={cancelling} style={{ alignSelf: 'center', paddingVertical: 14, paddingHorizontal: 20, marginBottom: insets.bottom + 18 }}>
-          {cancelling ? <ActivityIndicator color={colors.roseDeep} /> : <Txt size={15} weight={700} color={colors.roseDeep}>Cancel request</Txt>}
+          {cancelling ? <ActivityIndicator color={colors.roseDeep} /> : <Txt size={17} weight={700} color={colors.roseDeep}>Cancel request</Txt>}
         </PressBox>
       </View>
     );
@@ -109,15 +109,15 @@ export default function InstantWait() {
       <View style={{ flex: 1, backgroundColor: colors.sun }}>
         {top}
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 12 }}>
-          <View style={{ width: 112, height: 112, borderRadius: 999, backgroundColor: colors.mint, borderWidth: 3, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 112, height: 112, borderRadius: 999, backgroundColor: colors.mint, borderWidth: 1, borderColor: colors.hairline, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="check" size={54} strokeWidth={3} />
           </View>
           <H size={34} align="center" style={{ marginTop: 10 }}>{`${name} accepted!`}</H>
-          <Txt size={16} weight={600} align="center">{`Your video date starts now (${hours(b.dur)}).`}</Txt>
-          <Row style={{ alignSelf: 'stretch', gap: 12, marginTop: 18, padding: 14, borderRadius: 20, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white }}>
+          <Txt size={17} weight={600} align="center">{`Your video date starts now (${hours(b.dur)}).`}</Txt>
+          <Row style={{ alignSelf: 'stretch', gap: 12, marginTop: 18, padding: 14, borderRadius: 24, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.white }}>
             {photo(52)}
             <View style={{ flex: 1 }}>
-              <Txt size={16} weight={700}>{`${name} · Video date`}</Txt>
+              <Txt size={17} weight={700}>{`${name} · Video date`}</Txt>
               <Txt size={13} color={colors.gray600}>{`${hours(b.dur)} · until ${b.end}`}</Txt>
             </View>
           </Row>
@@ -138,32 +138,32 @@ export default function InstantWait() {
       {top}
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 30, paddingBottom: insets.bottom + 30, gap: 12 }}>
         <View style={{ alignItems: 'center', gap: 10 }}>
-          <View style={{ width: 96, height: 96, borderRadius: 999, backgroundColor: colors.white, borderWidth: 3, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 96, height: 96, borderRadius: 999, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.hairline, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="hourglass" size={40} strokeWidth={2.4} />
           </View>
-          <H size={28} align="center">{title}</H>
+          <H size={34} align="center">{title}</H>
         </View>
-        <Row style={{ gap: 12, padding: 16, borderRadius: 18, backgroundColor: colors.mintSoft, marginTop: 8 }}>
+        <Row style={{ gap: 12, padding: 16, borderRadius: 16, backgroundColor: colors.mintSoft, marginTop: 8 }}>
           <Icon name="circle-check" size={22} color={colors.greenDeep} />
           <View style={{ flex: 1 }}>
-            <Txt size={15} weight={700}>{`${eur((b.refunded || b.total) / 100)} back in full`}</Txt>
+            <Txt size={17} weight={700}>{`${eur((b.refunded || b.total) / 100)} back in full`}</Txt>
             <Txt size={13} color={colors.gray800}>Nothing was charged.</Txt>
           </View>
         </Row>
         {others.length ? <Txt size={17} weight={700} style={{ marginTop: 14 }}>Free now for a video date</Txt> : null}
         {others.map((o) => (
-          <View key={o.id} style={{ gap: 12, padding: 12, borderRadius: 20, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white }}>
+          <View key={o.id} style={{ gap: 12, padding: 12, borderRadius: 24, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.white }}>
             <Row style={{ gap: 12 }}>
-              <View style={{ width: 56, height: 56, borderRadius: 14, overflow: 'hidden' }}><Photo hue={o.hue} url={o.photoUrl} style={{ width: 56, height: 56 }} /></View>
+              <View style={{ width: 56, height: 56, borderRadius: 16, overflow: 'hidden' }}><Photo hue={o.hue} url={o.photoUrl} style={{ width: 56, height: 56 }} /></View>
               <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
                 <Row style={{ gap: 8, justifyContent: 'space-between' }}>
-                  <Txt size={16} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>{o.name}</Txt>
+                  <Txt size={17} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>{o.name}</Txt>
                   <Txt size={13} color={colors.gray600}>{`${eur(rateWithFee(o.rate))} / hour`}</Txt>
                 </Row>
                 <FreeNowPill short />
               </View>
             </Row>
-            <PrimaryButton label="Video date now" icon="video" height={42} size={14} radius={12} onPress={() => openInstant(o.id, o.freeNow!.max)} />
+            <PrimaryButton label="Video date now" icon="video" height={48} size={17} onPress={() => openInstant(o.id, o.freeNow!.max)} />
           </View>
         ))}
         {!others.length ? (

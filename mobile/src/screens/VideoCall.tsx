@@ -80,22 +80,22 @@ export default function VideoCall() {
   if (phase === 'error' || phase === 'denied' || phase === 'ended') {
     const done = phase === 'ended';
     return (
-      <View style={{ flex: 1, backgroundColor: colors.sun, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, paddingBottom: insets.bottom, gap: 12 }}>
-        <View style={{ width: 64, height: 64, borderRadius: 22, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center', marginBottom: 6 }}>
+      <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, paddingBottom: insets.bottom, gap: 12 }}>
+        <View style={{ width: 64, height: 64, borderRadius: 24, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.hairline, alignItems: 'center', justifyContent: 'center', marginBottom: 6 }}>
           <Icon name={done ? 'circle-check' : phase === 'denied' ? 'video-off' : 'video'} size={28} />
         </View>
-        <Txt size={20} weight={700} align="center">{done ? 'Your video date has ended' : phase === 'denied' ? 'Camera and microphone needed' : 'Can’t join right now'}</Txt>
-        <Txt size={14} lh={1.5} color={colors.gray800} align="center" style={{ maxWidth: 320 }}>
+        <Txt size={22} weight={700} align="center">{done ? 'Your video date has ended' : phase === 'denied' ? 'Camera and microphone needed' : 'Can’t join right now'}</Txt>
+        <Txt size={13} lh={1.5} color={colors.gray800} align="center" style={{ maxWidth: 320 }}>
           {done
             ? call.wasLive ? 'Thanks for meeting on ZeitMit. You can see how it was settled on the booking.' : 'You can see what happens next on the booking.'
             : phase === 'denied' ? 'Allow ZeitMit to use your camera and microphone in your phone’s settings, then join again.' : call.error}
         </Txt>
         <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 10 }}>
           {done && call.wasLive ? (
-            <PrimaryButton label="How did it go?" icon="shield-check" height={50} radius={14} onPress={() => { goBack(); useStore.getState().openFeedback(id); }} />
+            <PrimaryButton label="How did it go?" icon="shield-check" height={48} onPress={() => { goBack(); useStore.getState().openFeedback(id); }} />
           ) : null}
-          {phase === 'denied' && Platform.OS !== 'web' ? <PrimaryButton label="Open settings" height={50} radius={14} onPress={() => void Linking.openSettings()} /> : null}
-          <SecondaryButton label={done ? 'Done' : 'Back'} height={50} radius={14} onPress={() => goBack()} />
+          {phase === 'denied' && Platform.OS !== 'web' ? <PrimaryButton label="Open settings" height={48} onPress={() => void Linking.openSettings()} /> : null}
+          <SecondaryButton label={done ? 'Done' : 'Back'} height={48} radius={16} onPress={() => goBack()} />
         </View>
       </View>
     );
@@ -109,8 +109,8 @@ export default function VideoCall() {
       <View style={{ flex: 1, backgroundColor: NIGHT, alignItems: 'center', justifyContent: 'center' }}>
         {showThem ? <VideoView stream={call.remote} style={StyleSheet.absoluteFill} /> : (
           <View style={{ alignItems: 'center', gap: 8, paddingHorizontal: 10 }}>
-            <View style={{ width: 56, height: 56, borderRadius: 20, backgroundColor: colors.lilac, alignItems: 'center', justifyContent: 'center' }}>
-              <Txt raw size={24} weight={700}>{peer.slice(0, 1).toUpperCase()}</Txt>
+            <View style={{ width: 56, height: 56, borderRadius: 24, backgroundColor: colors.lilac, alignItems: 'center', justifyContent: 'center' }}>
+              <Txt raw size={22} weight={700}>{peer.slice(0, 1).toUpperCase()}</Txt>
             </View>
             <Txt raw size={13} weight={700} color={colors.white} numberOfLines={1}>{peer}</Txt>
             {info ? <Status phase={phase} startsAt={info.startsAt} endsAt={info.endsAt} /> : null}
@@ -126,7 +126,7 @@ export default function VideoCall() {
         <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 14 }]}>
           {peer ? (
             <View style={{ width: 96, height: 96, borderRadius: 32, backgroundColor: colors.lilac, alignItems: 'center', justifyContent: 'center' }}>
-              <Txt raw size={38} weight={700}>{peer.slice(0, 1).toUpperCase()}</Txt>
+              <Txt raw size={34} weight={700}>{peer.slice(0, 1).toUpperCase()}</Txt>
             </View>
           ) : null}
           <Centre phase={phase} peer={peer} endsAt={info?.endsAt} camOff={call.peerCamOff} />
@@ -144,7 +144,7 @@ export default function VideoCall() {
       <View style={{ position: 'absolute', top: insets.top + 8, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Txt raw size={18} weight={700} color={colors.white} numberOfLines={1} style={{ flexShrink: 1 }}>{peer}</Txt>
+            <Txt raw size={17} weight={700} color={colors.white} numberOfLines={1} style={{ flexShrink: 1 }}>{peer}</Txt>
             {call.peerMuted && phase === 'live' ? <Icon name="mic-off" size={15} color={colors.white} /> : null}
           </View>
           {info ? <Status phase={phase} startsAt={info.startsAt} endsAt={info.endsAt} /> : null}
@@ -156,11 +156,11 @@ export default function VideoCall() {
       </View>
 
       {call.local ? (
-        <View style={{ position: 'absolute', right: 16, top: insets.top + 64, width: 104, height: 148, borderRadius: 18, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,.85)', backgroundColor: '#26262A' }}>
+        <View style={{ position: 'absolute', right: 16, top: insets.top + 64, width: 104, height: 148, borderRadius: 16, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,.85)', backgroundColor: '#26262A' }}>
           {call.camOff ? (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
               <Icon name="video-off" size={20} color={colors.white} />
-              <Txt size={11} color={colors.white}>Camera off</Txt>
+              <Txt size={13} color={colors.white}>Camera off</Txt>
             </View>
           ) : <VideoView stream={call.local} mirror over muted style={{ flex: 1 }} />}
         </View>
@@ -188,8 +188,8 @@ function Centre({ phase, peer, endsAt, camOff }: { phase: Phase; peer: string; e
   if (!title) return phase === 'starting' || phase === 'connecting' ? <ActivityIndicator color={colors.white} /> : null;
   return (
     <>
-      <Txt size={20} weight={700} color={colors.white} align="center">{title}</Txt>
-      {sub ? <Txt size={14} lh={1.45} color="rgba(255,255,255,.75)" align="center" style={{ maxWidth: 300 }}>{sub}</Txt> : null}
+      <Txt size={22} weight={700} color={colors.white} align="center">{title}</Txt>
+      {sub ? <Txt size={13} lh={1.45} color="rgba(255,255,255,.75)" align="center" style={{ maxWidth: 300 }}>{sub}</Txt> : null}
       {phase === 'connecting' || phase === 'reconnecting' ? <ActivityIndicator color={colors.white} /> : null}
     </>
   );
@@ -269,7 +269,7 @@ function PingButton({ peer, startsAt, ping, onPing }: { peer: string; startsAt: 
       >
         {busy ? <ActivityIndicator color={colors.ink} /> : <Icon name="bell-ring" size={17} color={ready ? colors.ink : colors.white} />}
         {/* A long name or German may need two lines on a small phone. */}
-        <Txt size={14} weight={700} color={ready ? colors.ink : colors.white} numberOfLines={2} align="center" style={{ flexShrink: 1 }}>{label}</Txt>
+        <Txt size={17} weight={700} color={ready ? colors.ink : colors.white} numberOfLines={2} align="center" style={{ flexShrink: 1 }}>{label}</Txt>
       </Pressable>
       {sent ? <Txt size={13} color="rgba(255,255,255,.7)" align="center">{`We pinged ${peer}. Their phone rings now.`}</Txt> : null}
     </View>

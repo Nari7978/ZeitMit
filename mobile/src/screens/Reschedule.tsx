@@ -61,7 +61,7 @@ export default function Reschedule() {
       ? <Unavailable title="Couldn’t load this booking" body="Check your connection and try again." onRetry={() => { setFailed(null); void load(); }} />
       : <Unavailable title="This booking can’t be changed" body={failed.message} />;
   }
-  if (!d) return <View style={{ flex: 1, backgroundColor: colors.sun, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.ink} /></View>;
+  if (!d) return <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.ink} /></View>;
 
   const a = d.availability;
   // Starts where this booking's length fits, its current start left out.
@@ -96,28 +96,28 @@ export default function Reschedule() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.sun }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Row style={{ paddingTop: top, paddingHorizontal: 16, gap: 10 }}>
         <CircleButton icon="x" label="Close" iconSize={19} onPress={() => goBack()} />
-        <Txt size={16} weight={700} style={{ flex: 1 }}>{d.side === 'customer' ? 'Change time' : 'Suggest another time'}</Txt>
+        <Txt size={17} weight={700} style={{ flex: 1 }}>{d.side === 'customer' ? 'Change time' : 'Suggest another time'}</Txt>
       </Row>
       <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingTop: 18 }}>
-        <Box shadow={4} style={{ padding: 14, borderRadius: 18, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 22 }}>
-          <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center' }}><Icon name={AM[d.act].icon} size={20} /></View>
+        <Box shadow={4} style={{ padding: 14, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.hairline, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 22 }}>
+          <View style={{ width: 44, height: 44, borderRadius: 16, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center' }}><Icon name={AM[d.act].icon} size={20} /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Txt size={15} weight={700}>{AM[d.act].label} · {lengthLabel(d.minutes)}</Txt>
+            <Txt size={17} weight={700}>{AM[d.act].label} · {lengthLabel(d.minutes)}</Txt>
             <Txt size={13} color={colors.gray600}>Now {d.day} · {d.time}–{d.end} · with {d.other}</Txt>
           </View>
         </Box>
         {blocked ? (
-          <Row style={{ gap: 10, padding: 16, borderRadius: 16, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, alignItems: 'flex-start' }}>
+          <Row style={{ gap: 10, padding: 16, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.hairline, alignItems: 'flex-start' }}>
             <Icon name="info" size={18} />
-            <Txt size={14} lh={1.5} style={{ flex: 1 }}>{blocked}</Txt>
+            <Txt size={13} lh={1.5} style={{ flex: 1 }}>{blocked}</Txt>
           </Row>
         ) : (
           <>
             <StepTitle title="Pick a new time" sub={`Same length (${lengthLabel(d.minutes)}). Any free start in 15-minute steps, at least ${noticeLabel(a?.kinds[d.kind]?.lead ?? 3.5 * 3600)} from now.`} />
-            {!a ? <Txt size={14} color={colors.gray600}>{`${d.other} has no free time for this kind of date.`}</Txt> : (
+            {!a ? <Txt size={13} color={colors.gray600}>{`${d.other} has no free time for this kind of date.`}</Txt> : (
               <>
                 <DayStrip days={days} selected={pick.date} onPick={(x) => setPick({ date: x, start: null })} />
                 {zone ? (
@@ -131,15 +131,15 @@ export default function Reschedule() {
                     <DayBar day={day} pick={chosen ? [pick.start!, pick.start! + d.minutes * 60] : null} />
                     <StartPicker day={day} value={chosen ? pick.start : null} onPick={(u) => setPick((p) => ({ ...p, start: u }))} />
                     {chosen ? (
-                      <Row style={{ gap: 8, padding: 14, borderRadius: 16, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
+                      <Row style={{ gap: 8, padding: 14, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.hairline }}>
                         <Icon name="calendar-clock" size={17} />
-                        <Txt size={14} weight={600} style={{ flex: 1 }}>{`New time: ${spanText(pick.start!, d.minutes, day.dst)}`}</Txt>
+                        <Txt size={17} weight={600} style={{ flex: 1 }}>{`New time: ${spanText(pick.start!, d.minutes, day.dst)}`}</Txt>
                       </Row>
                     ) : null}
                   </View>
                 ) : (
-                  <View style={{ marginTop: 24, padding: 18, borderRadius: 16, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.ink }}>
-                    <Txt size={14} color={colors.gray600} align="center">{days.some((x) => x.starts.length) ? 'Pick a day to see its free times. Crossed-out days have no free time.' : `No other time is free for ${lengthLabel(d.minutes)} in the next 7 days.`}</Txt>
+                  <View style={{ marginTop: 24, padding: 18, borderRadius: 16, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.outline }}>
+                    <Txt size={13} color={colors.gray600} align="center">{days.some((x) => x.starts.length) ? 'Pick a day to see its free times. Crossed-out days have no free time.' : `No other time is free for ${lengthLabel(d.minutes)} in the next 7 days.`}</Txt>
                   </View>
                 )}
               </>
@@ -147,9 +147,9 @@ export default function Reschedule() {
           </>
         )}
       </ScrollView>
-      <View style={{ paddingTop: 14, paddingHorizontal: 20, paddingBottom: Math.max(30, insets.bottom + 8), backgroundColor: colors.white, borderTopWidth: 2, borderTopColor: colors.ink, gap: 10 }}>
+      <View style={{ paddingTop: 14, paddingHorizontal: 20, paddingBottom: Math.max(30, insets.bottom + 8), backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.hairline, gap: 10 }}>
         {!blocked ? (
-          <Txt size={12} lh={1.45} color={colors.gray600}>
+          <Txt size={13} lh={1.45} color={colors.gray600}>
             {direct
               ? `${d.other} hasn’t answered yet, so your request simply moves.${answerBy ? ` They then have until ${answerBy} to accept.` : ''}`
               : `${d.other} has to agree${answerBy ? ` by ${answerBy}` : ''}. Until then it stays on ${d.day} · ${d.time}.`}

@@ -4,7 +4,7 @@ import {
   type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
-import { colors, em, font, type FontKind, type Weight } from '../theme';
+import { colors, em, font, LINE, shadows, type FontKind, type Weight } from '../theme';
 import { oklch } from '../lib/oklch';
 import { Icon } from './Icon';
 import { photoUri } from '../lib/photos';
@@ -40,7 +40,7 @@ function translate(children: ReactNode): ReactNode {
   return children.map((c) => (typeof c === 'string' ? t(c) : c));
 }
 
-export function Txt({ size = 15, weight = 400, color = colors.ink, kind = 'body', ls, lh, align, style, raw, children, ...rest }: TxtProps) {
+export function Txt({ size = 17, weight = 400, color = colors.ink, kind = 'body', ls, lh, align, style, raw, children, ...rest }: TxtProps) {
   useStore((s) => s.user?.language); // re-render when the language changes
   return (
     <Text
@@ -53,7 +53,7 @@ export function Txt({ size = 15, weight = 400, color = colors.ink, kind = 'body'
         font(kind, weight),
         { fontSize: size, color },
         ls != null && { letterSpacing: em(size, ls) },
-        lh != null && { lineHeight: lh <= 3 ? size * lh : lh },
+        lh != null ? { lineHeight: lh <= 3 ? size * lh : lh } : LINE[size] ? { lineHeight: LINE[size] } : null,
         align && { textAlign: align },
         style,
       ]}
@@ -78,7 +78,7 @@ export const B = ({ children, size, color }: { children: ReactNode; size?: numbe
   <Text style={[font('body', 700), size ? { fontSize: size } : null, color ? { color } : null]}>{children}</Text>
 );
 
-// ---------- Hard-shadow boxes ----------
+// ---------- Raised boxes (soft shadows) ----------
 
 const LAYOUT_KEYS = new Set([
   'margin', 'marginTop', 'marginBottom', 'marginLeft', 'marginRight', 'marginHorizontal', 'marginVertical',
@@ -96,6 +96,7 @@ function split(style: StyleProp<ViewStyle>) {
 
 type ShadowOpts = {
   shadow?: number;
+  /** Kept for older call sites: the soft shadows are always neutral. */
   shadowColor?: string;
   /**
    * Size to the content instead of filling the box. Needed in centred or start-aligned columns: there React Native's
@@ -109,13 +110,18 @@ type ShadowOpts = {
 const fills = (fit: boolean | undefined, wrap: ViewStyle) =>
   !fit && !(wrap.alignSelf === 'center' || wrap.alignSelf === 'flex-start' || wrap.alignSelf === 'flex-end' || wrap.alignSelf === 'baseline');
 
-/** A view with the design's offset hard shadow (`box-shadow: Npx Npx 0 #111`). */
-export function Box({ style, shadow = 0, shadowColor = colors.ink, fit, children }: ShadowOpts & { style?: StyleProp<ViewStyle>; children?: ReactNode }) {
+/**
+ * The soft shadow for a raised part: `shadow` 1–3 is a small lift (chips, small tiles), 4 and up a card. The shadow sits
+ * on an outer view so a face with `overflow: 'hidden'` (photos) doesn't clip it.
+ */
+export const lift = (shadow: number) => (shadow >= 4 ? shadows.card : shadows.soft);
+
+/** A view raised off the page with a soft shadow. */
+export function Box({ style, shadow = 0, shadowColor: _tint, fit, children }: ShadowOpts & { style?: StyleProp<ViewStyle>; children?: ReactNode }) {
   if (!shadow) return <View style={style}>{children}</View>;
   const { wrap, face, radius } = split(style);
   return (
-    <View style={wrap}>
-      <View pointerEvents="none" style={{ position: 'absolute', top: shadow, left: shadow, right: -shadow, bottom: -shadow, borderRadius: radius, backgroundColor: shadowColor }} />
+    <View style={[wrap, { borderRadius: radius }, lift(shadow)]}>
       <View style={[face, fills(fit, wrap) && { flexGrow: 1 }]}>{children}</View>
     </View>
   );
@@ -129,34 +135,24 @@ type PressBoxProps = ShadowOpts & Omit<PressableProps, 'style' | 'children'> & {
   fx?: PressFx;
 };
 
-/** Pressable variant of Box with the design's :active feedback. */
-export function PressBox({ style, shadow = 0, shadowColor = colors.ink, fit, children, fx = 'fade', ...rest }: PressBoxProps) {
+/** Pressable variant of Box: presses shrink it a little (or fade it). */
+export function PressBox({ style, shadow = 0, shadowColor: _tint, fit, children, fx = 'fade', ...rest }: PressBoxProps) {
   const { wrap, face, radius } = split(style);
   const grow = fills(fit, wrap);
   return (
     // Screen readers get the label in the app's language, like the text on the button.
-    <Pressable accessibilityRole="button" {...rest} accessibilityLabel={rest.accessibilityLabel ? t(rest.accessibilityLabel) : undefined} style={wrap}>
+    <Pressable
+      accessibilityRole="button"
+      {...rest}
+      accessibilityLabel={rest.accessibilityLabel ? t(rest.accessibilityLabel) : undefined}
+      style={({ pressed }) => [wrap, shadow > 0 && { borderRadius: radius }, shadow > 0 && lift(shadow), pressed && !rest.disabled && (fx === 'push' || fx === 'scale') && { transform: [{ scale: 0.97 }] }]}
+    >
       {({ pressed }) => {
         const p = pressed && !rest.disabled;
-        const push = p && fx === 'push';
-        const off = push ? Math.max(0, shadow - 2) : shadow;
         return (
-          <>
-            {shadow > 0 && (
-              <View pointerEvents="none" style={{ position: 'absolute', top: shadow, left: shadow, right: -shadow, bottom: -shadow, borderRadius: radius, backgroundColor: shadowColor }} />
-            )}
-            <View
-              style={[
-                face,
-                grow && { flexGrow: 1 },
-                push && { transform: [{ translateX: shadow - off }, { translateY: shadow - off }] },
-                p && fx === 'scale' && { transform: [{ scale: 0.97 }] },
-                p && fx === 'fade' && { opacity: 0.85 },
-              ]}
-            >
-              {children}
-            </View>
-          </>
+          <View style={[face, grow && { flexGrow: 1 }, p && fx === 'fade' && { opacity: 0.85 }]}>
+            {children}
+          </View>
         );
       }}
     </Pressable>
@@ -223,23 +219,22 @@ export function Toggle({ on, onPress, label, bordered, dark }: { on: boolean; on
   useEffect(() => {
     Animated.timing(x, { toValue: on ? 1 : 0, duration: 200, useNativeDriver: true }).start();
   }, [on, x]);
-  const knob = bordered ? 22 : 24;
+  void bordered; // the soft design has no outlined variant any more
   return (
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={t(label)}
       aria-checked={on}
       onPress={onPress}
-      // 30 px tall to look at, 46 px to tap (Apple: at least 44 pt)
+      // 32 px tall to look at, 48 px to tap
       hitSlop={8}
-      style={{ width: 50, height: 30, borderRadius: 999, backgroundColor: on ? (dark ? colors.sun : colors.ink) : dark ? 'rgba(255,255,255,.22)' : colors.gray300, borderWidth: bordered ? 2 : 0, borderColor: colors.ink }}
+      style={{ width: 56, height: 32, borderRadius: 999, backgroundColor: on ? (dark ? colors.sun : colors.greenDot) : dark ? 'rgba(255,255,255,.22)' : 'rgba(17,17,17,.15)' }}
     >
       <Animated.View
         style={{
-          position: 'absolute', top: bordered ? 2 : 3, left: bordered ? 2 : 3, width: knob, height: knob, borderRadius: knob / 2,
-          backgroundColor: colors.white, borderWidth: bordered ? 2 : 0, borderColor: colors.ink,
-          shadowColor: '#000', shadowOpacity: bordered ? 0 : 0.2, shadowRadius: 1.5, shadowOffset: { width: 0, height: 1 }, elevation: bordered ? 0 : 2,
-          transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 20] }) }],
+          position: 'absolute', top: 4, left: 4, width: 24, height: 24, borderRadius: 999, backgroundColor: colors.white,
+          boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
+          transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 24] }) }],
         }}
       />
     </Pressable>
@@ -248,7 +243,7 @@ export function Toggle({ on, onPress, label, bordered, dark }: { on: boolean; on
 
 /** Rounded selectable chip (`sel()` styling). */
 export function Chip({
-  label, on, onPress, icon, height = 36, radius = 999, size = 13, weight = 500, padL = 14, padR = 14, style, iconSize = 15,
+  label, on, onPress, icon, height = 40, radius = 999, size = 13, weight = 700, padL = 16, padR = 16, style, iconSize = 16,
 }: {
   label: string; on: boolean; onPress: () => void; icon?: string; height?: number; radius?: number; size?: number;
   weight?: Weight; padL?: number; padR?: number; style?: StyleProp<ViewStyle>; iconSize?: number;
@@ -258,19 +253,19 @@ export function Chip({
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       onPress={onPress}
-      // Chips are 34–38 px tall: a little extra room to tap above and below (44 px in all).
-      hitSlop={{ top: Math.max(0, Math.ceil((44 - height) / 2)), bottom: Math.max(0, Math.ceil((44 - height) / 2)) }}
+      // Chips are 40 px tall: a little extra room to tap above and below (48 px in all).
+      hitSlop={{ top: Math.max(0, Math.ceil((48 - height) / 2)), bottom: Math.max(0, Math.ceil((48 - height) / 2)) }}
       style={({ pressed }) => [
         {
-          height, borderRadius: radius, borderWidth: 1, borderColor: colors.ink, backgroundColor: on ? colors.blush : colors.white,
-          paddingLeft: padL, paddingRight: padR, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+          height, borderRadius: radius, borderWidth: 1, borderColor: on ? colors.ink : colors.hairline, backgroundColor: on ? colors.ink : colors.white,
+          paddingLeft: padL, paddingRight: padR, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
           opacity: pressed ? 0.85 : 1,
         },
         style,
       ]}
     >
-      {icon ? <Icon name={icon} size={iconSize} /> : null}
-      <Txt size={size} weight={weight} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3} style={{ flexShrink: 1 }}>{label}</Txt>
+      {icon ? <Icon name={icon} size={iconSize} color={on ? colors.white : colors.ink} /> : null}
+      <Txt size={size} weight={weight} color={on ? colors.white : colors.ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3} style={{ flexShrink: 1 }}>{label}</Txt>
     </Pressable>
   );
 }
@@ -319,7 +314,7 @@ export function Shimmer({ style }: { style?: StyleProp<ViewStyle> }) {
     <View style={[{ overflow: 'hidden', backgroundColor: colors.shimmerA }, style]}>
       <Animated.View
         style={{
-          position: 'absolute', top: 0, bottom: 0, width: 260, backgroundColor: colors.cream, opacity: 0.9,
+          position: 'absolute', top: 0, bottom: 0, width: 260, backgroundColor: colors.white, opacity: 0.7,
           transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-260, 260] }) }],
         }}
       />

@@ -39,8 +39,8 @@ export default function Settings() {
   // Help, guidelines and terms work without the profile; the rest needs it loaded.
   const ready = useStore((s) => !!s.user) || page === 'help' || page === 'guidelines' || page === 'terms' || !BODIES[page];
   return (
-    <View style={{ flex: 1, backgroundColor: colors.sun }}>
-      <StatusCover color={colors.sun} />
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <StatusCover color={colors.bg} />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 4, paddingBottom: 40 + insets.bottom }}>
         <Row style={{ paddingTop: 4, paddingHorizontal: 12 }}>
           <CircleButton icon="chevron-left" label="Back" size={40} iconSize={24} border={0} bg="transparent" onPress={() => goBack()} />
@@ -57,15 +57,15 @@ export default function Settings() {
 // ---------- building blocks ----------
 
 const Card = ({ children }: { children: ReactNode }) => (
-  <Box shadow={4} style={{ backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, borderRadius: 20, overflow: 'hidden' }}>{children}</Box>
+  <Box shadow={4} style={{ backgroundColor: colors.white, borderWidth: 1, borderColor: colors.hairline, borderRadius: 24, overflow: 'hidden' }}>{children}</Box>
 );
 
 function ToggleRow({ title, sub, on, onPress, last }: { title: string; sub?: string; on: boolean; onPress: () => void; last?: boolean }) {
   return (
     <Row style={{ gap: 12, paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.hairline }}>
       <View style={{ flex: 1 }}>
-        <Txt size={15} weight={600}>{title}</Txt>
-        {sub ? <Txt size={12} lh={1.4} color={colors.gray600} style={{ marginTop: 2 }}>{sub}</Txt> : null}
+        <Txt size={17} weight={600}>{title}</Txt>
+        {sub ? <Txt size={13} lh={1.4} color={colors.gray600} style={{ marginTop: 2 }}>{sub}</Txt> : null}
       </View>
       <Toggle on={on} label={title} onPress={onPress} />
     </Row>
@@ -76,16 +76,16 @@ function RadioRow({ title, sub, on, onPress, last }: { title: string; sub?: stri
   return (
     <Pressable accessibilityRole="radio" aria-checked={on} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.hairline }}>
       <View style={{ flex: 1 }}>
-        <Txt size={15} weight={600}>{title}</Txt>
-        {sub ? <Txt size={12} color={colors.gray600} style={{ marginTop: 2 }}>{sub}</Txt> : null}
+        <Txt size={17} weight={600}>{title}</Txt>
+        {sub ? <Txt size={13} color={colors.gray600} style={{ marginTop: 2 }}>{sub}</Txt> : null}
       </View>
       <Icon name={on ? 'circle-check' : 'circle'} size={22} color={on ? colors.ink : colors.gray400} />
     </Pressable>
   );
 }
 
-const Para = ({ children }: { children: ReactNode }) => <Txt size={14} lh={1.6} color={colors.gray800}>{children}</Txt>;
-const Head = ({ children }: { children: string }) => <Txt size={16} weight={700} style={{ marginTop: 6 }}>{children}</Txt>;
+const Para = ({ children }: { children: ReactNode }) => <Txt size={13} lh={1.6} color={colors.gray800}>{children}</Txt>;
+const Head = ({ children }: { children: string }) => <Txt size={17} weight={700} style={{ marginTop: 6 }}>{children}</Txt>;
 
 function Note({ icon, children }: { icon: string; children: ReactNode }) {
   return (
@@ -112,7 +112,7 @@ function Payments() {
           <Txt size={13} weight={600} color={colors.gray600}>Gift credit</Txt>
           <H size={34} ls={-0.03}>{eur(credit / 100)}</H>
           <Txt size={13} lh={1.5} color={colors.gray600}>Used automatically on your next booking before your card is charged.</Txt>
-          <SecondaryButton label="Redeem a gift code" icon="ticket" height={44} style={{ marginTop: 8 }} onPress={() => useStore.getState().openSheet('redeem')} />
+          <SecondaryButton label="Redeem a gift code" icon="ticket" height={48} style={{ marginTop: 8 }} onPress={() => useStore.getState().openSheet('redeem')} />
         </View>
       </Card>
       <Note icon="lock">Card payments are handled securely by our payment partner at checkout. ZeitMit never stores your card number. Money is held until you meet, and refunded in full if a request is declined or not answered in time. Once a companion accepts, the 10% service fee isn’t refundable.</Note>
@@ -121,12 +121,12 @@ function Payments() {
         {paid.length ? paid.slice(0, 20).map((b, i) => (
           <Row key={b.id} style={{ gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: i < Math.min(paid.length, 20) - 1 ? 1 : 0, borderBottomColor: colors.hairline }}>
             <View style={{ flex: 1 }}>
-              <Txt size={14} weight={600}>{b.companionName}</Txt>
-              <Txt size={12} color={colors.gray600}>{b.day} · {b.pay === 'held' ? 'Held by ZeitMit' : b.pay === 'refunded' ? 'Service fee' : 'Released'}</Txt>
+              <Txt size={17} weight={600}>{b.companionName}</Txt>
+              <Txt size={13} color={colors.gray600}>{b.day} · {b.pay === 'held' ? 'Held by ZeitMit' : b.pay === 'refunded' ? 'Service fee' : 'Released'}</Txt>
             </View>
-            <Txt size={14} weight={700}>{eur((b.total - backOf(b)) / 100)}</Txt>
+            <Txt size={17} weight={700}>{eur((b.total - backOf(b)) / 100)}</Txt>
           </Row>
-        )) : <Txt size={14} color={colors.gray600} style={{ padding: 16 }}>No payments yet.</Txt>}
+        )) : <Txt size={13} color={colors.gray600} style={{ padding: 16 }}>No payments yet.</Txt>}
       </Card>
     </>
   );
@@ -144,12 +144,12 @@ function Notifications() {
           <View style={{ padding: 16, gap: 8 }}>
             <Row style={{ gap: 10 }}>
               <Icon name="smartphone" size={18} />
-              <Txt size={15} weight={700} style={{ flex: 1 }}>Phone notifications are off</Txt>
+              <Txt size={17} weight={700} style={{ flex: 1 }}>Phone notifications are off</Txt>
             </Row>
             <Txt size={13} lh={1.45} color={colors.gray600}>
               {access === 'ask' ? 'Turn them on to hear about requests, video date calls and messages.' : 'Turn them on for ZeitMit in your phone’s settings to hear about requests, video date calls and messages.'}
             </Txt>
-            <SecondaryButton label={access === 'ask' ? 'Turn on notifications' : 'Open phone settings'} icon="bell" height={44} style={{ marginTop: 4 }} onPress={() => void turnOn()} />
+            <SecondaryButton label={access === 'ask' ? 'Turn on notifications' : 'Open phone settings'} icon="bell" height={48} style={{ marginTop: 4 }} onPress={() => void turnOn()} />
           </View>
         </Card>
       ) : null}
@@ -173,12 +173,12 @@ function TrustedContact() {
       <Pressable accessibilityRole="button" onPress={() => useStore.getState().openSheet('trusted')} style={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Icon name="users-round" size={20} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt size={15} weight={700}>Trusted contact</Txt>
-          <Txt raw={!!k} size={12} color={colors.gray600} style={{ marginTop: 2 }}>
+          <Txt size={17} weight={700}>Trusted contact</Txt>
+          <Txt raw={!!k} size={13} color={colors.gray600} style={{ marginTop: 2 }}>
             {k ? [k.name, k.phone, k.email].filter(Boolean).join(' · ') : 'For check-ins and SOS at meet-ups. Add their email and an SOS reaches them by itself.'}
           </Txt>
         </View>
-        <Txt size={14} weight={700}>{k ? 'Change' : 'Add'}</Txt>
+        <Txt size={17} weight={700}>{k ? 'Change' : 'Add'}</Txt>
       </Pressable>
     </Card>
   );
@@ -198,14 +198,14 @@ function Discovery() {
       <Para>Only filters your results, never shown on your profile. Who you want to see is saved on this phone only, not by ZeitMit.</Para>
       <Card>
         <View style={{ padding: 16, gap: 12 }}>
-          <Txt size={15} weight={700}>Show me</Txt>
+          <Txt size={17} weight={700}>Show me</Txt>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {(Object.keys(PREF) as (keyof typeof PREF)[]).map((k) => (
-              <Chip key={k} label={PREF[k]} on={p.discoveryPref === k} height={40} radius={12} weight={600} style={{ width: '47%', flexGrow: 1 }} onPress={() => apply({ discoveryPref: k })} />
+              <Chip key={k} label={PREF[k]} on={p.discoveryPref === k} height={40} radius={16} weight={600} style={{ width: '47%', flexGrow: 1 }} onPress={() => apply({ discoveryPref: k })} />
             ))}
           </View>
           <Row style={{ justifyContent: 'space-between', marginTop: 8 }}>
-            <Txt size={15} weight={700}>Hourly rate</Txt>
+            <Txt size={17} weight={700}>Hourly rate</Txt>
             <Txt size={13} weight={600}>{max >= 60 ? 'Any price' : 'Up to ' + eur(max) + ' / hour'}</Txt>
           </Row>
           <Slider minimumValue={15} maximumValue={60} step={1} value={max} onValueChange={(v) => setMax(Math.round(v))} onSlidingComplete={(v) => apply({ discoveryMaxRate: Math.round(v) })} minimumTrackTintColor={colors.ink} maximumTrackTintColor={colors.gray300} thumbTintColor={colors.ink} accessibilityLabel={t('Maximum hourly rate')} aria-valuemin={15} aria-valuemax={60} aria-valuenow={max} aria-valuetext={t(max >= 60 ? 'Any price' : 'Up to ' + eur(max) + ' / hour')} />
@@ -231,8 +231,8 @@ function Privacy() {
     <>
       <Head>Your data</Head>
       <Para>We only show companions your first name and photo. Your email, date of birth and booking history stay private. Exact meeting places are shared only with the person you booked.</Para>
-      <SecondaryButton label="Request a copy of my data" icon="file-text" height={46} onPress={() => writeToUs('account', 'Please send me a copy of my data.')} />
-      <SecondaryButton label="Delete my account" icon="trash-2" height={46} onPress={() => useStore.getState().openSheet('delete')} />
+      <SecondaryButton label="Request a copy of my data" icon="file-text" height={48} onPress={() => writeToUs('account', 'Please send me a copy of my data.')} />
+      <SecondaryButton label="Delete my account" icon="trash-2" height={48} onPress={() => useStore.getState().openSheet('delete')} />
     </>
   );
 }
@@ -251,17 +251,17 @@ function Blocked() {
       useStore.getState().showToast((e as Error).message);
     }
   };
-  if (!list) return <Txt size={14} color={colors.gray600}>Loading…</Txt>;
+  if (!list) return <Txt size={13} color={colors.gray600}>Loading…</Txt>;
   return (
     <>
       <Para>Blocked people can’t message you, book you or see your profile.</Para>
       <Card>
         {list.length ? list.map((x, i) => (
           <Row key={x.id} style={{ gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: i < list.length - 1 ? 1 : 0, borderBottomColor: colors.hairline }}>
-            <Txt size={15} weight={600} style={{ flex: 1 }}>{x.name}</Txt>
-            <SecondaryButton label="Unblock" height={36} radius={10} size={13} shadow={0} style={{ paddingHorizontal: 14 }} onPress={() => void unblock(x.id, x.name)} />
+            <Txt size={17} weight={600} style={{ flex: 1 }}>{x.name}</Txt>
+            <SecondaryButton label="Unblock" height={48} radius={16} size={13} shadow={0} style={{ paddingHorizontal: 14 }} onPress={() => void unblock(x.id, x.name)} />
           </Row>
-        )) : <Txt size={14} color={colors.gray600} style={{ padding: 16 }}>You haven’t blocked anyone.</Txt>}
+        )) : <Txt size={13} color={colors.gray600} style={{ padding: 16 }}>You haven’t blocked anyone.</Txt>}
       </Card>
     </>
   );
@@ -274,12 +274,12 @@ function Security() {
       <Card>
         <View style={{ padding: 16, gap: 4 }}>
           <Txt size={13} weight={600} color={colors.gray600}>Login email</Txt>
-          <Txt size={16} weight={700}>{email}</Txt>
+          <Txt size={17} weight={700}>{email}</Txt>
         </View>
       </Card>
       <Note icon="key-round">ZeitMit has no passwords. Each login needs a one-time 6-digit code sent to your email, so nobody can get in without access to your inbox. Codes expire after 10 minutes and lock after 5 wrong tries.</Note>
       <Para>To change your login email, send us a request under Help & support while you’re logged in with the email you use now.</Para>
-      <SecondaryButton label="Change my login email" icon="mail" height={46} onPress={() => writeToUs('account', 'Please change my login email to: ')} />
+      <SecondaryButton label="Change my login email" icon="mail" height={48} onPress={() => writeToUs('account', 'Please change my login email to: ')} />
       <PrimaryButton label="Log out" icon="log-out" height={48} onPress={() => void useStore.getState().logout()} />
     </>
   );
@@ -293,20 +293,20 @@ function Verification() {
       <Row style={{ gap: 12, padding: 16, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
         <Icon name="shield-check" size={20} color={user.ageConfirmed ? colors.green : colors.gray400} />
         <View style={{ flex: 1 }}>
-          <Txt size={15} weight={600}>Age 18+</Txt>
-          <Txt size={12} color={colors.gray600}>{user.ageConfirmed ? 'Confirmed when you signed up.' : 'Not confirmed yet.'}</Txt>
+          <Txt size={17} weight={600}>Age 18+</Txt>
+          <Txt size={13} color={colors.gray600}>{user.ageConfirmed ? 'Confirmed when you signed up.' : 'Not confirmed yet.'}</Txt>
         </View>
       </Row>
       <Row style={{ gap: 12, padding: 16, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
         <Icon name="scan-face" size={20} color={user.idStatus === 'approved' ? colors.green : colors.gray400} />
         <View style={{ flex: 1 }}>
-          <Txt size={15} weight={600}>ID check for booking</Txt>
-          <Txt size={12} color={colors.gray600}>
+          <Txt size={17} weight={600}>ID check for booking</Txt>
+          <Txt size={13} color={colors.gray600}>
             {user.idStatus === 'approved' ? 'Verified. Your photos were deleted after the check.' : user.idStatus === 'pending' ? 'Under review, usually within 24 hours.' : user.idStatus === 'rejected' ? 'Not approved. Please try again with new photos.' : 'Needed once before your first booking.'}
           </Txt>
         </View>
         {user.idStatus === 'none' || user.idStatus === 'rejected' ? (
-          <Pressable accessibilityRole="button" onPress={() => openVerify()} style={{ height: 34, paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.ink, justifyContent: 'center' }}>
+          <Pressable accessibilityRole="button" onPress={() => openVerify()} style={{ height: 34, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.ink, justifyContent: 'center' }}>
             <Txt size={13} weight={600} color={colors.white}>Verify now</Txt>
           </Pressable>
         ) : null}
@@ -314,8 +314,8 @@ function Verification() {
       <Row style={{ gap: 12, padding: 16 }}>
         <Icon name="id-card" size={20} color={comp === 'approved' ? colors.green : colors.gray400} />
         <View style={{ flex: 1 }}>
-          <Txt size={15} weight={600}>Companion ID check</Txt>
-          <Txt size={12} color={colors.gray600}>
+          <Txt size={17} weight={600}>Companion ID check</Txt>
+          <Txt size={13} color={colors.gray600}>
             {comp === 'approved' ? 'Verified. Your ID photo was deleted after the check.' : comp === 'pending' ? 'Under review, usually 1–3 working days.' : comp === 'rejected' ? 'Not approved. Check your email for details.' : 'Only needed if you become a companion.'}
           </Txt>
         </View>
@@ -339,12 +339,12 @@ function Help() {
       {faqs.map(([q, a]) => (
         <Card key={q}>
           <View style={{ padding: 16, gap: 6 }}>
-            <Txt size={15} weight={700}>{q}</Txt>
-            <Txt size={14} lh={1.55} color={colors.gray800}>{a}</Txt>
+            <Txt size={17} weight={700}>{q}</Txt>
+            <Txt size={13} lh={1.55} color={colors.gray800}>{a}</Txt>
           </View>
         </Card>
       ))}
-      <SecondaryButton label="Help & support" icon="message-square-text" height={46} onPress={() => router.push('/support')} />
+      <SecondaryButton label="Help & support" icon="message-square-text" height={48} onPress={() => router.push('/support')} />
     </>
   );
 }
@@ -362,12 +362,12 @@ function Guidelines() {
     <>
       {rules.map(([t, d], i) => (
         <Row key={t} style={{ gap: 12, alignItems: 'flex-start' }}>
-          <View style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-            <Txt size={14} weight={700} color={colors.sun}>{String(i + 1)}</Txt>
+          <View style={{ width: 30, height: 30, borderRadius: 16, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+            <Txt size={17} weight={700} color={colors.sun}>{String(i + 1)}</Txt>
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Txt size={15} weight={700}>{t}</Txt>
-            <Txt size={14} lh={1.5} color={colors.gray800}>{d}</Txt>
+            <Txt size={17} weight={700}>{t}</Txt>
+            <Txt size={13} lh={1.5} color={colors.gray800}>{d}</Txt>
           </View>
         </Row>
       ))}

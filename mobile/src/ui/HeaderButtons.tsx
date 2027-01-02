@@ -9,20 +9,20 @@ import { Icon } from './Icon';
 
 type Props = { icon: string; label: string; onPress: () => void; dark?: boolean; dot?: boolean };
 
-/** A 40 px round header button (44 px to tap). `dark`: on the ink header of companion mode. */
+/** A 48 px round header button. `dark`: on a dark header (companion mode's old ink header). */
 export function HeaderIcon({ icon, label, onPress, dark, dot }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t(label)}
-      hitSlop={4}
       onPress={onPress}
-      style={dark
-        ? { width: 40, height: 40, borderRadius: 999, backgroundColor: 'rgba(255,255,255,.1)', alignItems: 'center', justifyContent: 'center' }
-        : { width: 40, height: 40, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}
+      style={({ pressed }) => [
+        { width: 48, height: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 },
+        { backgroundColor: dark ? 'rgba(255,255,255,.12)' : colors.butter },
+      ]}
     >
-      <Icon name={icon} size={18} color={dark ? colors.white : colors.ink} />
-      {dot ? <View style={{ position: 'absolute', top: 7, right: 8, width: 12, height: 12, borderRadius: 999, backgroundColor: colors.red, borderWidth: 2, borderColor: dark ? colors.ink : colors.white }} /> : null}
+      <Icon name={icon} size={20} color={dark ? colors.white : colors.ink} />
+      {dot ? <View style={{ position: 'absolute', top: 10, right: 12, width: 10, height: 10, borderRadius: 999, backgroundColor: colors.pink }} /> : null}
     </Pressable>
   );
 }

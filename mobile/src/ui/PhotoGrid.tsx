@@ -16,8 +16,8 @@ const GAP = 10;
 /** A small "In review" label on a photo. */
 export function InReview() {
   return (
-    <View style={{ position: 'absolute', left: 6, bottom: 6, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 8, backgroundColor: colors.butter, borderWidth: 1.5, borderColor: colors.ink }}>
-      <Txt size={11} weight={700} maxFontSizeMultiplier={1.3}>In review</Txt>
+    <View style={{ position: 'absolute', left: 6, bottom: 6, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 8, backgroundColor: colors.butter, borderWidth: 1, borderColor: colors.hairline }}>
+      <Txt size={13} weight={700} maxFontSizeMultiplier={1.3}>In review</Txt>
     </View>
   );
 }
@@ -31,7 +31,7 @@ export function PhotoGrid({ photos, adding, error, review, onAdd, onRemove }: {
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
       {w ? photos.map((p, i) => (
-        <View key={p.id} style={[size, { borderColor: colors.ink }]}>
+        <View key={p.id} style={[size, { borderWidth: 1, borderColor: colors.hairline }]}>
           <Photo hue={0} url={p.url} />
           {review?.includes(p.id) ? <InReview /> : null}
           <Pressable

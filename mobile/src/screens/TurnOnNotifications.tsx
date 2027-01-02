@@ -26,20 +26,20 @@ export default function TurnOnNotifications() {
       ['message-circle', 'Messages', 'Replies from companions before you meet.'],
     ];
   return (
-    <View style={{ flex: 1, backgroundColor: colors.sun, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 22, paddingVertical: 12, gap: 16 }}>
-        <View style={{ width: 76, height: 76, borderRadius: 24, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-4deg' }] }}>
+        <View style={{ width: 76, height: 76, borderRadius: 24, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-4deg' }] }}>
           <Icon name="bell" size={34} />
         </View>
-        <H size={38} lh={40} ls={-0.045}>Don’t miss a thing</H>
-        <Txt size={15} lh={1.5} color={colors.gray800}>Turn on notifications to hear about your bookings as they happen. You can change this any time in Settings.</Txt>
+        <H size={34} ls={-0.045}>Don’t miss a thing</H>
+        <Txt size={17} lh={1.5} color={colors.gray800}>Turn on notifications to hear about your bookings as they happen. You can change this any time in Settings.</Txt>
         <View style={{ gap: 14, marginTop: 4 }}>
           {points.map(([icon, title, body]) => <Point key={title} icon={icon} title={title} body={body} />)}
         </View>
       </ScrollView>
       <View style={{ paddingHorizontal: 20, paddingTop: 10, gap: 4 }}>
         <PrimaryButton label="Turn on notifications" icon="bell" onPress={() => void turnOnPush().finally(goBack)} />
-        <TextButton label="Not now" size={15} onPress={goBack} style={{ alignSelf: 'center', paddingVertical: 12 }} />
+        <TextButton label="Not now" size={17} onPress={goBack} style={{ alignSelf: 'center', paddingVertical: 12 }} />
       </View>
     </View>
   );

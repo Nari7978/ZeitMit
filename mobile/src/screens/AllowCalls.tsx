@@ -31,25 +31,25 @@ export default function AllowCalls() {
       <Txt size={13} weight={700} color={colors.greenDeep}>Allowed</Txt>
     </Row>
   ) : (
-    <TextButton label="Allow" size={14} weight={700} onPress={() => void allow(key)} style={{ paddingVertical: 8, ...pad }} />
+    <TextButton label="Allow" size={17} weight={700} onPress={() => void allow(key)} style={{ paddingVertical: 8, ...pad }} />
   ));
   return (
-    <View testID="allow-calls" style={{ flex: 1, backgroundColor: colors.sun, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }}>
+    <View testID="allow-calls" style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 22, paddingVertical: 12, gap: 16 }}>
-        <View style={{ width: 76, height: 76, borderRadius: 24, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-4deg' }] }}>
+        <View style={{ width: 76, height: 76, borderRadius: 24, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-4deg' }] }}>
           <Icon name="bell-ring" size={34} />
         </View>
-        <H size={38} lh={40} ls={-0.045}>Don’t miss a request</H>
-        <Txt size={15} lh={1.5} color={colors.gray800}>So your phone rings for video date requests even when ZeitMit is closed, allow these. It takes a minute.</Txt>
+        <H size={34} ls={-0.045}>Don’t miss a request</H>
+        <Txt size={17} lh={1.5} color={colors.gray800}>So your phone rings for video date requests even when ZeitMit is closed, allow these. It takes a minute.</Txt>
         <View style={{ gap: 12, marginTop: 4 }}>
           {STEPS.map((s) => (
             <View key={s.key} testID={`allow-${s.key}`} style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-              <View style={{ width: 44, height: 44, borderRadius: 14, borderWidth: 2, borderColor: colors.ink, backgroundColor: allowed[s.key] ? colors.mintSoft : colors.white, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 44, height: 44, borderRadius: 16, borderWidth: 1, borderColor: colors.hairline, backgroundColor: allowed[s.key] ? colors.mintSoft : colors.white, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name={s.icon} size={20} />
               </View>
               <View style={{ flex: 1, minWidth: 0, gap: 2, alignItems: 'flex-start' }}>
-                <Txt size={15} weight={700}>{s.title}</Txt>
-                <Txt size={14} lh={1.45} color={colors.gray800}>{s.body}</Txt>
+                <Txt size={17} weight={700}>{s.title}</Txt>
+                <Txt size={13} lh={1.45} color={colors.gray800}>{s.body}</Txt>
                 {narrow ? status(s.key, { paddingLeft: 0 }) : null}
               </View>
               {narrow ? null : status(s.key, { paddingLeft: 8 })}
@@ -57,16 +57,16 @@ export default function AllowCalls() {
           ))}
         </View>
         {brand ? (
-          <Row style={{ gap: 10, alignItems: 'center', padding: 12, borderRadius: 14, backgroundColor: colors.butter }}>
+          <Row style={{ gap: 10, alignItems: 'center', padding: 12, borderRadius: 16, backgroundColor: colors.butter }}>
             <Icon name="info" size={17} />
             <Txt size={13} lh={1.45} style={{ flex: 1 }}>{`On ${brand} phones, also allow Autostart for ZeitMit.`}</Txt>
             <TextButton label="Open settings" size={13} weight={700} onPress={() => void allow('app')} style={{ paddingVertical: 6 }} />
           </Row>
         ) : null}
         {!next ? (
-          <Row style={{ gap: 10, padding: 12, borderRadius: 14, backgroundColor: colors.mintSoft }}>
+          <Row style={{ gap: 10, padding: 12, borderRadius: 16, backgroundColor: colors.mintSoft }}>
             <Icon name="circle-check" size={18} color={colors.greenDeep} />
-            <Txt size={14} weight={600} color={colors.greenDeep} style={{ flex: 1 }}>All set: requests ring even when ZeitMit is closed.</Txt>
+            <Txt size={17} weight={600} color={colors.greenDeep} style={{ flex: 1 }}>All set: requests ring even when ZeitMit is closed.</Txt>
           </Row>
         ) : null}
       </ScrollView>
@@ -74,7 +74,7 @@ export default function AllowCalls() {
         {next
           ? <PrimaryButton label={next.button} icon={next.icon} onPress={() => void allow(next.key)} />
           : <PrimaryButton label="Done" icon="check" onPress={goBack} />}
-        {next ? <TextButton label="Not now" size={15} onPress={goBack} style={{ alignSelf: 'center', paddingVertical: 12 }} /> : null}
+        {next ? <TextButton label="Not now" size={17} onPress={goBack} style={{ alignSelf: 'center', paddingVertical: 12 }} /> : null}
       </View>
     </View>
   );

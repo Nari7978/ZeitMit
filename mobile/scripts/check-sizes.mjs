@@ -28,13 +28,23 @@ const radiiSeen = new Set();
 for (const file of files) {
   const src = fs.readFileSync(file, 'utf8');
   const at = (i) => `${path.relative(path.join(root, '..'), file)}:${src.slice(0, i).split('\n').length}`;
-  // Text components, and the label size of buttons and chips.
-  for (const tag of src.matchAll(/<(Txt|H|PrimaryButton|SecondaryButton|TextButton|Chip)\b([^<>]*?)\/?>/gs)) {
-    const m = tag[2].match(/\bsize=\{(\d+(?:\.\d+)?)\}/);
+  // Text components, and the label size of buttons and chips. A tag runs to the first ">" outside {…}: props such as
+  // onPress={() => …} contain ">" themselves.
+  for (const open of src.matchAll(/<(Txt|H|PrimaryButton|SecondaryButton|TextButton|Chip)\b/g)) {
+    let i = open.index + open[0].length, depth = 0, quote = null;
+    for (; i < src.length; i++) {
+      const c = src[i];
+      if (quote) { if (c === '\\') i++; else if (c === quote) quote = null; }
+      else if (depth > 0 && (c === "'" || c === '"' || c === '`')) quote = c;
+      else if (c === '{') depth++;
+      else if (c === '}') depth--;
+      else if (c === '>' && depth === 0) break;
+    }
+    const m = src.slice(open.index, i).match(/\bsize=\{(\d+(?:\.\d+)?)\}/);
     if (!m) continue;
     const v = Number(m[1]);
     textSeen.add(v);
-    if (!TEXT.has(v)) off.push(`${at(tag.index)} text size ${v}`);
+    if (!TEXT.has(v)) off.push(`${at(open.index)} text size ${v}`);
   }
   for (const m of src.matchAll(/fontSize(?::\s*|=\{)(\d+(?:\.\d+)?)\b(?!\s*[?*/+-])/g)) {
     const v = Number(m[1]);

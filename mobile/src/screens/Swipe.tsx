@@ -58,10 +58,10 @@ export default function Swipe() {
   const passOp = dx.interpolate({ inputRange: [-90, 0], outputRange: [1, 0], extrapolate: 'clamp' });
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.sun }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Row style={{ paddingTop: top, paddingHorizontal: 16, gap: 10 }}>
         <CircleButton icon="x" label="Close" size={44} iconSize={20} onPress={() => goBack()} />
-        <H size={24} ls={-0.03} style={{ flex: 1 }}>Swipe mode</H>
+        <H size={22} ls={-0.03} style={{ flex: 1 }}>Swipe mode</H>
         {cur ? (
           <View style={{ height: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.ink, justifyContent: 'center' }}>
             <Txt size={13} weight={700} color={colors.sun}>{Math.min(i + 1, C.length)} / {C.length}</Txt>
@@ -73,31 +73,31 @@ export default function Swipe() {
         <>
           <View style={{ flex: 1, marginTop: 18, marginHorizontal: 22 }}>
             {nxt ? (
-              <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 28, borderWidth: 2.5, borderColor: colors.ink, overflow: 'hidden', transform: [{ translateY: 14 }, { scale: 0.94 }] }}>
+              <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 32, borderWidth: 1, borderColor: colors.hairline, overflow: 'hidden', transform: [{ translateY: 14 }, { scale: 0.94 }] }}>
                 <Photo hue={nxt.hue} url={nxt.photoUrl} />
               </View>
             ) : null}
             <Animated.View {...pan.panHandlers} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, transform: [{ translateX: dx }, { rotate }] }}>
-              <Box shadow={6} style={{ flex: 1, borderRadius: 28 }}>
-                <View style={{ flex: 1, borderRadius: 28, borderWidth: 2.5, borderColor: colors.ink, overflow: 'hidden' }}>
+              <Box shadow={6} style={{ flex: 1, borderRadius: 32 }}>
+                <View style={{ flex: 1, borderRadius: 32, borderWidth: 1, borderColor: colors.hairline, overflow: 'hidden' }}>
                   <Photo hue={cur.hue} url={cur.photoUrl} />
-                  <Txt kind="mono" size={11} weight={500} lh={1.4} color="rgba(17,17,17,.5)" style={{ position: 'absolute', top: 18, left: 18, right: 120 }}>{cur.photoUrl ? '' : cur.photo}</Txt>
+                  <Txt kind="mono" size={13} weight={500} lh={1.4} color="rgba(17,17,17,.5)" style={{ position: 'absolute', top: 18, left: 18, right: 120 }}>{cur.photoUrl ? '' : cur.photo}</Txt>
                   <Animated.View style={[stamp, { left: 20, backgroundColor: colors.mint, opacity: likeOp, transform: [{ rotate: '-12deg' }] }]}>
-                    <H size={28}>LIKE</H>
+                    <H size={34}>LIKE</H>
                   </Animated.View>
                   <Animated.View style={[stamp, { right: 20, backgroundColor: colors.white, opacity: passOp, transform: [{ rotate: '12deg' }] }]}>
-                    <H size={28}>PASS</H>
+                    <H size={34}>PASS</H>
                   </Animated.View>
-                  <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.white, borderWidth: 2.5, borderColor: colors.ink, gap: 6 }}>
+                  <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 24, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.hairline, gap: 6 }}>
                     <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-                      <H size={28} ls={-0.03} numberOfLines={1} style={{ flexShrink: 1 }}>{cur.name}{ageStr(cur)}</H>
-                      <Txt size={13}><Txt size={18} weight={700}>{eur(rateWithFee(cur.rate))}</Txt>/h</Txt>
+                      <H size={34} ls={-0.03} numberOfLines={1} style={{ flexShrink: 1 }}>{cur.name}{ageStr(cur)}</H>
+                      <Txt size={13}><Txt size={17} weight={700}>{eur(rateWithFee(cur.rate))}</Txt>/h</Txt>
                     </Row>
-                    <Txt raw size={14} color={colors.gray800}>{cur.tagline}</Txt>
+                    <Txt raw size={13} color={colors.gray800}>{cur.tagline}</Txt>
                     <Row style={{ gap: 6, flexWrap: 'wrap' }}>
                       {cur.acts.slice(0, 3).map((a) => (
-                        <View key={a} style={{ height: 26, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.butter, borderWidth: 1.5, borderColor: colors.ink, justifyContent: 'center' }}>
-                          <Txt size={12} weight={600}>{AM[a].label}</Txt>
+                        <View key={a} style={{ height: 26, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.butter, borderWidth: 2, borderColor: colors.outline, justifyContent: 'center' }}>
+                          <Txt size={13} weight={600}>{AM[a].label}</Txt>
                         </View>
                       ))}
                     </Row>
@@ -129,19 +129,19 @@ export default function Swipe() {
       ) : (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, paddingBottom: 60, gap: 12 }}>
           <Enter kind="pop">
-            <Box shadow={4} style={{ width: 96, height: 96, borderRadius: 32, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: colors.pink, alignItems: 'center', justifyContent: 'center' }}>
+            <Box shadow={4} style={{ width: 96, height: 96, borderRadius: 32, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.pink, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="party-popper" size={40} color={colors.white} />
             </Box>
           </Enter>
-          <H size={30} ls={-0.03} align="center">{C.length ? 'That’s everyone for now' : 'No companions yet'}</H>
-          <Txt size={15} color={colors.gray800} align="center">{C.length ? 'New companions join Berlin every week.' : 'We’re reviewing the first profiles now. Check back soon.'}</Txt>
+          <H size={34} ls={-0.03} align="center">{C.length ? 'That’s everyone for now' : 'No companions yet'}</H>
+          <Txt size={17} color={colors.gray800} align="center">{C.length ? 'New companions join Berlin every week.' : 'We’re reviewing the first profiles now. Check back soon.'}</Txt>
           {!C.length ? (
-            <PressBox shadow={4} fx="push" onPress={() => goBack()} style={[endBtn, { marginTop: 10 }]}><Txt size={15} weight={700}>Back to Discover</Txt></PressBox>
+            <PressBox shadow={4} fx="push" onPress={() => goBack()} style={[endBtn, { marginTop: 10 }]}><Txt size={17} weight={700}>Back to Discover</Txt></PressBox>
           ) : (
           <Row style={{ gap: 10, marginTop: 10 }}>
-            <PressBox shadow={4} fx="push" onPress={() => setI(0)} style={endBtn}><Txt size={15} weight={700}>Start again</Txt></PressBox>
+            <PressBox shadow={4} fx="push" onPress={() => setI(0)} style={endBtn}><Txt size={17} weight={700}>Start again</Txt></PressBox>
             <PressBox shadow={4} fx="push" onPress={() => { goBack(); useStore.getState().openSheet('saved'); }} style={[endBtn, { backgroundColor: colors.ink }]}>
-              <Txt size={15} weight={700} color={colors.white}>See who I liked</Txt>
+              <Txt size={17} weight={700} color={colors.white}>See who I liked</Txt>
             </PressBox>
           </Row>
           )}
@@ -151,12 +151,12 @@ export default function Swipe() {
   );
 }
 
-const stamp = { position: 'absolute' as const, top: 22, paddingVertical: 4, paddingHorizontal: 12, borderWidth: 3, borderColor: colors.ink, borderRadius: 12 };
-const endBtn = { height: 50, paddingHorizontal: 18, borderRadius: 16, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: colors.white, justifyContent: 'center' as const };
+const stamp = { position: 'absolute' as const, top: 22, paddingVertical: 4, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.hairline, borderRadius: 16 };
+const endBtn = { height: 50, paddingHorizontal: 18, borderRadius: 16, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.white, justifyContent: 'center' as const };
 
 function RoundAction({ label, icon, size, iconSize, bg, fg, onPress }: { label: string; icon: string; size: number; iconSize: number; bg: string; fg: string; onPress: () => void }) {
   return (
-    <PressBox shadow={4} fx="push" accessibilityLabel={label} onPress={onPress} style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 2.5, borderColor: colors.ink, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+    <PressBox shadow={4} fx="push" accessibilityLabel={label} onPress={onPress} style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 1, borderColor: colors.hairline, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={icon} size={iconSize} color={fg} />
     </PressBox>
   );

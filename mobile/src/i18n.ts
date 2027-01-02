@@ -61,6 +61,7 @@ const DE: Record<string, string> = {
   // Navigation & common
   'Discover': 'Entdecken', 'Search': 'Suche', 'Bookings': 'Buchungen', 'Messages': 'Nachrichten', 'Profile': 'Profil',
   'Overview': 'Übersicht', 'Requests': 'Anfragen', 'Calendar': 'Kalender', 'Back': 'Zurück', 'Close': 'Schließen',
+  'Chats': 'Chats',
   'Save': 'Speichern', 'Edit': 'Bearbeiten', 'Done': 'Fertig', 'Delete': 'Löschen', 'Share': 'Teilen', 'Use': 'Einsetzen',
   'Loading…': 'Lädt …', 'Couldn’t load your details': 'Deine Daten konnten nicht geladen werden', 'Check your connection and try again.': 'Prüf deine Verbindung und versuch es noch einmal.', 'Try again': 'Nochmal versuchen',
   // Companions: hours for specific dates, booking history
@@ -972,7 +973,7 @@ const DE: Record<string, string> = {
   'Now · starts when you accept': 'Jetzt · beginnt, sobald du annimmst', 'Nothing coming up yet': 'Noch nichts geplant',
   'Requests you accept show here, with the meet code when it’s time.': 'Angenommene Anfragen erscheinen hier, mit dem Treffcode, wenn es so weit ist.',
   'Already paid and held by ZeitMit. Yours after the call if you stay for the booked time.': 'Schon bezahlt, ZeitMit hält das Geld. Deins nach dem Anruf, wenn du die gebuchte Zeit dabeibleibst.',
-  'Next 7 days': 'Nächste 7 Tage', 'No upcoming bookings yet. Requests you accept show here.': 'Noch keine geplanten Buchungen. Angenommene Anfragen erscheinen hier.',
+  'Next 7 days': 'Nächste 7 Tage', 'Add free time': 'Zeit freigeben', 'No messages yet': 'Noch keine Nachrichten', 'Free · bookable': 'Frei · buchbar', 'Free': 'Frei', 'Booked': 'Gebucht', 'Blocked': 'Blockiert', 'Request': 'Anfrage', 'No upcoming bookings yet. Requests you accept show here.': 'Noch keine geplanten Buchungen. Angenommene Anfragen erscheinen hier.',
   'How requests work': 'So laufen Anfragen', 'Book me at least': 'Buchbar mindestens', 'ahead': 'vorher',
   'How long before the start customers can book you, at the latest.': 'Wie lange vor Beginn Kund*innen dich spätestens buchen können.',
   'Days off and blocked time': 'Freie Tage und gesperrte Zeit', 'None planned': 'Nichts geplant', 'Every day': 'Jeden Tag',
@@ -1054,7 +1055,7 @@ const PATTERNS: [RegExp, string][] = [
   [/^Withdraw (€[\d.,]+)$/, '$1 auszahlen'],
   [/^To do · (\d+)$/, 'Zu erledigen · $1'],
   [/^Add (\d+) more photos$/, 'Füge noch $1 Fotos hinzu'],
-  [/^Your listing is (\d+)% ready$/, 'Dein Profil ist zu $1 % fertig'],
+  [/^Your listing is (\d+)% ready$/, 'Dein Profil ist zu $1\u00a0% fertig'],
   [/^Add: (.+)$/, 'Hinzufügen: {$1}'],
   [/^(\d+) more photos$/, '$1 weitere Fotos'],
   [/^(\d+) of (\d+) done$/, '$1 von $2 erledigt'],

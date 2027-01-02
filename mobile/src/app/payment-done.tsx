@@ -39,7 +39,7 @@ export default function PaymentDone() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.sun, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
       <ActivityIndicator color={colors.ink} />
-      <Txt size={15} weight={600}>Confirming your payment…</Txt>
+      <Txt size={17} weight={600}>Confirming your payment…</Txt>
     </View>
   );
 }

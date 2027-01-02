@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../theme';
+import { colors, shadows } from '../theme';
 import { AM, ageStr, boundariesOf, eur, kindsOf, LEVEL, ratingStr, rateWithFee, slotDay, type Companion, type Kind } from '../data';
 import { api, ApiError } from '../api';
 import { useStore } from '../store';
@@ -16,6 +16,9 @@ import { Chip, fitSize, H, PressBox, Row, Txt, Photo } from '../ui/primitives';
 import { CircleButton, SaveButton, SecondaryButton, TextButton, Unavailable, usePullRefresh, useTopPad } from '../ui/common';
 import { getLang, locale, t } from '../i18n';
 import { useAppWidth } from '../ui/layout';
+import { StickerLabel } from '../ui/playful';
+
+const PASTELS = [colors.peach, colors.lilac, colors.blush, colors.mintSoft, colors.sky, colors.butter];
 
 /** Nearly square (the 4:5 photos lose a little at the top and bottom), at most ~48% of the screen's height, so the name
  * and the next free time show without scrolling. */
@@ -42,7 +45,7 @@ function PhotoSlides({ c, height }: { c: Companion; height: number }) {
       <>
         <Photo hue={c.hue} url={c.photoUrl} />
         {shade}
-        <Txt kind="mono" size={11} weight={500} color="rgba(23,21,43,.55)" style={{ position: 'absolute', left: 20, bottom: 60 }}>{c.photoUrl ? '' : c.photo}</Txt>
+        <Txt kind="mono" size={13} weight={500} color="rgba(23,21,43,.55)" style={{ position: 'absolute', left: 20, bottom: 60 }}>{c.photoUrl ? '' : c.photo}</Txt>
       </>
     );
   }
@@ -112,8 +115,8 @@ export default function Profile() {
   const appWidth = useAppWidth();
   const narrow = appWidth < 360 || (getLang() === 'de' && appWidth < 400);
   const { showToast, openSheet } = useStore.getState();
-  if (missing) return <Unavailable bg={colors.white} title="This companion isn’t available" body="They may have paused or removed their profile." />;
-  if (!c) return <View style={{ flex: 1, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.ink} /></View>;
+  if (missing) return <Unavailable title="This companion isn’t available" body="They may have paused or removed their profile." />;
+  if (!c) return <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.ink} /></View>;
 
   const reviews = detail?.reviewList ?? [];
   // In-person and video dates share one calendar, but each range of hours can be for one kind: each its next free time.
@@ -123,11 +126,10 @@ export default function Profile() {
   const stripKind: Kind = stripPick && kinds.includes(stripPick) ? stripPick : kinds[0] ?? 'meet';
   const strip = avail ? daysOf(avail, stripKind) : [];
   const freeLabel = (k: Kind) => (k === 'video' ? 'Next free video date' : kinds.length > 1 ? 'Next free in person' : 'Next free');
-  const btnBg = scrolled ? colors.white : 'rgba(255,255,255,.88)';
-  const btnBd = scrolled ? colors.ink : 'transparent';
+  const btnBg = scrolled ? colors.white : 'rgba(255,255,255,.92)';
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.white }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StatusBar style={scrolled ? 'dark' : 'light'} />
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -137,32 +139,29 @@ export default function Profile() {
           const v = e.nativeEvent.contentOffset.y > photoH - 90;
           if (v !== scrolled) setScrolled(v);
         }}
-        contentContainerStyle={{ paddingBottom: 120 + insets.bottom }}
+        contentContainerStyle={{ paddingBottom: 128 + insets.bottom }}
       >
         <View style={{ height: photoH }}>
           <PhotoSlides c={c} height={photoH} />
         </View>
 
-        <View style={{ marginTop: -28, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderTopWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, paddingTop: 22, paddingHorizontal: 20 }}>
-          <Row style={{ alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+        <View style={{ marginTop: -32, borderTopLeftRadius: 32, borderTopRightRadius: 32, backgroundColor: colors.bg, paddingTop: 24, paddingHorizontal: 24 }}>
+          <Row style={{ alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
             <View style={{ flex: 1 }}>
               {/* Smaller for a long name, so no word of it breaks in the middle (beside the ID badge) */}
-              <H size={fitSize(`${c.name}${ageStr(c)}`, appWidth - 170, 38, 22)} lh={1.1} ls={-0.035}>{c.name}{ageStr(c)}</H>
-              {c.pron ? <Txt size={13} color={colors.gray600} style={{ marginTop: 4 }}>{c.pron}</Txt> : null}
+              <H size={fitSize(`${c.name}${ageStr(c)}`, appWidth - 176, 34, 22)} ls={-0.03}>{c.name}{ageStr(c)}</H>
+              {c.pron ? <Txt size={13} color={colors.gray600}>{c.pron}</Txt> : null}
             </View>
             {c.verified ? (
-              <Row style={{ height: 32, paddingHorizontal: 10, borderRadius: 12, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.blush, gap: 5, marginTop: 6, transform: [{ rotate: '-3deg' }] }}>
-                <Icon name="badge-check" size={15} color={colors.roseDeep} />
-                <Txt size={13} weight={700} color={colors.roseDeep}>ID verified</Txt>
-              </Row>
+              <StickerLabel label="ID verified" bg={colors.mint} tilt={-3} style={{ marginTop: 4 }} />
             ) : (
-              <Row style={{ height: 30, paddingHorizontal: 11, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, gap: 5, marginTop: 4 }}>
-                <Icon name="clock" size={14} color={colors.gray600} />
-                <Txt size={12} weight={600} color={colors.gray600}>Verification pending</Txt>
+              <Row style={{ height: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.white, gap: 4, marginTop: 4 }}>
+                <Icon name="clock" size={16} color={colors.gray600} />
+                <Txt size={13} weight={700} color={colors.gray600}>Verification pending</Txt>
               </Row>
             )}
           </Row>
-          <Txt raw size={17} lh={1.4} color={colors.gray800} style={{ marginTop: 6 }}>{c.tagline}</Txt>
+          <Txt raw size={17} color={colors.gray600} style={{ marginTop: 8 }}>{c.tagline}</Txt>
           {/* The facts at a glance: rating, where, languages. */}
           <Row style={{ gap: 8, marginTop: 16, alignItems: 'stretch' }}>
             <Fact value={c.rating ? `★ ${ratingStr(c)}` : ratingStr(c)} label={c.rating ? `${c.reviews} reviews` : 'No reviews yet'} />
@@ -170,28 +169,25 @@ export default function Profile() {
             <Fact value={langCodes(c.langs)} label="Speaks" />
           </Row>
 
-          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 22, marginBottom: 12 }}>
-            <Txt size={17} weight={700}>Availability</Txt>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'center', marginTop: 32, marginBottom: 16 }}>
+            <Txt kind="display" weight={700} size={22} ls={-0.02}>Availability</Txt>
             {/* Takes the room beside the title and wraps there (German is longer). */}
-            <Txt size={12} color={colors.gray600} align="right" style={{ flex: 1, marginLeft: 12 }}>Or tap a day to pick a time</Txt>
+            <Txt size={13} color={colors.gray600} align="right" style={{ flex: 1, marginLeft: 12 }}>Or tap a day to pick a time</Txt>
           </Row>
           {/* Free now: a video date that starts as soon as they accept (live: it goes when they're booked or switch it off). */}
           {avail?.freeNow && kinds.includes('video') ? (
-            <View testID="free-now-card" style={{ marginBottom: 14 }}>
-              <View pointerEvents="none" style={{ position: 'absolute', top: 4, left: 4, right: -4, bottom: -4, borderRadius: 22, backgroundColor: colors.mint }} />
-              <View style={{ padding: 18, borderRadius: 22, backgroundColor: colors.ink, gap: 8 }}>
-                <Row style={{ gap: 8 }}>
-                  <View style={{ width: 10, height: 10, borderRadius: 999, backgroundColor: colors.mint }} />
-                  <Txt size={12} weight={700} color={colors.mint} ls={0.06}>FREE NOW</Txt>
-                </Row>
-                <H size={22} color={colors.white}>{`Video date with ${c.name}, right now`}</H>
-                <Txt size={13} lh={1.45} color={colors.gray300}>{`Starts as soon as ${c.name} accepts. You pay by the minute.`}</Txt>
-                <PressBox shadow={4} fx="push" onPress={() => openInstant(c.id, avail.freeNow!.max)} accessibilityLabel={t('Video date now')}
-                  style={{ marginTop: 6, height: 54, borderRadius: 16, backgroundColor: colors.mint, borderWidth: 2, borderColor: colors.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 }}>
-                  <Icon name="video" size={19} />
-                  <Txt size={16} weight={700}>Video date now</Txt>
-                </PressBox>
-              </View>
+            <View testID="free-now-card" style={[{ marginBottom: 16, padding: 24, borderRadius: 32, backgroundColor: colors.ink, gap: 8 }, shadows.button]}>
+              <Row style={{ gap: 8 }}>
+                <View style={{ width: 10, height: 10, borderRadius: 999, backgroundColor: colors.mint }} />
+                <Txt size={13} weight={700} color={colors.mint} ls={0.06}>FREE NOW</Txt>
+              </Row>
+              <H size={22} color={colors.white}>{`Video date with ${c.name}, right now`}</H>
+              <Txt size={13} color={colors.gray300}>{`Starts as soon as ${c.name} accepts. You pay by the minute.`}</Txt>
+              <PressBox fx="scale" onPress={() => openInstant(c.id, avail.freeNow!.max)} accessibilityLabel={t('Video date now')}
+                style={{ marginTop: 8, height: 56, borderRadius: 999, backgroundColor: colors.mint, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                <Icon name="video" size={20} />
+                <Txt size={17} weight={700}>Video date now</Txt>
+              </PressBox>
             </View>
           ) : null}
           {/* When they're next free, live, for each kind they offer: once someone books it, it moves on to the next free time. */}
@@ -199,32 +195,32 @@ export default function Profile() {
             const f = free[k];
             if (!avail?.kinds[k]) return null; // still loading
             return f !== null ? (
-              <PressBox key={k} shadow={4} shadowColor={colors.greenDeep} fx="push" onPress={() => openQuickBook(c.id, k)}
-                style={{ marginBottom: 12, padding: 14, borderRadius: 18, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.mintSoft, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                {k === 'video' ? <Icon name="video" size={16} color={colors.greenDeep} /> : <View style={{ width: 10, height: 10, borderRadius: 999, backgroundColor: colors.green }} />}
+              <PressBox key={k} fx="scale" onPress={() => openQuickBook(c.id, k)}
+                style={{ marginBottom: 16, padding: 16, paddingRight: 8, borderRadius: 24, backgroundColor: colors.mintSoft, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+                {k === 'video' ? <Icon name="video" size={20} color={colors.green} /> : <View style={{ width: 10, height: 10, borderRadius: 999, backgroundColor: colors.greenDot }} />}
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Txt size={12} weight={600} color={colors.gray800} numberOfLines={1}>{freeLabel(k)}</Txt>
+                  <Txt size={13} weight={700} color={colors.green} numberOfLines={1}>{freeLabel(k)}</Txt>
                   <Txt size={17} weight={700} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{whenAt(f)}</Txt>
                 </View>
-                <View style={{ height: 40, paddingHorizontal: 16, borderRadius: 12, backgroundColor: colors.ink, justifyContent: 'center' }}>
-                  <Txt size={14} weight={700} color={colors.white}>Book it</Txt>
+                <View style={[{ height: 48, paddingHorizontal: 24, borderRadius: 999, backgroundColor: colors.ink, justifyContent: 'center' }, shadows.button]}>
+                  <Txt size={17} weight={700} color={colors.white}>Book it</Txt>
                 </View>
               </PressBox>
             ) : (
-              <View key={k} style={{ marginBottom: 12, padding: 14, borderRadius: 18, backgroundColor: colors.cream }}>
-                <Txt size={14} color={colors.gray600}>{k === 'video' ? 'No video date free in the next 7 days.' : kinds.length > 1 ? 'No in-person time free in the next 7 days.' : `${c.name} isn’t free in the next 7 days.`}</Txt>
+              <View key={k} style={{ marginBottom: 16, padding: 16, borderRadius: 24, backgroundColor: colors.white }}>
+                <Txt size={13} color={colors.gray600}>{k === 'video' ? 'No video date free in the next 7 days.' : kinds.length > 1 ? 'No in-person time free in the next 7 days.' : `${c.name} isn’t free in the next 7 days.`}</Txt>
               </View>
             );
           })}
           {/* Both kinds: the day strip shows one at a time. */}
           {kinds.length > 1 ? (
-            <Row style={{ gap: 8, marginBottom: 10 }}>
+            <Row style={{ gap: 8, marginBottom: 16 }}>
               {kinds.map((k) => (
-                <Chip key={k} label={k === 'video' ? 'Video date' : 'In person'} icon={k === 'video' ? 'video' : 'map-pin'} on={stripKind === k} onPress={() => setStripPick(k)} height={34} style={{ flex: 1 }} />
+                <Chip key={k} label={k === 'video' ? 'Video date' : 'In person'} icon={k === 'video' ? 'video' : 'map-pin'} on={stripKind === k} onPress={() => setStripPick(k)} style={{ flex: 1 }} />
               ))}
             </Row>
           ) : null}
-          <Row style={{ gap: 6 }}>
+          <Row style={{ gap: 4 }}>
             {(strip.length ? strip : Array.from({ length: 7 }, () => null)).map((day, i) => {
               const d = day ? slotDay(day.date, i) : null;
               const n = day ? day.starts.length : 0;
@@ -235,11 +231,11 @@ export default function Profile() {
                   accessibilityRole="button"
                   aria-disabled={!n}
                   onPress={() => n && openBooking(c.id, day!.date, kinds.length > 1 ? stripKind : undefined)}
-                  style={{ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: n ? colors.ink : colors.cream, backgroundColor: n ? colors.white : colors.cream }}
+                  style={[{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 16, backgroundColor: n ? colors.white : 'rgba(17,17,17,.04)' }, n ? shadows.soft : null]}
                 >
-                  <Txt size={11} weight={500} color={n ? colors.ink : colors.gray400}>{d?.d ?? ' '}</Txt>
+                  <Txt size={13} weight={500} color={n ? colors.gray600 : colors.gray400}>{d?.d ?? ' '}</Txt>
                   <Txt size={17} weight={700} color={n ? colors.ink : colors.gray400}>{d?.n ?? ' '}</Txt>
-                  <Txt size={11} weight={n ? 400 : 700} color={colors.gray600} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.86} maxFontSizeMultiplier={1.3}>{!d ? ' ' : n ? first : 'Full'}</Txt>
+                  <Txt size={13} weight={n ? 400 : 700} color={colors.gray600} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.86} maxFontSizeMultiplier={1.3}>{!d ? ' ' : n ? first : 'Full'}</Txt>
                 </Pressable>
               );
             })}
@@ -247,36 +243,36 @@ export default function Profile() {
 
 
           <Section title="About" />
-          <Txt raw size={15} lh={1.55} color={colors.gray900} numberOfLines={aboutOpen ? undefined : 4}>{c.bio}</Txt>
-          {!aboutOpen && c.bio.length > 200 ? <TextButton label="Read more" size={14} weight={700} underline onPress={() => setAboutOpen(true)} style={{ alignSelf: 'flex-start', marginTop: 2 }} /> : null}
+          <Txt raw size={17} color={colors.gray900} numberOfLines={aboutOpen ? undefined : 4}>{c.bio}</Txt>
+          {!aboutOpen && c.bio.length > 200 ? <TextButton label="Read more" underline onPress={() => setAboutOpen(true)} style={{ alignSelf: 'flex-start', minHeight: 40 }} /> : null}
 
           <Section title="Interests" />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {c.interests.map((t) => (
-              <View key={t} style={{ height: 34, paddingHorizontal: 14, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, justifyContent: 'center' }}>
-                <Txt size={14}>{t}</Txt>
+            {c.interests.map((t, i) => (
+              <View key={t} style={{ height: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: PASTELS[i % PASTELS.length], justifyContent: 'center' }}>
+                <Txt size={13} weight={700}>{t}</Txt>
               </View>
             ))}
           </View>
 
           <Section title="Activities offered" />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {c.acts.map((a) => (
-              <View key={a} style={{ width: '47%', flexGrow: 1, gap: 10, padding: 14, borderRadius: 18, backgroundColor: colors.sun }}>
-                <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon name={AM[a].icon} size={18} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {c.acts.map((a, i) => (
+              <View key={a} style={{ width: '47%', flexGrow: 1, gap: 8, padding: 16, borderRadius: 24, backgroundColor: PASTELS[i % PASTELS.length] }}>
+                <View style={{ width: 40, height: 40, borderRadius: 999, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name={AM[a].icon} size={20} />
                 </View>
                 <View>
-                  <Txt size={14} weight={600}>{AM[a].label}</Txt>
-                  <Txt size={12} lh={1.35} color={colors.gray600} style={{ marginTop: 2 }}>{AM[a].desc}</Txt>
+                  <Txt size={17} weight={700}>{AM[a].label}</Txt>
+                  <Txt size={13} color={colors.gray600}>{AM[a].desc}</Txt>
                 </View>
               </View>
             ))}
           </View>
 
           {/* Dates in person and video dates each have their own boundaries: the ones for each kind they offer. */}
-          <Txt size={17} weight={700} style={{ marginTop: 26, marginBottom: 4 }}>Boundaries</Txt>
-          <Txt size={13} color={colors.gray600} style={{ marginBottom: 12 }}>
+          <Txt kind="display" weight={700} size={22} ls={-0.02} style={{ marginTop: 32 }}>Boundaries</Txt>
+          <Txt size={13} color={colors.gray600} style={{ marginBottom: 16 }}>
             {kinds.length > 1 ? `Set by ${c.name}. Dates in person and video dates each have their own.` : kinds[0] === 'video' ? `Set by ${c.name}. They apply to every video date.` : `Set by ${c.name}. They apply to every booking.`}
           </Txt>
           {(kinds.length ? kinds : (['meet'] as Kind[])).map((k, i) => {
@@ -286,7 +282,7 @@ export default function Profile() {
                 {kinds.length > 1 ? (
                   <Row style={{ gap: 6 }}>
                     <Icon name={k === 'video' ? 'video' : 'users-round'} size={15} />
-                    <Txt size={14} weight={700}>{k === 'video' ? 'On video dates' : 'In person'}</Txt>
+                    <Txt size={17} weight={700}>{k === 'video' ? 'On video dates' : 'In person'}</Txt>
                   </Row>
                 ) : null}
                 <Row style={{ gap: 10, alignItems: 'stretch' }}>
@@ -297,10 +293,10 @@ export default function Profile() {
             );
           })}
 
-          <Txt size={17} weight={700} style={{ marginTop: 26, marginBottom: 8 }}>Languages</Txt>
+          <Txt kind="display" weight={700} size={22} ls={-0.02} style={{ marginTop: 32, marginBottom: 8 }}>Languages</Txt>
           {c.langs.map(([l, lv]) => (
-            <Row key={l} style={{ justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
-              <Txt size={15}>{l}</Txt>
+            <Row key={l} style={{ justifyContent: 'space-between', minHeight: 48, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+              <Txt size={17}>{l}</Txt>
               <Row style={{ gap: 10 }}>
                 <Txt size={13} color={colors.gray600}>{lv}</Txt>
                 <Row style={{ gap: 3 }}>
@@ -311,70 +307,70 @@ export default function Profile() {
           ))}
 
           <Section title="Reviews" />
-          <Row style={{ gap: 16, padding: 16, borderRadius: 18, backgroundColor: colors.sun }}>
-            <H size={38} ls={-0.03}>{ratingStr(c)}</H>
+          <Row style={{ gap: 16, padding: 16, borderRadius: 24, backgroundColor: colors.sun }}>
+            <H size={34} ls={-0.03}>{ratingStr(c)}</H>
             <View style={{ gap: 3, flex: 1 }}>
-              <Txt size={15} ls={0.13} color={colors.amber}>★★★★★</Txt>
+              <Txt size={17} ls={0.13} color={colors.ink}>★★★★★</Txt>
               <Txt size={13} color={colors.gray600}>{c.rating ? 'From ' + c.reviews + ' completed bookings' : 'A rating appears after 3 completed bookings'}</Txt>
             </View>
           </Row>
           {reviews.slice(0, allReviews ? 20 : 2).map((r, i) => (
             <View key={i} style={{ paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.hairline, gap: 8 }}>
-              <Row style={{ gap: 10 }}>
-                <View style={{ width: 34, height: 34, borderRadius: 999, backgroundColor: colors.butter, alignItems: 'center', justifyContent: 'center' }}>
+              <Row style={{ gap: 8 }}>
+                <View style={{ width: 40, height: 40, borderRadius: 999, backgroundColor: PASTELS[i % PASTELS.length], alignItems: 'center', justifyContent: 'center' }}>
                   <Txt size={13} weight={700} color={colors.gray800}>{r.n[0]}</Txt>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Txt size={14} weight={600}>{r.n}</Txt>
-                  <Txt size={12} color={colors.gray600}>{new Intl.DateTimeFormat(locale(), { month: 'short', year: 'numeric' }).format(new Date(r.created_at * 1000))} · {r.a} · Verified booking</Txt>
+                  <Txt size={17} weight={600}>{r.n}</Txt>
+                  <Txt size={13} color={colors.gray600}>{new Intl.DateTimeFormat(locale(), { month: 'short', year: 'numeric' }).format(new Date(r.created_at * 1000))} · {r.a} · Verified booking</Txt>
                 </View>
               </Row>
-              <Txt raw size={14} lh={1.55} color={colors.gray900}>{r.t}</Txt>
+              <Txt raw size={17} color={colors.gray900}>{r.t}</Txt>
             </View>
           ))}
           {reviews.length > 2 && !allReviews ? (
-            <SecondaryButton label={'See all ' + reviews.length + ' reviews'} onPress={() => setAllReviews(true)} style={{ marginTop: 14 }} />
+            <SecondaryButton label={'See all ' + reviews.length + ' reviews'} onPress={() => setAllReviews(true)} style={{ marginTop: 16 }} />
           ) : null}
 
-          <Row style={{ marginTop: 24, marginBottom: 8, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 16, borderWidth: 2, borderColor: colors.ink, gap: 12 }}>
-            <Icon name="shield-check" size={18} color={colors.green} />
-            <Txt size={13} lh={1.45} color={colors.gray800} style={{ flex: 1 }}>Meet in public and pay only through ZeitMit.</Txt>
-            <Pressable accessibilityRole="button" onPress={() => openSheet('report', { reportReason: null, reportTarget: c.id })} style={{ padding: 4 }}>
-              <Txt size={13} weight={600} color={colors.red}>Report</Txt>
+          <Row style={[{ marginTop: 24, marginBottom: 8, paddingVertical: 8, paddingLeft: 16, paddingRight: 8, borderRadius: 24, backgroundColor: colors.white, gap: 8 }, shadows.soft]}>
+            <Icon name="shield-check" size={20} color={colors.green} />
+            <Txt size={13} color={colors.gray600} style={{ flex: 1 }}>Meet in public and pay only through ZeitMit.</Txt>
+            <Pressable accessibilityRole="button" onPress={() => openSheet('report', { reportReason: null, reportTarget: c.id })} style={{ minHeight: 48, paddingHorizontal: 8, justifyContent: 'center' }}>
+              <Txt size={13} weight={700} color={colors.roseDeep}>Report</Txt>
             </Pressable>
           </Row>
         </View>
       </ScrollView>
 
       {/* Once scrolled past the photo: a bar behind the status bar and the top buttons, so text never runs under them */}
-      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: scrolled ? top + 50 : insets.top, backgroundColor: scrolled ? 'rgba(255,255,255,.96)' : 'transparent', borderBottomWidth: scrolled ? 1 : 0, borderBottomColor: colors.hairline }} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: scrolled ? top + 56 : insets.top, backgroundColor: scrolled ? 'rgba(255,250,235,.96)' : 'transparent', borderBottomWidth: scrolled ? 1 : 0, borderBottomColor: colors.hairline }} />
 
       {/* Floating top buttons */}
       <Row style={{ position: 'absolute', top, left: 16, right: 16, justifyContent: 'space-between' }}>
-        <CircleButton icon="chevron-left" label="Back" iconSize={22} border={1} bg={btnBg} borderColor={btnBd} onPress={() => goBack()} />
+        <CircleButton icon="chevron-left" label="Back" bg={btnBg} onPress={() => goBack()} />
         <Row style={{ gap: 8 }}>
-          <CircleButton icon="share" label="Share" iconSize={18} border={1} bg={btnBg} borderColor={btnBd} onPress={() => showToast('Profile link copied')} />
-          <SaveButton id={c.id} variant="profile" scrolled={scrolled} size={42} iconSize={19} />
+          <CircleButton icon="share" label="Share" iconSize={20} bg={btnBg} onPress={() => showToast('Profile link copied')} />
+          <SaveButton id={c.id} variant="profile" scrolled={scrolled} size={48} iconSize={20} />
         </Row>
       </Row>
 
       {/* Sticky booking bar */}
-      <Row style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 14, paddingHorizontal: 20, paddingBottom: Math.max(30, insets.bottom + 8), backgroundColor: 'rgba(255,255,255,.96)', borderTopWidth: 2, borderTopColor: colors.ink, gap: 10 }}>
+      <Row style={[{ position: 'absolute', left: 16, right: 16, bottom: Math.max(16, insets.bottom), minHeight: 72, paddingVertical: 8, paddingLeft: 24, paddingRight: 8, borderRadius: 999, backgroundColor: 'rgba(255,255,255,.94)', gap: 8 }, shadows.float]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Row style={{ alignItems: 'baseline', gap: 2 }}>
-            <H size={26} ls={-0.02}>{eur(rateWithFee(c.rate))}</H>
-            <Txt size={15} color={colors.gray800}>/h</Txt>
+            <H size={22} ls={-0.02}>{eur(rateWithFee(c.rate))}</H>
+            <Txt size={13} color={colors.gray600}>/h</Txt>
           </Row>
-          <Txt size={12} color={colors.gray600} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>incl. 10% service fee</Txt>
+          <Txt size={13} color={colors.gray600} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>incl. 10% service fee</Txt>
         </View>
         {/* The chat opens once there's a booking; before that there's nothing to tap here (the request takes a note). */}
         {/* Just the icon, so the price and its fee line keep their room. */}
-        {chatOpen ? <SecondaryButton label="" accessibilityLabel={t('Message')} icon="message-circle" iconSize={19} height={54} radius={16} style={{ width: 54, paddingHorizontal: 0 }} onPress={() => messageCompanion(c.id, c.name)} /> : null}
+        {chatOpen ? <SecondaryButton label="" accessibilityLabel={t('Message')} icon="message-circle" height={56} style={{ width: 56, paddingHorizontal: 0 }} onPress={() => messageCompanion(c.id, c.name)} /> : null}
         {/* First in person or video date (when they offer both), then the booking step by step: the day and start time are
             yours to pick (only the "Next free" cards book a time in one step). */}
-        <PressBox shadow={4} shadowColor={colors.pink} fx="scale" accessibilityLabel={t(chatOpen && narrow ? 'Book' : 'Book now')}
-          onPress={() => (kinds.length > 1 ? useStore.getState().openSheet('bookKind', { bookAsk: { cid: c.id, free } }) : openBooking(c.id, undefined, kinds[0]))} style={{ height: 54, paddingHorizontal: 22, borderRadius: 16, backgroundColor: colors.ink, justifyContent: 'center' }}>
-          <Txt size={16} weight={700} color={colors.white}>{chatOpen && narrow ? 'Book' : 'Book now'}</Txt>
+        <PressBox fx="scale" accessibilityLabel={t(chatOpen && narrow ? 'Book' : 'Book now')}
+          onPress={() => (kinds.length > 1 ? useStore.getState().openSheet('bookKind', { bookAsk: { cid: c.id, free } }) : openBooking(c.id, undefined, kinds[0]))} style={[{ height: 56, paddingHorizontal: 24, borderRadius: 999, backgroundColor: colors.ink, justifyContent: 'center' }, shadows.button]}>
+          <Txt size={17} weight={700} color={colors.white}>{chatOpen && narrow ? 'Book' : 'Book now'}</Txt>
         </PressBox>
       </Row>
     </View>
@@ -384,25 +380,25 @@ export default function Profile() {
 /** One fact in the row under the name: a big value and what it is. */
 function Fact({ value, label }: { value: string; label: string }) {
   return (
-    <View style={{ flex: 1, minWidth: 0, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 16, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.cream }}>
-      <Txt kind="display" weight={800} size={18} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{value}</Txt>
-      <Txt size={12} color={colors.gray600} numberOfLines={1}>{label}</Txt>
+    <View style={[{ flex: 1, minWidth: 0, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.white }, shadows.soft]}>
+      <Txt kind="display" weight={800} size={17} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{value}</Txt>
+      <Txt size={13} color={colors.gray600} numberOfLines={1}>{label}</Txt>
     </View>
   );
 }
 
 function Section({ title, first }: { title: string; first?: boolean }) {
-  return <Txt size={17} weight={700} style={{ marginTop: first ? 0 : 26, marginBottom: first ? 10 : 12 }}>{title}</Txt>;
+  return <Txt kind="display" weight={700} size={22} ls={-0.02} style={{ marginTop: first ? 0 : 32, marginBottom: first ? 8 : 16 }}>{title}</Txt>;
 }
 
 function BoundaryList({ title, titleColor, bg, items, icon, iconColor }: { title: string; titleColor: string; bg: string; items: string[]; icon: string; iconColor: string }) {
   return (
-    <View style={{ flex: 1, padding: 14, borderRadius: 18, backgroundColor: bg, gap: 8 }}>
-      <Txt size={12} weight={700} color={titleColor}>{title}</Txt>
+    <View style={{ flex: 1, padding: 16, borderRadius: 24, backgroundColor: bg, gap: 8 }}>
+      <Txt size={13} weight={700} color={titleColor}>{title}</Txt>
       {items.map((o) => (
         <Row key={o} style={{ gap: 6, alignItems: 'flex-start' }}>
-          <Icon name={icon} size={14} color={iconColor} style={{ marginTop: 1 }} />
-          <Txt size={13} lh={1.35} style={{ flex: 1 }}>{o}</Txt>
+          <Icon name={icon} size={16} color={iconColor} />
+          <Txt size={13} style={{ flex: 1 }}>{o}</Txt>
         </Row>
       ))}
     </View>

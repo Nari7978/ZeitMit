@@ -8,13 +8,13 @@ import { PrimaryButton, StatusCover } from '../ui/common';
 
 export default function NotFound() {
   return (
-    <View style={{ flex: 1, backgroundColor: colors.sun, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, gap: 10 }}>
-      <StatusCover color={colors.sun} />
-      <View style={{ width: 88, height: 88, marginBottom: 12, borderRadius: 28, backgroundColor: colors.white, borderWidth: 2.5, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, gap: 10 }}>
+      <StatusCover color={colors.bg} />
+      <View style={{ width: 88, height: 88, marginBottom: 12, borderRadius: 32, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.hairline, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="search-x" size={38} />
       </View>
-      <H size={28} ls={-0.03} align="center">This page doesn’t exist</H>
-      <Txt size={15} lh={1.5} color={colors.gray800} align="center">The link may be old or mistyped.</Txt>
+      <H size={34} ls={-0.03} align="center">This page doesn’t exist</H>
+      <Txt size={17} lh={1.5} color={colors.gray800} align="center">The link may be old or mistyped.</Txt>
       <PrimaryButton label="Go to the start" style={{ marginTop: 14, alignSelf: 'stretch' }} onPress={() => router.replace('/')} />
     </View>
   );

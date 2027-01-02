@@ -39,11 +39,11 @@ export default function SupportThread() {
 
   if (!r) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.sun, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 28 }}>
+      <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 28 }}>
         {missing ? (
           <>
-            <Txt size={16} weight={700} align="center">This request isn’t available</Txt>
-            <PrimaryButton label="Help & support" height={46} radius={14} size={14} onPress={() => router.replace('/support')} style={{ alignSelf: 'stretch' }} />
+            <Txt size={17} weight={700} align="center">This request isn’t available</Txt>
+            <PrimaryButton label="Help & support" height={48} size={17} onPress={() => router.replace('/support')} style={{ alignSelf: 'stretch' }} />
           </>
         ) : <ActivityIndicator color={colors.ink} />}
       </View>
@@ -80,21 +80,21 @@ export default function SupportThread() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.sun }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <StatusCover color={colors.sun} />
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <StatusCover color={colors.bg} />
       <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
         onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })}
         contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 20, gap: 10 }}>
         <TextButton label="Help & support" icon="chevron-left" onPress={() => (router.canGoBack() ? goBack() : router.replace('/support'))} style={{ alignSelf: 'flex-start', paddingVertical: 6 }} />
         <View>
-          <Txt size={12} weight={700} color={colors.gray600} raw>{`${keepNumbers(r.number)} · ${t(CATEGORY_LABEL[r.category] ?? 'Question')}`}</Txt>
-          <H size={24} ls={-0.03} raw={ownWords(r.source)} style={{ marginTop: 2 }}>{r.subject}</H>
+          <Txt size={13} weight={700} color={colors.gray600} raw>{`${keepNumbers(r.number)} · ${t(CATEGORY_LABEL[r.category] ?? 'Question')}`}</Txt>
+          <H size={22} ls={-0.03} raw={ownWords(r.source)} style={{ marginTop: 2 }}>{r.subject}</H>
           {r.booking ? <Txt size={13} color={colors.gray600} style={{ marginTop: 4 }}>{`${t(AM[r.booking.act as keyof typeof AM]?.label ?? 'Booking')} · ${whenShort(r.booking.startsAt)}`}</Txt> : null}
         </View>
         <View style={{ flexDirection: 'row', gap: 6 }}>
           {steps.map((s, i) => (
-            <View key={s} accessibilityState={{ selected: i === step }} style={{ flex: 1, alignItems: 'center', paddingVertical: 5, paddingHorizontal: 4, borderRadius: 999, borderWidth: 2, borderColor: colors.ink, backgroundColor: i === step ? colors.ink : i < step ? colors.mintSoft : colors.white }}>
-              <Txt size={12} weight={700} color={i === step ? colors.white : colors.ink} numberOfLines={1}>{s}</Txt>
+            <View key={s} accessibilityState={{ selected: i === step }} style={{ flex: 1, alignItems: 'center', paddingVertical: 5, paddingHorizontal: 4, borderRadius: 999, borderWidth: 1, borderColor: colors.hairline, backgroundColor: i === step ? colors.ink : i < step ? colors.mintSoft : colors.white }}>
+              <Txt size={13} weight={700} color={i === step ? colors.white : colors.ink} numberOfLines={1}>{s}</Txt>
             </View>
           ))}
         </View>
@@ -104,26 +104,26 @@ export default function SupportThread() {
 
         {r.events.map((e) => (
           <View key={e.id} style={{
-            alignSelf: e.mine ? 'flex-end' : 'flex-start', maxWidth: e.mine ? '82%' : '86%', borderWidth: 2, borderColor: colors.ink, paddingVertical: 10, paddingHorizontal: 12,
+            alignSelf: e.mine ? 'flex-end' : 'flex-start', maxWidth: e.mine ? '82%' : '86%', borderWidth: 1, borderColor: colors.hairline, paddingVertical: 10, paddingHorizontal: 12,
             backgroundColor: e.mine ? colors.lilac : colors.white, borderRadius: 16, borderBottomRightRadius: e.mine ? 4 : 16, borderBottomLeftRadius: e.mine ? 16 : 4,
           }}>
             {/* The automatic replies are ours (translated); what people and the team wrote is shown as written. */}
-            <Txt size={14} lh={1.45} raw selectable>{keepNumbers(e.kind === 'auto' ? t(e.body) : e.body)}</Txt>
-            <Txt size={11} color={colors.gray600} align={e.mine ? 'right' : 'left'} style={{ marginTop: 4 }}>
+            <Txt size={13} lh={1.45} raw selectable>{keepNumbers(e.kind === 'auto' ? t(e.body) : e.body)}</Txt>
+            <Txt size={13} color={colors.gray600} align={e.mine ? 'right' : 'left'} style={{ marginTop: 4 }}>
               {e.mine ? `You · ${msgTime(e.at)}` : e.kind === 'auto' ? `ZeitMit · automatic · ${msgTime(e.at)}` : `${team} · ${msgTime(e.at)}`}
             </Txt>
           </View>
         ))}
 
         {r.status === 'resolved' && r.rating === null ? (
-          <Row style={{ backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14, gap: 10, justifyContent: 'space-between', marginTop: 4 }}>
-            <Txt size={15} weight={700} style={{ flexShrink: 1 }}>Did this solve it?</Txt>
+          <Row style={{ backgroundColor: colors.white, borderWidth: 1, borderColor: colors.hairline, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14, gap: 10, justifyContent: 'space-between', marginTop: 4 }}>
+            <Txt size={17} weight={700} style={{ flexShrink: 1 }}>Did this solve it?</Txt>
             <Row style={{ gap: 8 }}>
-              <Pressable accessibilityRole="button" onPress={() => void rate(true)} style={{ height: 44, borderWidth: 2, borderColor: colors.ink, borderRadius: 12, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.mintSoft }}>
-                <Icon name="check" size={16} /><Txt size={14} weight={700}>Yes</Txt>
+              <Pressable accessibilityRole="button" onPress={() => void rate(true)} style={{ height: 44, borderWidth: 1, borderColor: colors.hairline, borderRadius: 16, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.mintSoft }}>
+                <Icon name="check" size={16} /><Txt size={17} weight={700}>Yes</Txt>
               </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => void rate(false)} style={{ height: 44, borderWidth: 2, borderColor: colors.ink, borderRadius: 12, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.white }}>
-                <Icon name="x" size={16} /><Txt size={14} weight={700}>No</Txt>
+              <Pressable accessibilityRole="button" onPress={() => void rate(false)} style={{ height: 44, borderWidth: 1, borderColor: colors.hairline, borderRadius: 16, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.white }}>
+                <Icon name="x" size={16} /><Txt size={17} weight={700}>No</Txt>
               </Pressable>
             </Row>
           </Row>
@@ -133,7 +133,7 @@ export default function SupportThread() {
       </ScrollView>
 
       {r.canReply ? (
-        <Row style={{ gap: 8, paddingTop: 10, paddingHorizontal: 16, paddingBottom: keyboard ? 10 : Math.max(18, insets.bottom + 8), borderTopWidth: 2, borderTopColor: colors.ink, backgroundColor: colors.white }}>
+        <Row style={{ gap: 8, paddingTop: 10, paddingHorizontal: 16, paddingBottom: keyboard ? 10 : Math.max(18, insets.bottom + 8), borderTopWidth: 1, borderTopColor: colors.hairline, backgroundColor: colors.white }}>
           <TextInput
             value={draft}
             onChangeText={setDraft}
@@ -142,17 +142,17 @@ export default function SupportThread() {
             accessibilityLabel={t('Write a reply')}
             placeholder={t(r.status === 'resolved' ? 'Still need help? Write here' : 'Write a reply')}
             placeholderTextColor={colors.gray500}
-            style={[font('body'), { flex: 1, minWidth: 0, minHeight: 48, maxHeight: 120, borderWidth: 2, borderColor: colors.ink, borderRadius: 14, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, fontSize: 16, color: colors.ink, backgroundColor: colors.white, outlineStyle: 'none' } as object]}
+            style={[font('body'), { flex: 1, minWidth: 0, minHeight: 48, maxHeight: 120, borderWidth: 1, borderColor: colors.hairline, borderRadius: 16, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, fontSize: 17, color: colors.ink, backgroundColor: colors.white, outlineStyle: 'none' } as object]}
           />
           <Pressable accessibilityRole="button" accessibilityLabel={t('Send')} aria-disabled={!canSend} onPress={() => void send()}
-            style={{ width: 48, height: 48, borderRadius: 14, borderWidth: 2, borderColor: colors.ink, backgroundColor: canSend ? colors.ink : colors.track, alignItems: 'center', justifyContent: 'center' }}>
+            style={{ width: 48, height: 48, borderRadius: 16, borderWidth: 1, borderColor: colors.hairline, backgroundColor: canSend ? colors.ink : colors.track, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="send" size={19} color={canSend ? colors.white : colors.gray500} />
           </Pressable>
         </Row>
       ) : (
-        <View style={{ paddingTop: 12, paddingHorizontal: 20, paddingBottom: Math.max(18, insets.bottom + 8), borderTopWidth: 2, borderTopColor: colors.ink, backgroundColor: colors.white, gap: 10 }}>
+        <View style={{ paddingTop: 12, paddingHorizontal: 20, paddingBottom: Math.max(18, insets.bottom + 8), borderTopWidth: 1, borderTopColor: colors.hairline, backgroundColor: colors.white, gap: 10 }}>
           <Txt size={13} lh={1.45} color={colors.gray800}>This request is closed. Need more help? Start a new one.</Txt>
-          <PrimaryButton label="New request" height={46} radius={14} size={14} onPress={() => router.replace('/support/new')} />
+          <PrimaryButton label="New request" height={48} size={17} onPress={() => router.replace('/support/new')} />
         </View>
       )}
     </KeyboardAvoidingView>

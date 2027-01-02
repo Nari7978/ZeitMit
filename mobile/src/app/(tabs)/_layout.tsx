@@ -5,8 +5,8 @@ import { CheckinBar, CustomerNavBar } from '../../ui/chrome';
 
 export default function CustomerTabs() {
   return (
-    <View style={{ flex: 1, backgroundColor: colors.sun }}>
-      <Tabs tabBar={(p) => <CustomerNavBar {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.sun }, animation: 'fade' }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Tabs tabBar={(p) => <CustomerNavBar {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg }, animation: 'fade' }}>
         <Tabs.Screen name="index" options={{ title: 'Discover' }} />
         <Tabs.Screen name="search" options={{ title: 'Search' }} />
         <Tabs.Screen name="bookings" options={{ title: 'Bookings' }} />

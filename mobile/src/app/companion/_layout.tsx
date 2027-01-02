@@ -10,8 +10,8 @@ export default function CompanionTabs() {
   const notCompanion = useStore((s) => !!s.user && s.companionStatus === 'none');
   if (notCompanion) return <Redirect href="/become" />;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.sun }}>
-      <Tabs tabBar={(p) => <CompanionNavBar {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.sun }, animation: 'fade' }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Tabs tabBar={(p) => <CompanionNavBar {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg }, animation: 'fade' }}>
         <Tabs.Screen name="index" options={{ title: 'Overview' }} />
         <Tabs.Screen name="requests" options={{ title: 'Requests' }} />
         <Tabs.Screen name="calendar" options={{ title: 'Calendar' }} />

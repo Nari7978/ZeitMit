@@ -41,11 +41,11 @@ export default function CustomerProfile() {
 
   if (!p) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.sun, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 28 }}>
+      <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 28 }}>
         {error ? (
           <>
-            <Txt size={16} weight={700} align="center">{error}</Txt>
-            <PrimaryButton label="Back" height={46} radius={14} size={14} onPress={() => goBack()} style={{ alignSelf: 'stretch' }} />
+            <Txt size={17} weight={700} align="center">{error}</Txt>
+            <PrimaryButton label="Back" height={48} size={17} onPress={() => goBack()} style={{ alignSelf: 'stretch' }} />
           </>
         ) : <ActivityIndicator color={colors.ink} />}
       </View>
@@ -57,24 +57,24 @@ export default function CustomerProfile() {
   const { openSheet } = useStore.getState();
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.sun }}>
-      <StatusCover color={colors.sun} />
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <StatusCover color={colors.bg} />
       <ScrollView showsVerticalScrollIndicator={false} refreshControl={refresh} contentContainerStyle={{ paddingTop: insets.top + 4, paddingBottom: 40 + insets.bottom }}>
         <Row style={{ paddingTop: 4, paddingHorizontal: 12 }}>
           <CircleButton icon="chevron-left" label="Back" size={40} iconSize={24} border={0} bg="transparent" onPress={() => goBack()} />
         </Row>
         <View style={{ alignItems: 'center', gap: 6, paddingHorizontal: 20, marginTop: 4 }}>
-          <Box shadow={4} fit style={{ borderRadius: 32, borderWidth: 2, borderColor: colors.ink, overflow: 'hidden' }}>
-            <Initial who={p.name} hue={hueOf(p.id)} url={p.verifiedPhotoUrl ?? p.avatarUrl} size={128} radius={28} fontSize={44} />
+          <Box shadow={4} fit style={{ borderRadius: 32, borderWidth: 1, borderColor: colors.hairline, overflow: 'hidden' }}>
+            <Initial who={p.name} hue={hueOf(p.id)} url={p.verifiedPhotoUrl ?? p.avatarUrl} size={128} radius={32} fontSize={34} />
           </Box>
           {p.verifiedPhotoUrl ? (
             <Row style={{ gap: 5, marginTop: 6 }}>
               <Icon name="badge-check" size={14} color={colors.greenDeep} />
-              <Txt size={12} weight={600} color={colors.greenDeep}>Checked against their ID by ZeitMit</Txt>
+              <Txt size={13} weight={600} color={colors.greenDeep}>Checked against their ID by ZeitMit</Txt>
             </Row>
           ) : null}
-          <H size={28} ls={-0.03} align="center" style={{ marginTop: 10 }}>{p.age ? `${first}, ${p.age}` : p.name}</H>
-          <Txt size={14} color={colors.gray600} align="center">{[gender, memberSince(p.since)].filter(Boolean).join(' · ')}</Txt>
+          <H size={34} ls={-0.03} align="center" style={{ marginTop: 10 }}>{p.age ? `${first}, ${p.age}` : p.name}</H>
+          <Txt size={13} color={colors.gray600} align="center">{[gender, memberSince(p.since)].filter(Boolean).join(' · ')}</Txt>
           <Row style={{ gap: 8, marginTop: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
             <Pill label={p.verified ? 'ID verified' : 'ID not verified'} icon={p.verified ? 'badge-check' : 'circle-alert'} bg={p.verified ? colors.mintSoft : colors.track} fg={p.verified ? colors.greenDeep : colors.gray600} height={28} />
             <Pill label={p.meetups === 1 ? '1 meet-up on ZeitMit' : `${p.meetups} meet-ups on ZeitMit`} icon="users" bg={colors.white} fg={colors.ink} height={28} />
@@ -83,7 +83,7 @@ export default function CustomerProfile() {
 
         <View style={{ paddingHorizontal: 20, gap: 14, marginTop: 22 }}>
           <Card title="About">
-            <Txt raw size={15} lh={1.55} color={p.bio ? colors.gray900 : colors.gray600} align={p.bio ? 'justify' : undefined}>{p.bio || t(`${first} hasn’t written an intro yet.`)}</Txt>
+            <Txt raw size={17} lh={1.55} color={p.bio ? colors.gray900 : colors.gray600} align={p.bio ? 'justify' : undefined}>{p.bio || t(`${first} hasn’t written an intro yet.`)}</Txt>
           </Card>
           {p.languages.length || p.interests.length ? (
             <Card>
@@ -98,8 +98,8 @@ export default function CustomerProfile() {
                 <Row key={b.id} style={{ gap: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: colors.hairline }}>
                   <Icon name={AM[b.act].icon} size={17} color={colors.gray600} />
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <Txt size={14} weight={600}>{AM[b.act].label} · {hours(b.dur)}</Txt>
-                    <Txt size={12} color={colors.gray600}>{b.day} · {b.time}</Txt>
+                    <Txt size={17} weight={600}>{AM[b.act].label} · {hours(b.dur)}</Txt>
+                    <Txt size={13} color={colors.gray600}>{b.day} · {b.time}</Txt>
                   </View>
                   <Pill label={st.l} bg={st.bg} fg={st.fg} height={24} />
                 </Row>
@@ -109,11 +109,11 @@ export default function CustomerProfile() {
           {open ? <PrimaryButton label={`Message ${first}`} icon="message-circle" onPress={() => void openBookingChat(open.id)} /> : null}
           <Row style={{ gap: 10, alignItems: 'flex-start', paddingHorizontal: 4 }}>
             <Icon name="shield-check" size={16} color={colors.gray600} />
-            <Txt size={12} lh={1.5} color={colors.gray600} style={{ flex: 1 }}>
+            <Txt size={13} lh={1.5} color={colors.gray600} style={{ flex: 1 }}>
               Meet in a public place and keep chats and payment on ZeitMit. If something feels wrong, you can decline, cancel or report.
             </Txt>
           </Row>
-          <SecondaryButton label="Report" icon="flag" height={46} onPress={() => openSheet('report', { reportReason: null, reportTarget: p.id })} />
+          <SecondaryButton label="Report" icon="flag" height={48} onPress={() => openSheet('report', { reportReason: null, reportTarget: p.id })} />
         </View>
       </ScrollView>
     </View>
@@ -122,8 +122,8 @@ export default function CustomerProfile() {
 
 function Card({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <Box shadow={4} style={{ padding: 16, borderRadius: 20, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink, gap: 10 }}>
-      {title ? <Txt size={15} weight={700}>{title}</Txt> : null}
+    <Box shadow={4} style={{ padding: 16, borderRadius: 24, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.hairline, gap: 10 }}>
+      {title ? <Txt size={17} weight={700}>{title}</Txt> : null}
       {children}
     </Box>
   );

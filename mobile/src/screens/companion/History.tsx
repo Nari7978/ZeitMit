@@ -12,6 +12,7 @@ import { Box, Chip, H, PressBox, Row, Txt } from '../../ui/primitives';
 import { CircleButton, EmptyState, Pill, StatusCover, usePullRefresh } from '../../ui/common';
 import { t } from '../../i18n';
 import { Initial } from './Shell';
+import { Ambient } from '../../ui/playful';
 
 export default function CompanionHistory() {
   const insets = useSafeAreaInsets();
@@ -27,25 +28,26 @@ export default function CompanionHistory() {
   const pick = (o: Only) => { setOnly(o); setShown(PAGE); };
   const met = history.filter((b) => b.status === 'completed').length;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.sun }}>
-      <StatusCover color={colors.sun} />
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Ambient kind="sun" />
+      <StatusCover color={colors.bg} />
       <ScrollView showsVerticalScrollIndicator={false} refreshControl={refresh} onScroll={onScroll} scrollEventThrottle={100} contentContainerStyle={{ paddingTop: insets.top + 4, paddingBottom: 40 + insets.bottom }}>
-        <Row style={{ paddingTop: 4, paddingHorizontal: 12 }}>
-          <CircleButton icon="chevron-left" label="Back" size={40} iconSize={24} border={0} bg="transparent" onPress={goBack} />
+        <Row style={{ paddingTop: 4, paddingHorizontal: 24 }}>
+          <CircleButton icon="chevron-left" label="Back" onPress={goBack} />
         </Row>
-        <H size={30} ls={-0.035} style={{ marginTop: 6, marginHorizontal: 20 }}>Booking history</H>
-        <Txt size={14} color={colors.gray600} style={{ marginTop: 4, marginHorizontal: 20, marginBottom: 14 }}>
+        <H size={34} ls={-0.03} style={{ marginTop: 16, marginHorizontal: 24 }}>Booking history</H>
+        <Txt size={13} color={colors.gray600} style={{ marginTop: 4, marginHorizontal: 24, marginBottom: 16 }}>
           {history.length ? historyLine(history) : ' '}
         </Txt>
         {met && met < history.length ? (
-          <Row style={{ gap: 8, marginHorizontal: 20, marginBottom: 14 }}>
+          <Row style={{ gap: 8, marginHorizontal: 24, marginBottom: 16 }}>
             {(['all', 'met', 'cancelled'] as const).map((o) => (
-              <Chip key={o} label={ONLY[o]} on={only === o} onPress={() => pick(o)} height={34} weight={600} />
+              <Chip key={o} label={ONLY[o]} on={only === o} onPress={() => pick(o)} />
             ))}
           </Row>
         ) : null}
         {list.length ? (
-          <Box shadow={4} style={{ marginHorizontal: 20, paddingHorizontal: 14, paddingVertical: 4, borderRadius: 18, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.ink }}>
+          <Box shadow={4} style={{ marginHorizontal: 24, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 32, backgroundColor: colors.white }}>
             {list.slice(0, shown).map((b, i) => <PastRow key={b.id} b={b} first={i === 0} />)}
           </Box>
         ) : (
@@ -97,22 +99,22 @@ export function PastRow({ b, first }: { b: CompBooking; first: boolean }) {
   // The private "How did it go?" stays open for completed meet-ups until it's answered.
   const ask = b.status === 'completed' && !b.feedback && b.endsAt <= Date.now() / 1000;
   return (
-    <View style={{ paddingVertical: 12, gap: 10, borderTopWidth: first ? 0 : 1, borderTopColor: colors.hairline }}>
-      <Row style={{ gap: 12 }}>
+    <View style={{ paddingVertical: 16, gap: 8, borderTopWidth: first ? 0 : 1, borderTopColor: colors.hairline }}>
+      <Row style={{ gap: 16 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t(`View ${b.who}’s profile`)} onPress={() => openCustomer(b.customerId)}>
-          <Initial who={b.who} hue={hueOf(b.customerId)} url={b.avatarUrl} size={40} radius={12} fontSize={14} />
+          <Initial who={b.who} hue={hueOf(b.customerId)} url={b.avatarUrl} size={48} />
         </Pressable>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt size={14} weight={600} numberOfLines={2}>{b.who} · {AM[b.act].label}</Txt>
-          <Txt size={12} color={colors.gray600}>{b.day} · {b.time}–{b.end} · {hours(b.dur)}</Txt>
-          <Txt size={12} color={colors.gray600} numberOfLines={2}>{outcome(b)}</Txt>
+          <Txt size={17} weight={700} numberOfLines={2}>{b.who} · {AM[b.act].label}</Txt>
+          <Txt size={13} color={colors.gray600}>{b.day} · {b.time}–{b.end} · {hours(b.dur)}</Txt>
+          <Txt size={13} color={colors.gray600} numberOfLines={2}>{outcome(b)}</Txt>
         </View>
         <Pill label={st.l} bg={st.bg} fg={st.fg} height={24} />
       </Row>
       {ask ? (
-        <PressBox shadow={3} fx="push" onPress={() => useStore.getState().openFeedback(b.id)}
-          style={{ height: 40, borderRadius: 12, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.lilac, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
-          <Icon name="shield-check" size={15} />
+        <PressBox fx="scale" onPress={() => useStore.getState().openFeedback(b.id)}
+          style={{ height: 40, borderRadius: 999, backgroundColor: colors.lilac, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <Icon name="shield-check" size={16} />
           <Txt size={13} weight={700}>How did it go?</Txt>
         </PressBox>
       ) : null}

@@ -14,6 +14,7 @@ export default tseslint.config(
       '**/.wrangler/**',
       '**/.expo/**',
       '**/web-build/**',
+      '.e2e/**', // the click-through tests' local web build
       'mobile/android/**',
       'mobile/ios/**',
       'website/**', // plain static pages, built by website/build.mjs
